@@ -167,9 +167,11 @@ jobs:
           if [ "${{ matrix.platform }}" = windows ]; then
             # Zipped: browsers warn about a new, unsigned .exe as a download ("not commonly
             # downloaded"), a zip downloads without that. The updater unpacks it itself.
+            # Stored, not deflated (-mx0): tauri-plugin-updater reads zips without Deflate
+            # support, and the setup is compressed already.
             mkdir setup
             cp "$(ls target/release/bundle/nsis/*-setup.exe)" setup/rusty-mfd-installer-windows.exe
-            (cd setup && 7z a -tzip "../dist/$INSTALLER" rusty-mfd-installer-windows.exe > /dev/null)
+            (cd setup && 7z a -tzip -mx0 "../dist/$INSTALLER" rusty-mfd-installer-windows.exe > /dev/null)
             cp target/release/rusty-mfd.exe portable/
             (cd portable && 7z a -tzip "../dist/$PORTABLE" . > /dev/null)
           else

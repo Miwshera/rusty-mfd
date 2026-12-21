@@ -231,10 +231,12 @@ jobs:
         with:
           name: rusty-mfd-installer-windows.zip
           path: dist
+          skip-decompress: true
       - uses: actions/download-artifact@v8
         with:
           name: rusty-mfd-portable-windows.zip
           path: dist
+          skip-decompress: true
       - uses: actions/download-artifact@v8
         with:
           name: rusty-mfd-installer-linux.AppImage
@@ -249,8 +251,20 @@ jobs:
           path: signatures
           merge-multiple: true
 
+      # Exactly the four packages, unpacked by nobody (download-artifact unzips by default).
       - name: Check the downloads
-        run: ls -la dist signatures
+        run: |
+          ls -la dist signatures
+          expected="rusty-mfd-installer-linux.AppImage rusty-mfd-installer-windows.zip rusty-mfd-portable-linux.tar.gz rusty-mfd-portable-windows.zip"
+          actual=$(cd dist && ls | sort | xargs)
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::dist holds '$actual', expected '$expected'"
+            exit 1
+          fi
+          for f in $expected; do
+            test -s "signatures/$f.sig" || { echo "::error::no signature for $f"; exit 1; }
+            file "dist/$f"
+          done
 
       - name: Release notes
         run: |

@@ -89,6 +89,10 @@ export const fr: Locale = {
     'location.unknown': 'Position inconnue',
     'location.armistice': 'ARMISTICE',
     'location.no_armistice': 'HORS ARMISTICE',
+    'compass.n': 'N',
+    'compass.e': 'E',
+    'compass.s': 'S',
+    'compass.w': 'O',
 
     'weapons.preset': 'Preset {n}',
     'weapons.ready': '{ready}/{total} prêtes',

@@ -13,6 +13,8 @@
   import Location from '../components/Location.svelte';
   import Weapons from '../components/Weapons.svelte';
   import Contract from '../components/Contract.svelte';
+  import Compass from '../components/Compass.svelte';
+  import VerticalSpeed from '../components/VerticalSpeed.svelte';
   import { telemetry } from '../lib/telemetry.svelte';
   import { display } from '../lib/profile.svelte';
   import { fieldLabel, t, value } from '../lib/i18n/index.svelte';
@@ -69,13 +71,13 @@
       <div class="navc">
       <div class="flight">
         <Readout id="speed" size="xl" />
-        <div class="cols" style:--n={4}>
-          <Readout id="heading" size="l" />
+        <div class="cols" style:--n={3}>
           <Readout id="radar_alt" size="l" />
-          <Readout id="vsi" size="l" />
+          <VerticalSpeed />
           <Readout id="g_current" size="l" />
         </div>
       </div>
+      <Compass />
       <div class="fuel">
         {#if ship && !scm}
           <QuantumBar />
@@ -190,7 +192,7 @@
   /* The navigation content sizes itself by its own width, wherever the panel ends up. */
   .navc { flex: 1; display: flex; flex-direction: column; gap: var(--u); container-type: inline-size; min-height: 0; }
   .flight { margin-block: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 3); flex-wrap: wrap; }
-  .flight .cols { flex: 1 1 calc(var(--fs) * 26); max-width: calc(var(--fs) * 34); }
+  .flight .cols { flex: 1 1 calc(var(--fs) * 22); max-width: calc(var(--fs) * 30); }
   .fuel { display: flex; flex-direction: column; gap: var(--u); }
   .fuel-row { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: var(--u) calc(var(--u) * 2); align-items: center; }
   .box { padding: calc(var(--u) * 1.4) calc(var(--u) * 2); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.6); background: var(--raised); }

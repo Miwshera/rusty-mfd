@@ -292,6 +292,13 @@ impl FrameBuilder {
         self
     }
 
+    /// Rate of climb (+) or descent (−) in m/s.
+    #[must_use]
+    pub fn climb(mut self, vertical_speed: f32) -> Self {
+        self.instruments_mut().vertical_speed_indicator = vertical_speed;
+        self
+    }
+
     #[must_use]
     pub fn event(mut self, kind: GameEventType) -> Self {
         let events = self.frame.events.get_or_insert_with(EventsFrame::default);
@@ -547,7 +554,8 @@ impl Gen {
         });
         self.phase(8.0, |t, b| {
             b.pilot(VehicleType::Ground)
-                .flight(14.0 + 4.0 * t, Some(180.0), 90.0)
+                .flight(14.0 + 4.0 * t, Some(180.0), 90.0 + 40.0 * t)
+                .climb(-2.5 * (t * std::f32::consts::TAU).sin())
         });
         self.event(GameEventType::ActorLeaveSeat, FrameBuilder::on_foot);
     }
@@ -570,6 +578,7 @@ impl Gen {
                     Some(4200.0 + 3000.0 * t),
                     270.0 + 20.0 * t,
                 )
+                .climb(3000.0 / (6.0 * scale))
                 .quantum(QuantumTravelState::Idle, 0.0, 0.0, None)
         });
         self.phase(1.5 * scale, |t, b| {

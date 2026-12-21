@@ -87,6 +87,10 @@ export const en = {
   'location.unknown': 'Location unknown',
   'location.armistice': 'ARMISTICE',
   'location.no_armistice': 'NO ARMISTICE',
+  'compass.n': 'N',
+  'compass.e': 'E',
+  'compass.s': 'S',
+  'compass.w': 'W',
 
   'weapons.preset': 'Preset {n}',
   'weapons.ready': '{ready}/{total} ready',

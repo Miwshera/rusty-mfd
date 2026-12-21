@@ -89,6 +89,10 @@ export const de: Locale = {
     'location.unknown': 'Ort unbekannt',
     'location.armistice': 'WAFFENSTILLSTAND',
     'location.no_armistice': 'KEIN WAFFENSTILLSTAND',
+    'compass.n': 'N',
+    'compass.e': 'O',
+    'compass.s': 'S',
+    'compass.w': 'W',
 
     'weapons.preset': 'Preset {n}',
     'weapons.ready': '{ready}/{total} bereit',

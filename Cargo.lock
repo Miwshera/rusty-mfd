@@ -3953,6 +3953,7 @@ dependencies = [
  "anyhow",
  "chrono",
  "clap",
+ "flate2",
  "mfd-core",
  "mfd-server",
  "open",
@@ -3960,6 +3961,7 @@ dependencies = [
  "rustls",
  "self-replace",
  "serde_json",
+ "tar",
  "tauri",
  "tauri-build",
  "tauri-plugin-updater",
@@ -3967,6 +3969,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "windows-sys 0.61.2",
+ "zip",
 ]
 
 [[package]]
@@ -6795,6 +6798,7 @@ checksum = "caa8cd6af31c3b31c6631b8f483848b91589021b28fffe50adada48d4f4d2ed1"
 dependencies = [
  "arbitrary",
  "crc32fast",
+ "flate2",
  "indexmap 2.15.0",
  "memchr",
 ]

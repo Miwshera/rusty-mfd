@@ -38,15 +38,17 @@ EVA, flying, driving, in a turret or at a crew station.
 
 ## Install
 
-Download for your system (always the newest release):
+Download for your system (always the newest release). Install it, or use the portable version:
+unpack it anywhere and start it, nothing is installed.
 
-| System | Download | Updates itself |
+| System | Install | Portable |
 |---|---|---|
-| Windows 10/11 | [Installer](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_windows_x64-setup.exe) (no admin rights needed) | yes |
-| Windows 10/11 | [Portable zip](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_windows_x64_portable.zip): unpack and start `rusty-mfd.exe` | yes, if it may write to its folder |
-| Linux x86_64 | [AppImage](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_x86_64.AppImage): `chmod +x` and start | yes |
-| Linux x86_64 | [tar.gz](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_x86_64.tar.gz): unpack and start `rusty-mfd` | yes, if it may write to its folder |
-| Debian/Ubuntu | [.deb](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_amd64.deb) | no, shows a hint (the package manager owns the files) |
+| Windows 10/11 | [Installer](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_windows_x64-setup.exe) (no admin rights needed) | [zip](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_windows_x64_portable.zip): start `rusty-mfd.exe` |
+| Linux x86_64 | [AppImage](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_x86_64.AppImage) (`chmod +x`, then start) or [.deb](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_amd64.deb) for Debian/Ubuntu | [tar.gz](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_x86_64_portable.tar.gz): start `rusty-mfd` |
+
+**Updates**: RustyMFD tells you when a new version exists and updates itself when you press
+*Update now*: the installer, the AppImage and the portable versions (if they may write to their
+folder). The .deb belongs to the package manager: install the new .deb instead.
 
 All versions and release notes: [Releases](https://github.com/Miwshera/rusty-mfd/releases).
 
@@ -221,8 +223,8 @@ Each release:
 1. Raise `version` in `[workspace.package]` of [Cargo.toml](Cargo.toml) (the only place), commit.
 2. `git tag -a v0.2.0 -m "What changed"` and `git push origin v0.2.0`. The tag message becomes
    the release notes.
-3. The workflow builds Windows and Linux, signs the updates (installer, AppImage and the bare
-   programs for portable copies, each bound to the version) and creates a **draft** release with
+3. The workflow builds Windows and Linux, signs the updates (installer, AppImage and the portable
+   zip and tar.gz, each bound to the version) and creates a **draft** release with
    fixed file names, `latest.json` and `SHA256SUMS.txt`.
 4. Check the draft and publish it. Only a published release reaches the installed copies.
 

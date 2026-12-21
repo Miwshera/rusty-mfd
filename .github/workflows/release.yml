@@ -161,18 +161,17 @@ jobs:
             copy "$(ls target/release/bundle/nsis/*-setup.exe)" rusty-mfd_windows_x64-setup.exe
             cp target/release/rusty-mfd.exe portable/
             (cd portable && 7z a -tzip ../dist/rusty-mfd_windows_x64_portable.zip . > /dev/null)
-            program=rusty-mfd_windows_x64.exe
+            package=rusty-mfd_windows_x64_portable.zip
           else
             copy "$(ls target/release/bundle/appimage/*.AppImage)" rusty-mfd_linux_x86_64.AppImage
             cp "$(ls target/release/bundle/deb/*.deb)" dist/rusty-mfd_linux_amd64.deb
             cp target/release/rusty-mfd portable/
-            tar -czf dist/rusty-mfd_linux_x86_64.tar.gz --transform 's,^portable,rusty-mfd,' portable
-            program=rusty-mfd_linux_x86_64
+            tar -czf dist/rusty-mfd_linux_x86_64_portable.tar.gz --transform 's,^portable,rusty-mfd,' portable
+            package=rusty-mfd_linux_x86_64_portable.tar.gz
           fi
-          # The bare program, for portable copies that update themselves; signed for this version.
-          if [ -f portable/rusty-mfd.exe ]; then cp portable/rusty-mfd.exe "dist/$program"; else cp portable/rusty-mfd "dist/$program"; fi
+          # Portable copies update from this package; sign it for this version.
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            (cd app && ../ui/node_modules/.bin/tauri signer sign --app-version "$VERSION" "../dist/$program")
+            (cd app && ../ui/node_modules/.bin/tauri signer sign --app-version "$VERSION" "../dist/$package")
           fi
           ls -la dist
 
@@ -219,13 +218,14 @@ jobs:
           printf '%s\n' "$notes" > notes.md
           {
             printf '\n## Download\n\n'
-            printf -- '- **Windows:** [rusty-mfd_windows_x64-setup.exe](%s) (installer, updates itself) or [portable zip](%s)\n' \
+            printf '| | Install | Portable (unpack and start) |\n|---|---|---|\n'
+            printf '| Windows | [Installer](%s) | [zip](%s) |\n' \
               "$REPO_URL/releases/download/v$VERSION/rusty-mfd_windows_x64-setup.exe" \
               "$REPO_URL/releases/download/v$VERSION/rusty-mfd_windows_x64_portable.zip"
-            printf -- '- **Linux:** [AppImage](%s) (updates itself), [.deb](%s) or [tar.gz](%s)\n' \
+            printf '| Linux | [AppImage](%s) or [.deb](%s) | [tar.gz](%s) |\n' \
               "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_x86_64.AppImage" \
               "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_amd64.deb" \
-              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_x86_64.tar.gz"
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_x86_64_portable.tar.gz"
             printf '\nCheck the files against `SHA256SUMS.txt`. Unofficial; neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.\n'
           } >> notes.md
           printf '%s\n' "$notes" > short-notes.txt
@@ -241,10 +241,10 @@ jobs:
             --arg win_url "$base/rusty-mfd_windows_x64-setup.exe" \
             --rawfile lin_sig dist/rusty-mfd_linux_x86_64.AppImage.sig \
             --arg lin_url "$base/rusty-mfd_linux_x86_64.AppImage" \
-            --rawfile winp_sig dist/rusty-mfd_windows_x64.exe.sig \
-            --arg winp_url "$base/rusty-mfd_windows_x64.exe" \
-            --rawfile linp_sig dist/rusty-mfd_linux_x86_64.sig \
-            --arg linp_url "$base/rusty-mfd_linux_x86_64" \
+            --rawfile winp_sig dist/rusty-mfd_windows_x64_portable.zip.sig \
+            --arg winp_url "$base/rusty-mfd_windows_x64_portable.zip" \
+            --rawfile linp_sig dist/rusty-mfd_linux_x86_64_portable.tar.gz.sig \
+            --arg linp_url "$base/rusty-mfd_linux_x86_64_portable.tar.gz" \
             '{
               version: $version,
               notes: ($notes | rtrimstr("\n")),

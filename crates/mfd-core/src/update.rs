@@ -4,7 +4,7 @@
 //! The app reads it at start and every few hours, and the UI shows a banner when a newer
 //! version exists. Installing happens only when the user presses the button:
 //! - the Windows installer and the Linux AppImage update through tauri-plugin-updater;
-//! - a portable copy (unpacked zip or tar.gz) replaces its own program file with the new one;
+//! - a portable copy (unpacked zip or tar.gz) unpacks the new package over its own files;
 //! - anything else (a .deb, a build from source) only links to the download.
 //!
 //! Every download must carry a minisign signature by this project's update key, bound to the
@@ -65,8 +65,8 @@ pub enum InstallKind {
     WindowsInstaller,
     /// A Linux AppImage: the file is replaced.
     AppImage,
-    /// Unpacked from the zip or tar.gz into a folder it may write to: the program file is
-    /// replaced.
+    /// Unpacked from the zip or tar.gz into a folder it may write to: the new package is
+    /// unpacked over it.
     Portable,
     /// A .deb, a build from source, or a portable copy in a read-only folder: only a hint.
     Unmanaged,
@@ -114,7 +114,7 @@ fn writable(dir: &Path) -> bool {
     ok
 }
 
-/// The `latest.json` platform entry for the program file of a portable copy on this system.
+/// The `latest.json` platform entry for the portable package (zip or tar.gz) of this system.
 #[must_use]
 pub fn portable_platform() -> Option<&'static str> {
     match (std::env::consts::OS, std::env::consts::ARCH) {

@@ -4,9 +4,9 @@
 //! Installing never starts on its own: only `/api/update/install`, i.e. the user's click.
 //! - Windows installer and AppImage: tauri-plugin-updater downloads the installer or AppImage,
 //!   verifies its signature against the public key in `tauri.conf.json`, installs, restarts.
-//! - Portable copy: downloads the new program file, verifies it the same way, puts it in place
-//!   of the running one (`self-replace`, which also handles Windows' lock on a running .exe)
-//!   and starts it with the same arguments.
+//! - Portable copy: downloads the release's portable zip or tar.gz, verifies it the same way,
+//!   unpacks it into its folder (the program through `self-replace`, which also handles
+//!   Windows' lock on a running .exe) and starts the new program with the same arguments.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -23,7 +23,7 @@ use tokio::sync::Notify;
 const FIRST_CHECK: Duration = Duration::from_secs(10);
 const INTERVAL: Duration = Duration::from_secs(6 * 3600);
 const TIMEOUT: Duration = Duration::from_secs(20);
-/// A whole program file may take a while on a slow line.
+/// A whole package may take a while on a slow line.
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 /// Set for the process started after a portable update: it waits for the old one to free the
 /// web server's port.
@@ -193,7 +193,7 @@ impl AppUpdater {
         }
     }
 
-    /// Replaces the program file of a portable copy and starts the new version.
+    /// Replaces the files of a portable copy with the new package and starts the new version.
     async fn install_portable(&self) {
         let latest = self
             .latest
@@ -207,7 +207,7 @@ impl AppUpdater {
         let Some(asset) = asset else {
             return self
                 .cell
-                .failed("this release has no portable program for this system");
+                .failed("this release has no portable package for this system");
         };
         let key = pubkey();
         if key.trim().is_empty() {
@@ -228,7 +228,7 @@ impl AppUpdater {
             return self.cell.failed(e);
         }
         self.cell.set_state(UpdateState::Installing);
-        let replaced = tokio::task::spawn_blocking(move || replace_program(&exe, &data)).await;
+        let replaced = tokio::task::spawn_blocking(move || install_package(&exe, &data)).await;
         match replaced {
             Ok(Ok(())) => {
                 tracing::info!(version = %latest.version, "update installed, restarting");
@@ -385,18 +385,141 @@ impl Updater for AppUpdater {
     }
 }
 
-/// Writes `data` next to `exe` and swaps it in. On Windows the running file cannot be
-/// overwritten, only renamed; `self_replace` does that and removes the old file after exit.
-fn replace_program(exe: &std::path::Path, data: &[u8]) -> Result<(), String> {
+/// The release name of the program inside a portable package.
+const PROGRAM: &str = if cfg!(windows) {
+    "rusty-mfd.exe"
+} else {
+    "rusty-mfd"
+};
+/// Upper limit for an unpacked package, against a hostile archive that unpacks to gigabytes.
+const MAX_UNPACKED: u64 = 512 * 1024 * 1024;
+
+/// One file of a portable package: its name (no folders) and content.
+type PackageFile = (String, Vec<u8>);
+
+/// Unpacks a portable package: the Windows zip (files at the top) or the Linux tar.gz (files
+/// in a `rusty-mfd/` folder). Only plain files directly in the package are taken; anything with
+/// another folder, `..` or a hidden name is refused, so a package cannot write outside the
+/// program's folder.
+fn unpack(data: &[u8]) -> Result<Vec<PackageFile>, String> {
+    use std::io::Read as _;
+
+    // Folder entries are skipped before this is asked.
+    fn name_of(path: &std::path::Path) -> Result<String, String> {
+        use std::path::Component;
+        let parts: Vec<_> = path.components().collect();
+        let name = match parts.as_slice() {
+            [Component::Normal(n)] => n,
+            [Component::Normal(dir), Component::Normal(n)] if *dir == "rusty-mfd" => n,
+            _ => {
+                return Err(format!(
+                    "unexpected path in the package: {}",
+                    path.display()
+                ));
+            }
+        };
+        let name = name
+            .to_str()
+            .ok_or("a file name in the package is not UTF-8")?;
+        if name.starts_with('.') {
+            return Err(format!("unexpected file in the package: {name}"));
+        }
+        Ok(name.to_owned())
+    }
+    let mut files = Vec::new();
+    let mut total: u64 = 0;
+    let mut add = |name: String, content: Vec<u8>| -> Result<(), String> {
+        total += content.len() as u64;
+        if total > MAX_UNPACKED {
+            return Err("the package is too large".into());
+        }
+        files.push((name, content));
+        Ok(())
+    };
+    if data.starts_with(b"PK") {
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(data))
+            .map_err(|e| format!("cannot read the zip: {e}"))?;
+        for i in 0..zip.len() {
+            let mut entry = zip
+                .by_index(i)
+                .map_err(|e| format!("cannot read the zip: {e}"))?;
+            if entry.is_dir() {
+                continue;
+            }
+            let path = entry
+                .enclosed_name()
+                .ok_or_else(|| format!("unsafe path in the package: {}", entry.name()))?;
+            let name = name_of(&path)?;
+            let mut content = Vec::new();
+            (&mut entry)
+                .take(MAX_UNPACKED + 1)
+                .read_to_end(&mut content)
+                .map_err(|e| format!("cannot unpack {name}: {e}"))?;
+            add(name, content)?;
+        }
+    } else if data.starts_with(&[0x1f, 0x8b]) {
+        let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(data));
+        for entry in tar
+            .entries()
+            .map_err(|e| format!("cannot read the tar.gz: {e}"))?
+        {
+            let mut entry = entry.map_err(|e| format!("cannot read the tar.gz: {e}"))?;
+            match entry.header().entry_type() {
+                tar::EntryType::Directory => continue,
+                tar::EntryType::Regular => {}
+                other => return Err(format!("unexpected entry in the package: {other:?}")),
+            }
+            let path = entry
+                .path()
+                .map_err(|e| format!("cannot read the tar.gz: {e}"))?
+                .into_owned();
+            let name = name_of(&path)?;
+            let mut content = Vec::new();
+            (&mut entry)
+                .take(MAX_UNPACKED + 1)
+                .read_to_end(&mut content)
+                .map_err(|e| format!("cannot unpack {name}: {e}"))?;
+            add(name, content)?;
+        }
+    } else {
+        return Err("the download is neither a zip nor a tar.gz".into());
+    }
+    if !files.iter().any(|(n, _)| n == PROGRAM) {
+        return Err(format!("the package contains no {PROGRAM}"));
+    }
+    Ok(files)
+}
+
+/// Unpacks the package into the folder of `exe`: first the other files (licences, README),
+/// each written beside and then renamed over the old one, then the program. On Windows the
+/// running program cannot be overwritten, only renamed; `self_replace` does that and removes
+/// the old file after exit.
+fn install_package(exe: &std::path::Path, data: &[u8]) -> Result<(), String> {
+    let files = unpack(data)?;
     let dir = exe.parent().ok_or("the program has no folder")?;
+    let cannot_write = |e: std::io::Error| {
+        format!(
+            "cannot write to {}: {e}. Download the new version instead.",
+            dir.display()
+        )
+    };
+    let mut program = None;
+    for (name, content) in files {
+        if name == PROGRAM {
+            program = Some(content);
+            continue;
+        }
+        let tmp = dir.join(format!(".rusty-mfd-update-{name}"));
+        std::fs::write(&tmp, &content).map_err(cannot_write)?;
+        if let Err(e) = std::fs::rename(&tmp, dir.join(&name)) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(cannot_write(e));
+        }
+    }
+    let program = program.ok_or("the package contains no program")?;
     let tmp = dir.join(format!(".rusty-mfd-update-{}", std::process::id()));
     let result = (|| {
-        std::fs::write(&tmp, data).map_err(|e| {
-            format!(
-                "cannot write to {}: {e}. Download the new version instead.",
-                dir.display()
-            )
-        })?;
+        std::fs::write(&tmp, &program).map_err(cannot_write)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -407,4 +530,75 @@ fn replace_program(exe: &std::path::Path, data: &[u8]) -> Result<(), String> {
     })();
     let _ = std::fs::remove_file(&tmp);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn zip_of(files: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut out = std::io::Cursor::new(Vec::new());
+        let mut zip = zip::ZipWriter::new(&mut out);
+        for (name, content) in files {
+            zip.start_file(*name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            std::io::Write::write_all(&mut zip, content).unwrap();
+        }
+        zip.finish().unwrap();
+        out.into_inner()
+    }
+
+    fn tar_gz_of(files: &[(&str, &[u8])]) -> Vec<u8> {
+        let gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        let mut tar = tar::Builder::new(gz);
+        for (name, content) in files {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(content.len() as u64);
+            header.set_mode(0o644);
+            header.set_cksum();
+            tar.append_data(&mut header, name, *content).unwrap();
+        }
+        tar.into_inner().unwrap().finish().unwrap()
+    }
+
+    fn names(files: &[PackageFile]) -> Vec<&str> {
+        let mut n: Vec<_> = files.iter().map(|(n, _)| n.as_str()).collect();
+        n.sort_unstable();
+        n
+    }
+
+    #[test]
+    fn unpacks_the_windows_zip() {
+        let data = zip_of(&[(PROGRAM, b"new program"), ("LICENSE.txt", b"licence")]);
+        let files = unpack(&data).unwrap();
+        assert_eq!(names(&files), {
+            let mut n = vec![PROGRAM, "LICENSE.txt"];
+            n.sort_unstable();
+            n
+        });
+    }
+
+    #[test]
+    fn unpacks_the_linux_tar_gz_with_its_folder() {
+        let program = format!("rusty-mfd/{PROGRAM}");
+        let data = tar_gz_of(&[(&program, b"new program"), ("rusty-mfd/NOTICE.txt", b"n")]);
+        let files = unpack(&data).unwrap();
+        assert!(
+            files
+                .iter()
+                .any(|(n, c)| n == PROGRAM && c == b"new program")
+        );
+        assert!(files.iter().any(|(n, _)| n == "NOTICE.txt"));
+    }
+
+    #[test]
+    fn refuses_packages_that_write_elsewhere() {
+        let bad = zip_of(&[(PROGRAM, b"x"), ("other/evil.dll", b"x")]);
+        assert!(unpack(&bad).unwrap_err().contains("unexpected path"));
+        let hidden = zip_of(&[(PROGRAM, b"x"), (".profile", b"x")]);
+        assert!(unpack(&hidden).is_err());
+        let no_program = zip_of(&[("LICENSE.txt", b"x")]);
+        assert!(unpack(&no_program).unwrap_err().contains("no "));
+        assert!(unpack(b"not an archive").is_err());
+    }
 }

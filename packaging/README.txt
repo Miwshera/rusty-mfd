@@ -11,7 +11,7 @@ See all options:
     rusty-mfd --help
 
 Updates: RustyMFD tells you when a new version exists. Press "Update now" and it downloads
-the new program, checks its signature, replaces rusty-mfd(.exe) in this folder and restarts.
+the new portable package, checks its signature, replaces the files in this folder and restarts.
 This needs write access to the folder; otherwise download the new zip and replace the folder.
 
 This project is unofficial and independent. It is neither endorsed nor supported by Roberts

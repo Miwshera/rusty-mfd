@@ -70,8 +70,12 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
+            installer: rusty-mfd-installer-windows.exe
+            portable: rusty-mfd-portable-windows.zip
           - os: ubuntu-22.04
             platform: linux
+            installer: rusty-mfd-installer-linux.AppImage
+            portable: rusty-mfd-portable-linux.tar.gz
     runs-on: ${{ matrix.os }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -147,33 +151,35 @@ jobs:
       - name: Bundle
         working-directory: app
         run: |
-          if [ "${{ matrix.platform }}" = windows ]; then bundles=nsis; else bundles=appimage,deb; fi
+          if [ "${{ matrix.platform }}" = windows ]; then bundles=nsis; else bundles=appimage; fi
           ../ui/node_modules/.bin/tauri bundle --bundles "$bundles" --ci $BUNDLE_ARGS
 
+      # One installer and one portable package per system, each signed for the updater.
       - name: Collect the packages
+        env:
+          INSTALLER: ${{ matrix.installer }}
+          PORTABLE: ${{ matrix.portable }}
         run: |
-          mkdir -p dist portable
+          mkdir -p dist signatures portable
           cp LICENSE portable/LICENSE.txt
           cp NOTICE portable/NOTICE.txt
           cp licenses/LICENSE-StarCitizen-SDK.txt licenses/THIRD-PARTY-LICENSES.html packaging/README.txt portable/
-          copy() { cp "$1" "dist/$2"; if [ -f "$1.sig" ]; then cp "$1.sig" "dist/$2.sig"; fi; }
           if [ "${{ matrix.platform }}" = windows ]; then
-            copy "$(ls target/release/bundle/nsis/*-setup.exe)" rusty-mfd_windows_x64-setup.exe
+            cp "$(ls target/release/bundle/nsis/*-setup.exe)" "dist/$INSTALLER"
             cp target/release/rusty-mfd.exe portable/
-            (cd portable && 7z a -tzip ../dist/rusty-mfd_windows_x64_portable.zip . > /dev/null)
-            package=rusty-mfd_windows_x64_portable.zip
+            (cd portable && 7z a -tzip "../dist/$PORTABLE" . > /dev/null)
           else
-            copy "$(ls target/release/bundle/appimage/*.AppImage)" rusty-mfd_linux_x86_64.AppImage
-            cp "$(ls target/release/bundle/deb/*.deb)" dist/rusty-mfd_linux_amd64.deb
+            cp "$(ls target/release/bundle/appimage/*.AppImage)" "dist/$INSTALLER"
             cp target/release/rusty-mfd portable/
-            tar -czf dist/rusty-mfd_linux_x86_64_portable.tar.gz --transform 's,^portable,rusty-mfd,' portable
-            package=rusty-mfd_linux_x86_64_portable.tar.gz
+            tar -czf "dist/$PORTABLE" --transform 's,^portable,rusty-mfd,' portable
           fi
-          # Portable copies update from this package; sign it for this version.
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            (cd app && ../ui/node_modules/.bin/tauri signer sign --app-version "$VERSION" "../dist/$package")
+            for f in "$INSTALLER" "$PORTABLE"; do
+              (cd app && ../ui/node_modules/.bin/tauri signer sign --app-version "$VERSION" "../dist/$f")
+              mv "dist/$f.sig" signatures/
+            done
           fi
-          ls -la dist
+          ls -la dist signatures
 
       - name: No build paths in the program
         run: |
@@ -182,10 +188,25 @@ jobs:
             echo "::warning::$bin contains build-machine paths (see above)"
           fi
 
+      # Not zipped: each artifact is the file itself, named like the release file.
       - uses: actions/upload-artifact@v7
         with:
-          name: packages-${{ matrix.platform }}
-          path: dist/*
+          path: dist/${{ matrix.installer }}
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/${{ matrix.portable }}
+          archive: false
+          if-no-files-found: error
+
+      # Only for latest.json; not a download.
+      - uses: actions/upload-artifact@v7
+        if: env.TAURI_SIGNING_PRIVATE_KEY != ''
+        with:
+          name: signatures-${{ matrix.platform }}
+          path: signatures/*
           if-no-files-found: error
 
   release:
@@ -204,9 +225,28 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: packages-*
+          name: rusty-mfd-installer-windows.exe
           path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: rusty-mfd-portable-windows.zip
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: rusty-mfd-installer-linux.AppImage
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: rusty-mfd-portable-linux.tar.gz
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: signatures-*
+          path: signatures
           merge-multiple: true
+
+      - name: Check the downloads
+        run: ls -la dist signatures
 
       - name: Release notes
         run: |
@@ -219,13 +259,12 @@ jobs:
           {
             printf '\n## Download\n\n'
             printf '| | Install | Portable (unpack and start) |\n|---|---|---|\n'
-            printf '| Windows | [Installer](%s) | [zip](%s) |\n' \
-              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_windows_x64-setup.exe" \
-              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_windows_x64_portable.zip"
-            printf '| Linux | [AppImage](%s) or [.deb](%s) | [tar.gz](%s) |\n' \
-              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_x86_64.AppImage" \
-              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_amd64.deb" \
-              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_x86_64_portable.tar.gz"
+            printf '| Windows 10/11 | [rusty-mfd-installer-windows.exe](%s) | [rusty-mfd-portable-windows.zip](%s) |\n' \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd-installer-windows.exe" \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd-portable-windows.zip"
+            printf '| Linux x86_64 | [rusty-mfd-installer-linux.AppImage](%s) | [rusty-mfd-portable-linux.tar.gz](%s) |\n' \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd-installer-linux.AppImage" \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd-portable-linux.tar.gz"
             printf '\nCheck the files against `SHA256SUMS.txt`. Unofficial; neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.\n'
           } >> notes.md
           printf '%s\n' "$notes" > short-notes.txt
@@ -237,14 +276,14 @@ jobs:
             --arg version "$VERSION" \
             --rawfile notes short-notes.txt \
             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --rawfile win_sig dist/rusty-mfd_windows_x64-setup.exe.sig \
-            --arg win_url "$base/rusty-mfd_windows_x64-setup.exe" \
-            --rawfile lin_sig dist/rusty-mfd_linux_x86_64.AppImage.sig \
-            --arg lin_url "$base/rusty-mfd_linux_x86_64.AppImage" \
-            --rawfile winp_sig dist/rusty-mfd_windows_x64_portable.zip.sig \
-            --arg winp_url "$base/rusty-mfd_windows_x64_portable.zip" \
-            --rawfile linp_sig dist/rusty-mfd_linux_x86_64_portable.tar.gz.sig \
-            --arg linp_url "$base/rusty-mfd_linux_x86_64_portable.tar.gz" \
+            --rawfile win_sig signatures/rusty-mfd-installer-windows.exe.sig \
+            --arg win_url "$base/rusty-mfd-installer-windows.exe" \
+            --rawfile lin_sig signatures/rusty-mfd-installer-linux.AppImage.sig \
+            --arg lin_url "$base/rusty-mfd-installer-linux.AppImage" \
+            --rawfile winp_sig signatures/rusty-mfd-portable-windows.zip.sig \
+            --arg winp_url "$base/rusty-mfd-portable-windows.zip" \
+            --rawfile linp_sig signatures/rusty-mfd-portable-linux.tar.gz.sig \
+            --arg linp_url "$base/rusty-mfd-portable-linux.tar.gz" \
             '{
               version: $version,
               notes: ($notes | rtrimstr("\n")),
@@ -258,7 +297,6 @@ jobs:
                 "linux-x86_64-portable": {signature: ($linp_sig | rtrimstr("\n")), url: $linp_url}
               }
             }' > dist/latest.json
-          rm dist/*.sig
           cat dist/latest.json
 
       - name: Checksums

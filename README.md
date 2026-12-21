@@ -44,19 +44,18 @@ unpack it anywhere and start it, nothing is installed.
 
 | System | Install | Portable |
 |---|---|---|
-| Windows 10/11 | [Installer](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_windows_x64-setup.exe) (no admin rights needed) | [zip](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_windows_x64_portable.zip): start `rusty-mfd.exe` |
-| Linux x86_64 | [AppImage](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_x86_64.AppImage) (`chmod +x`, then start) or [.deb](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_amd64.deb) for Debian/Ubuntu | [tar.gz](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_x86_64_portable.tar.gz): start `rusty-mfd` |
+| Windows 10/11 | [rusty-mfd-installer-windows.exe](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-installer-windows.exe) (no admin rights needed) | [rusty-mfd-portable-windows.zip](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-portable-windows.zip): unpack, start `rusty-mfd.exe` |
+| Linux x86_64 | [rusty-mfd-installer-linux.AppImage](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-installer-linux.AppImage): `chmod +x`, then start | [rusty-mfd-portable-linux.tar.gz](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-portable-linux.tar.gz): unpack, start `rusty-mfd` |
 
 **Updates**: RustyMFD tells you when a new version exists and updates itself when you press
-*Update now*: the installer, the AppImage and the portable versions (if they may write to their
-folder). The .deb belongs to the package manager: install the new .deb instead.
+*Update now*, installed and portable alike (a portable copy needs write access to its folder).
 
 All versions and release notes: [Releases](https://github.com/Miwshera/rusty-mfd/releases).
 
 **Windows SmartScreen**: the Windows builds are not code-signed (see
 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)), so Windows may warn *"Windows protected your
 PC"* when you start a new download. Click **More info**, then **Run anyway**. To be sure that you
-have the genuine file, compare its SHA-256 (`Get-FileHash rusty-mfd_windows_x64-setup.exe` in
+have the genuine file, compare its SHA-256 (`Get-FileHash rusty-mfd-installer-windows.exe` in
 PowerShell) with `SHA256SUMS.txt` of the same release.
 
 ## Set up the game

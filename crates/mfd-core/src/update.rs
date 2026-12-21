@@ -5,7 +5,7 @@
 //! version exists. Installing happens only when the user presses the button:
 //! - the Windows installer and the Linux AppImage update through tauri-plugin-updater;
 //! - a portable copy (unpacked zip or tar.gz) unpacks the new package over its own files;
-//! - anything else (a .deb, a build from source) only links to the download.
+//! - anything else (a build from source, a distribution package) only links to the download.
 //!
 //! Every download must carry a minisign signature by this project's update key, bound to the
 //! announced version (see `verify`).
@@ -54,7 +54,7 @@ impl Default for UpdateConfig {
 }
 
 /// The file every release package puts next to the program. A program without it was not
-/// unpacked from a release (a build from source, or the .deb, which keeps it elsewhere).
+/// unpacked from a release package (a build from source, or a distribution package).
 pub const PACKAGE_MARKER: &str = "LICENSE-StarCitizen-SDK.txt";
 
 /// How this copy was installed, which decides whether and how it can update itself.
@@ -68,7 +68,8 @@ pub enum InstallKind {
     /// Unpacked from the zip or tar.gz into a folder it may write to: the new package is
     /// unpacked over it.
     Portable,
-    /// A .deb, a build from source, or a portable copy in a read-only folder: only a hint.
+    /// A build from source, a distribution package, or a portable copy in a read-only folder:
+    /// only a hint.
     Unmanaged,
 }
 

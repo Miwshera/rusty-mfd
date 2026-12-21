@@ -14,7 +14,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "appimage", "deb"],
+    "targets": ["nsis", "appimage"],
     "createUpdaterArtifacts": true,
     "publisher": "Miwshera",
     "homepage": "https://github.com/Miwshera/rusty-mfd",

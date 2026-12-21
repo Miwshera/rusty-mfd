@@ -44,7 +44,7 @@ unpack it anywhere and start it, nothing is installed.
 
 | System | Install | Portable |
 |---|---|---|
-| Windows 10/11 | [rusty-mfd-installer-windows.exe](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-installer-windows.exe) (no admin rights needed) | [rusty-mfd-portable-windows.zip](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-portable-windows.zip): unpack, start `rusty-mfd.exe` |
+| Windows 10/11 | [rusty-mfd-installer-windows.zip](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-installer-windows.zip): unpack, start the installer (no admin rights needed) | [rusty-mfd-portable-windows.zip](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-portable-windows.zip): unpack, start `rusty-mfd.exe` |
 | Linux x86_64 | [rusty-mfd-installer-linux.AppImage](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-installer-linux.AppImage): `chmod +x`, then start | [rusty-mfd-portable-linux.tar.gz](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-portable-linux.tar.gz): unpack, start `rusty-mfd` |
 
 **Updates**: RustyMFD tells you when a new version exists and updates itself when you press
@@ -55,7 +55,7 @@ All versions and release notes: [Releases](https://github.com/Miwshera/rusty-mfd
 **Windows SmartScreen**: the Windows builds are not code-signed (see
 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)), so Windows may warn *"Windows protected your
 PC"* when you start a new download. Click **More info**, then **Run anyway**. To be sure that you
-have the genuine file, compare its SHA-256 (`Get-FileHash rusty-mfd-installer-windows.exe` in
+have the genuine file, compare its SHA-256 (`Get-FileHash rusty-mfd-installer-windows.zip` in
 PowerShell) with `SHA256SUMS.txt` of the same release.
 
 ## Set up the game

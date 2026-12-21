@@ -70,7 +70,7 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-            installer: rusty-mfd-installer-windows.exe
+            installer: rusty-mfd-installer-windows.zip
             portable: rusty-mfd-portable-windows.zip
           - os: ubuntu-22.04
             platform: linux
@@ -165,7 +165,11 @@ jobs:
           cp NOTICE portable/NOTICE.txt
           cp licenses/LICENSE-StarCitizen-SDK.txt licenses/THIRD-PARTY-LICENSES.html packaging/README.txt portable/
           if [ "${{ matrix.platform }}" = windows ]; then
-            cp "$(ls target/release/bundle/nsis/*-setup.exe)" "dist/$INSTALLER"
+            # Zipped: browsers warn about a new, unsigned .exe as a download ("not commonly
+            # downloaded"), a zip downloads without that. The updater unpacks it itself.
+            mkdir setup
+            cp "$(ls target/release/bundle/nsis/*-setup.exe)" setup/rusty-mfd-installer-windows.exe
+            (cd setup && 7z a -tzip "../dist/$INSTALLER" rusty-mfd-installer-windows.exe > /dev/null)
             cp target/release/rusty-mfd.exe portable/
             (cd portable && 7z a -tzip "../dist/$PORTABLE" . > /dev/null)
           else
@@ -225,7 +229,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: rusty-mfd-installer-windows.exe
+          name: rusty-mfd-installer-windows.zip
           path: dist
       - uses: actions/download-artifact@v8
         with:
@@ -259,8 +263,8 @@ jobs:
           {
             printf '\n## Download\n\n'
             printf '| | Install | Portable (unpack and start) |\n|---|---|---|\n'
-            printf '| Windows 10/11 | [rusty-mfd-installer-windows.exe](%s) | [rusty-mfd-portable-windows.zip](%s) |\n' \
-              "$REPO_URL/releases/download/v$VERSION/rusty-mfd-installer-windows.exe" \
+            printf '| Windows 10/11 | [rusty-mfd-installer-windows.zip](%s) | [rusty-mfd-portable-windows.zip](%s) |\n' \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd-installer-windows.zip" \
               "$REPO_URL/releases/download/v$VERSION/rusty-mfd-portable-windows.zip"
             printf '| Linux x86_64 | [rusty-mfd-installer-linux.AppImage](%s) | [rusty-mfd-portable-linux.tar.gz](%s) |\n' \
               "$REPO_URL/releases/download/v$VERSION/rusty-mfd-installer-linux.AppImage" \
@@ -276,8 +280,8 @@ jobs:
             --arg version "$VERSION" \
             --rawfile notes short-notes.txt \
             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --rawfile win_sig signatures/rusty-mfd-installer-windows.exe.sig \
-            --arg win_url "$base/rusty-mfd-installer-windows.exe" \
+            --rawfile win_sig signatures/rusty-mfd-installer-windows.zip.sig \
+            --arg win_url "$base/rusty-mfd-installer-windows.zip" \
             --rawfile lin_sig signatures/rusty-mfd-installer-linux.AppImage.sig \
             --arg lin_url "$base/rusty-mfd-installer-linux.AppImage" \
             --rawfile winp_sig signatures/rusty-mfd-portable-windows.zip.sig \

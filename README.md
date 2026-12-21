@@ -30,8 +30,9 @@ EVA, flying, driving, in a turret or at a crew station.
   the API offers in each situation.
 - **GUI or headless**: the app window, or only the integrated web server for browsers and other
   devices on your network (token-protected).
-- **Languages**: English (default) and German, chosen per device in the settings or with
-  `?lang=de`. Adding a language is one file, see [Translations](#translations).
+- **Languages**: English (default), German, Spanish and French, chosen per device in the
+  settings or with `?lang=de` (`es`, `fr`). Adding a language is one file, see
+  [Translations](#translations).
 - **Record and replay** sessions, and generated **mock scenarios**, to work without the game.
 - **Updates with one click**: the installed app tells you about a new version and installs it
   when you press the button (never on its own). The check can be switched off.
@@ -193,14 +194,16 @@ for more logging.
 ### Translations
 
 English is the source language: `ui/src/lib/i18n/en.ts` holds every UI text. A language is one
-file next to it (see `de.ts`) with three parts:
+file next to it (`de.ts`, `es.ts`, `fr.ts`) with three parts:
 
 - `messages`: the UI texts. Whatever is missing falls back to English.
 - `fields`: short and long labels of the game's fields, by field id (`speed`, `hull`, …).
 - `values`: texts the game sends for states (`ON`, `HAZARDOUS`, `DEPLOYED`, …).
 
 To add one, copy `de.ts`, translate it and add it to `LOCALES` in `ui/src/lib/i18n/index.svelte.ts`.
-Code, comments and the server's own texts stay in English.
+The type check (`npx svelte-check` in `ui/`) reports any UI text that is missing. Keep the short
+field labels about as short as the English ones: they sit on small buttons. Code, comments and
+the server's own texts stay in English. Corrections by native speakers are welcome.
 
 ## Releasing
 

@@ -6,11 +6,13 @@
 
 import { en, type MessageKey } from './en';
 import { de } from './de';
+import { es } from './es';
+import { fr } from './fr';
 import type { Locale } from './types';
 import type { FieldDef } from '../types';
 
 export const ENGLISH: Locale = { id: 'en', name: 'English', messages: en };
-export const LOCALES: Locale[] = [ENGLISH, de];
+export const LOCALES: Locale[] = [ENGLISH, de, es, fr];
 
 const KEY = 'rusty-mfd.lang';
 const byId = (id: string | null) => LOCALES.find((l) => l.id === id);

@@ -110,10 +110,10 @@
   .horizontal .auto { min-width: calc(var(--fs) * 9); justify-content: flex-start; }
   button.active { border-color: var(--line); background: var(--track); color: var(--text); }
   .auto.active { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
-  .lbl { font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .horizontal .lbl { font-size: var(--fs-s); }
-  .sub { font-size: calc(var(--fs-xs) * 0.85); letter-spacing: 0.12em; text-transform: uppercase; }
-  .horizontal .sub { font-size: var(--fs-xs); }
+  .lbl { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .horizontal .lbl { font-size: var(--fs-m); }
+  .sub { font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  .horizontal .sub { font-size: var(--fs-s); }
   .auto.active .sub { color: var(--accent); }
   svg { flex: none; width: calc(var(--fs) * 1.5); height: calc(var(--fs) * 1.5); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   .horizontal svg { width: calc(var(--fs) * 1.2); height: calc(var(--fs) * 1.2); }
@@ -145,8 +145,9 @@
   .horizontal .stat { flex: none; height: 100%; align-items: center; }
   .stat { display: flex; flex-direction: column; align-items: center; min-width: 0; }
   .horizontal .stat { flex-direction: row; gap: calc(var(--u) * 0.8); }
-  .k { white-space: nowrap; font-size: calc(var(--fs-xs) * 0.85); letter-spacing: 0.1em; color: var(--muted); }
-  .v { font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .k { white-space: nowrap; font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
+  .v { font-family: var(--font-display); font-size: var(--fs-l); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
   .stat.warning .v, .stat.danger .v { color: var(--warn); }
   .stat.critical .v { color: var(--crit); }
 </style>

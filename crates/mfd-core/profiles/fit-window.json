@@ -1,6 +1,6 @@
 {
   "id": "fit-window",
-  "name": "Fit window (any monitor)",
+  "name": "Auto adjust (any monitor)",
   "width": 1920,
   "height": 1080,
   "touch": false,

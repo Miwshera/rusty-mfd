@@ -1,6 +1,6 @@
 {
   "id": "tablet-portrait",
-  "name": "Tablet portrait 800×1280",
+  "name": "Tablet portrait",
   "width": 800,
   "height": 1280,
   "touch": true,

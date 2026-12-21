@@ -1,13 +1,19 @@
 <script lang="ts">
+  // Where the player is, and whether that is an armistice zone: the zone badge is meant to be
+  // read at a glance, so inside and outside look clearly different (filled green / amber outline).
   import { telemetry } from '../lib/telemetry.svelte';
   import { t } from '../lib/i18n/index.svelte';
 
+  // `inline`: path left, zone and jurisdiction right, in one row.
+  let { inline = false }: { inline?: boolean } = $props();
+
   const actor = $derived(telemetry.snap?.data.actor);
+  const known = $derived(!!actor && actor.location.length > 0);
   const cs = $derived(telemetry.field('crime_stat'));
 </script>
 
-<div class="loc">
-  {#if actor && actor.location.length}
+<div class={['loc', { inline }]}>
+  {#if known && actor}
     <div class="path">
       {#each actor.location as name, i (i)}
         {#if i > 0}<span class="sep">›</span>{/if}<span class={{ last: i === actor.location.length - 1 }}>{name}</span>
@@ -17,7 +23,16 @@
     <div class="path dim">{t('location.unknown')}</div>
   {/if}
   <div class="law">
-    {#if actor?.armistice_zone}<span class="chip ok">{t('location.armistice')}</span>{/if}
+    {#if known && actor}
+      <span class={['zone', actor.armistice_zone ? 'safe' : 'open']}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.5 4.5 5.5v6c0 4.6 3.1 8.6 7.5 10 4.4-1.4 7.5-5.4 7.5-10v-6L12 2.5z" />
+          {#if actor.armistice_zone}<path class="mark" d="m8.5 12 2.5 2.5 4.5-5" />
+          {:else}<path class="mark" d="M12 8v5M12 16v.5" />{/if}
+        </svg>
+        {t(actor.armistice_zone ? 'location.armistice' : 'location.no_armistice')}
+      </span>
+    {/if}
     {#if actor?.jurisdiction}<span class="chip">{actor.jurisdiction}</span>{/if}
     {#if cs?.value}<span class="chip crit">CS {cs.text}</span>{/if}
   </div>
@@ -25,12 +40,40 @@
 
 <style>
   .loc { display: flex; flex-direction: column; gap: var(--u); min-width: 0; }
-  .path { font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .loc.inline { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .path { font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); min-width: 0; }
   .last { color: var(--text); font-weight: 600; }
   .sep { margin: 0 0.35em; color: var(--dim); }
   .dim { color: var(--dim); }
-  .law { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.6); }
-  .chip { font-size: var(--fs-xs); letter-spacing: 0.06em; padding: 0.2em 0.6em; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
-  .ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+  .law { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 0.8); }
+  .zone {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-family: var(--font-display);
+    font-size: var(--fs-l);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    padding: 0.25em 0.7em 0.25em 0.5em;
+    border: 2px solid;
+    border-radius: calc(var(--radius) * 0.6);
+    white-space: nowrap;
+  }
+  .zone svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .safe { color: #021f0d; background: var(--ok); border-color: var(--ok); }
+  .safe svg path:first-child { fill: color-mix(in srgb, #021f0d 15%, transparent); }
+  .open { color: var(--accent-text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .chip {
+    font-family: var(--font-display);
+    font-size: var(--fs-s);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 0.2em 0.6em;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.6);
+    color: var(--muted);
+    background: var(--raised);
+  }
   .crit { color: #fff; background: var(--crit); border-color: var(--crit); }
 </style>

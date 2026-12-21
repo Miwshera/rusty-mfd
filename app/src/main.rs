@@ -125,8 +125,9 @@ impl Started {
         } else {
             (ip, Some(self.state.token()))
         };
+        // `app=1`: the page runs in the app window, so a profile chosen there resizes it.
         let mut url = format!(
-            "http://{}/?profile={}",
+            "http://{}/?profile={}&app=1",
             SocketAddr::new(host, self.server_addr.port()),
             self.profile_id
         );

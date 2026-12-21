@@ -88,6 +88,7 @@ export const de: Locale = {
 
     'location.unknown': 'Ort unbekannt',
     'location.armistice': 'WAFFENSTILLSTAND',
+    'location.no_armistice': 'KEIN WAFFENSTILLSTAND',
 
     'weapons.preset': 'Preset {n}',
     'weapons.ready': '{ready}/{total} bereit',
@@ -136,6 +137,7 @@ export const de: Locale = {
     'settings.profile.label': 'Profil',
     'settings.profile.use': 'Hier verwenden',
     'settings.profile.default': 'Als Standard',
+    'settings.profile.hint_app': 'Das Fenster übernimmt die Größe des Profils und behält es beim nächsten Start.',
     'settings.profile.hint':
       'Der Standard gilt für das App-Fenster und für Geräte, die die Seite ohne ?profile= öffnen.',
 
@@ -170,7 +172,6 @@ export const de: Locale = {
     'settings.custom.layout': 'Layout',
     'settings.custom.density': 'Dichte',
     'settings.custom.touch': 'Touchscreen',
-    'settings.custom.fill': 'Fenster füllen (Größe und Layout folgen dem Fenster)',
     'settings.custom.from_size': 'Layout aus Größe',
     'settings.custom.save': 'Speichern & verwenden',
     'settings.layout.bar': 'Leiste',

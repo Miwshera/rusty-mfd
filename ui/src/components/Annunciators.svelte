@@ -35,17 +35,23 @@
   }
   .cell {
     text-align: center;
-    font-size: var(--fs-xs);
+    font-family: var(--font-display);
+    font-size: var(--fs-s);
     font-weight: 600;
     letter-spacing: 0.08em;
-    padding: calc(var(--u) * 0.7) 0;
+    padding: calc(var(--u) * 0.5) 0;
+    border: 1px solid var(--line);
     border-radius: calc(var(--radius) * 0.5);
-    background: var(--track);
+    background: var(--raised);
     color: var(--dim);
   }
-  .nominal { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--track)); }
-  .minor { color: var(--bg); background: var(--warn); }
-  .major { color: #fff; background: var(--crit); }
+  .nominal {
+    color: var(--ok-text);
+    border-color: color-mix(in srgb, var(--ok) 70%, var(--line));
+    background: color-mix(in srgb, var(--ok) 14%, var(--panel));
+  }
+  .minor { color: #1a0e00; background: var(--warn); border-color: var(--warn); }
+  .major { color: #fff; background: var(--crit); border-color: var(--crit); }
   .flash { animation: blink 0.6s steps(2) infinite; }
   .off { color: var(--dim); }
   .empty { opacity: 0.4; }

@@ -48,7 +48,13 @@ pub struct AppState {
     /// Looks for and installs new versions; set by the app. Without it, `/api/update` reports
     /// that checks are off.
     pub updater: std::sync::OnceLock<Arc<dyn mfd_core::update::Updater>>,
+    /// Gives the app window a profile's size and place; set by the app's window. Without it
+    /// (headless), `/api/window/profile` answers 404.
+    pub window: std::sync::OnceLock<WindowHook>,
 }
+
+/// Applies a display profile to the app window.
+pub type WindowHook = Arc<dyn Fn(mfd_core::profiles::DisplayProfile) + Send + Sync>;
 
 impl AppState {
     #[must_use]
@@ -66,6 +72,7 @@ impl AppState {
             catalog: field_defs(),
             listen: std::sync::OnceLock::new(),
             updater: std::sync::OnceLock::new(),
+            window: std::sync::OnceLock::new(),
         }
     }
 
@@ -132,6 +139,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/update", get(api::update_status))
         .route("/api/update/check", post(api::update_check))
         .route("/api/update/install", post(api::update_install))
+        .route("/api/window/profile", post(api::window_profile))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             auth::require_access,

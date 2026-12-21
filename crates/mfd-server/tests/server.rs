@@ -222,3 +222,64 @@ async fn updates_install_only_from_this_computer() {
     assert_eq!(code, 202);
     assert_eq!(fake.0.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
+
+async fn post_json(addr: SocketAddr, path: &str, host: &str, extra: &str, json: &str) -> u16 {
+    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let req = format!(
+        "POST {path} HTTP/1.1\r\nHost: {host}\r\n{extra}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{json}",
+        json.len()
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).await.unwrap();
+    let text = String::from_utf8_lossy(&buf).into_owned();
+    text.split_whitespace().nth(1).unwrap().parse().unwrap()
+}
+
+#[tokio::test]
+async fn the_window_takes_a_profile_only_from_this_computer() {
+    let mut config = Config::default();
+    config.server.token = "test-token-123".into();
+    config.profile = "generic-1080p".into();
+    let state = Arc::new(AppState::new(Hub::new(None), Mode::Live, config, None));
+    let server = mfd_server::start(state.clone(), "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    let addr = server.addr;
+    let local = format!("127.0.0.1:{}", addr.port());
+    let body = r#"{"profile":"lian-li-us88v1"}"#;
+
+    // Headless: no window to change.
+    assert_eq!(
+        post_json(addr, "/api/window/profile", &local, "", body).await,
+        404
+    );
+
+    let applied = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let seen = applied.clone();
+    let hook: mfd_server::WindowHook = Arc::new(move |p| seen.lock().unwrap().push(p.id));
+    assert!(state.window.set(hook).is_ok());
+
+    let token = "Authorization: Bearer test-token-123\r\n";
+    assert_eq!(
+        post_json(addr, "/api/window/profile", "pc.lan", token, body).await,
+        403
+    );
+    let unknown = r#"{"profile":"nope"}"#;
+    assert_eq!(
+        post_json(addr, "/api/window/profile", &local, "", unknown).await,
+        400
+    );
+    assert!(applied.lock().unwrap().is_empty());
+
+    assert_eq!(
+        post_json(addr, "/api/window/profile", &local, "", body).await,
+        204
+    );
+    assert_eq!(*applied.lock().unwrap(), ["lian-li-us88v1"]);
+    assert_eq!(
+        state.config().profile,
+        "lian-li-us88v1",
+        "kept for the next start"
+    );
+}

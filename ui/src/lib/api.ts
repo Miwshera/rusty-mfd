@@ -35,4 +35,6 @@ export const api = {
   update: () => call<UpdateStatus>('GET', '/api/update'),
   checkUpdate: () => call<void>('POST', '/api/update/check'),
   installUpdate: () => call<void>('POST', '/api/update/install'),
+  /** The app window takes the profile (size, monitor) and keeps it as the default. */
+  windowProfile: (profile: string) => call<void>('POST', '/api/window/profile', { profile }),
 };

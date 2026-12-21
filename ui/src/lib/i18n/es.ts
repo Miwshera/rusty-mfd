@@ -88,6 +88,7 @@ export const es: Locale = {
 
     'location.unknown': 'Ubicación desconocida',
     'location.armistice': 'ARMISTICIO',
+    'location.no_armistice': 'SIN ARMISTICIO',
 
     'weapons.preset': 'Preset {n}',
     'weapons.ready': '{ready}/{total} listas',
@@ -136,6 +137,7 @@ export const es: Locale = {
     'settings.profile.label': 'Perfil',
     'settings.profile.use': 'Usar aquí',
     'settings.profile.default': 'Predeterminado',
+    'settings.profile.hint_app': 'La ventana toma el tamaño del perfil y lo conserva en el próximo inicio.',
     'settings.profile.hint':
       'El perfil predeterminado se aplica a la ventana de la aplicación y a los dispositivos que abren la página sin ?profile=.',
 
@@ -170,7 +172,6 @@ export const es: Locale = {
     'settings.custom.layout': 'Diseño',
     'settings.custom.density': 'Densidad',
     'settings.custom.touch': 'Pantalla táctil',
-    'settings.custom.fill': 'Llenar la ventana (tamaño y diseño siguen a la ventana)',
     'settings.custom.from_size': 'Diseño según el tamaño',
     'settings.custom.save': 'Guardar y usar',
     'settings.layout.bar': 'barra',

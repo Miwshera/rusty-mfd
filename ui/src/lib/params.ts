@@ -14,6 +14,9 @@ export const token: string | null = fromUrl ?? localStorage.getItem(TOKEN_KEY);
 /** The profile this client renders; `null` uses the server's default. */
 export const profileParam: string | null = query.get('profile');
 
+/** The page runs in RustyMFD's own window (the app adds `app=1`): profiles chosen here resize it. */
+export const inAppWindow: boolean = query.get('app') === '1';
+
 /** Snapshots per second, for weak devices: `?rate=5`. */
 export const rateParam: string | null = query.get('rate');
 

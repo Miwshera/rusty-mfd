@@ -21,7 +21,7 @@ EVA, flying, driving, in a turret or at a crew station.
 - **Breathing alerts**: a warning when the air around you is not breathable, and an alarm (with
   sound) when the oxygen gauge drops in such air. The game does not report the helmet, so this is the next best
   thing for people who forget theirs.
-- **Any monitor or dedicated display**: the default profile *Fit window* fills the window on an
+- **Any monitor or dedicated display**: the default profile *Auto adjust* fills the window on an
   ordinary monitor (1080p, 1440p, ultrawide) and arranges the panels for its shape. Fixed
   profiles for dedicated displays: Lian Li 8.8" (1920×480), Corsair Xeneon Edge (2560×720,
   touch), 1080p, 7" 800×480, tablet portrait. Add your own or define a custom one in the

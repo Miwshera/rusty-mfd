@@ -28,7 +28,8 @@
       "../LICENSE": "LICENSE.txt",
       "../NOTICE": "NOTICE.txt",
       "../licenses/LICENSE-StarCitizen-SDK.txt": "LICENSE-StarCitizen-SDK.txt",
-      "../licenses/THIRD-PARTY-LICENSES.html": "THIRD-PARTY-LICENSES.html"
+      "../licenses/THIRD-PARTY-LICENSES.html": "THIRD-PARTY-LICENSES.html",
+      "../licenses/FONTS-OFL.txt": "FONTS-OFL.txt"
     },
     "windows": {
       "nsis": {

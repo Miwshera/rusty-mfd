@@ -2,19 +2,26 @@
    --w/--h (canvas), [data-density] (type scale), [data-layout] (panel flow), [data-touch]. */
 
 :root {
-  --bg: #070a0e;
-  --panel: #0c1218;
-  --track: #141d26;
-  --line: #1d2934;
-  --text: #dbe4ea;
-  --muted: #7c8d9c;
-  --dim: #3b4955;
-  --accent: #ffaa28;
-  --ok: #3ccf91;
-  --info: #4cc3ff;
-  --warn: #ffb020;
-  --danger: #ff6a3d;
-  --crit: #ff2d55;
+  --bg: #0a0d12;
+  --panel: #10151e;
+  --raised: #151b26;
+  --track: #1c2432;
+  --line: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --dim: #475569;
+  --accent: #f59e0b;
+  --accent-text: #fcd34d;
+  --ok: #22c55e;
+  --ok-text: #86efac;
+  --info: #38bdf8;
+  --warn: #fbbf24;
+  --danger: #f97316;
+  --crit: #ef4444;
+
+  /* Numbers, labels and headings: condensed, so large figures fit. Running text: Commissioner. */
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Commissioner', 'Segoe UI', 'Noto Sans', system-ui, sans-serif;
 
   /* normal density */
   --fs: 15px;
@@ -27,6 +34,7 @@
   --fs-l: calc(var(--fs) * 1.45);
   --fs-xl: calc(var(--fs) * 2.1);
   --fs-xxl: calc(var(--fs) * 3.2);
+  --fs-hero: calc(var(--fs) * 4.8);
   --pad: calc(var(--u) * 2);
   --gap: calc(var(--u) * 1.5);
   --radius: calc(var(--u) * 1.2);
@@ -36,7 +44,7 @@
   --rail-h: calc(var(--hit) + var(--u) * 2);
 
   color-scheme: dark;
-  font-family: 'Inter', 'Segoe UI', 'Noto Sans', 'Ubuntu', system-ui, sans-serif;
+  font-family: var(--font-body);
 }
 
 [data-density='compact'] { --fs: 13px; --u: 5px; --hit: 34px; }

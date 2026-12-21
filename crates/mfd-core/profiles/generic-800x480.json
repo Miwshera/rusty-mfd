@@ -1,6 +1,6 @@
 {
   "id": "generic-800x480",
-  "name": "Generic 7\" 800×480",
+  "name": "7\" display",
   "width": 800,
   "height": 480,
   "touch": true,

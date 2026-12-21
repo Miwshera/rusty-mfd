@@ -163,7 +163,7 @@ jobs:
           mkdir -p dist signatures portable
           cp LICENSE portable/LICENSE.txt
           cp NOTICE portable/NOTICE.txt
-          cp licenses/LICENSE-StarCitizen-SDK.txt licenses/THIRD-PARTY-LICENSES.html packaging/README.txt portable/
+          cp licenses/LICENSE-StarCitizen-SDK.txt licenses/THIRD-PARTY-LICENSES.html licenses/FONTS-OFL.txt packaging/README.txt portable/
           if [ "${{ matrix.platform }}" = windows ]; then
             # Zipped: browsers warn about a new, unsigned .exe as a download ("not commonly
             # downloaded"), a zip downloads without that. The updater unpacks it itself.

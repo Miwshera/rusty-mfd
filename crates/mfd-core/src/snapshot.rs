@@ -745,12 +745,52 @@ fn weapons_data(frame: &TelemetryStreamResponse) -> Option<WeaponsData> {
     })
 }
 
+/// A game text without the format placeholders the game sometimes leaves unfilled
+/// ("Waves Defeated: %ls" becomes "Waves Defeated"), and without what they leave dangling.
+fn game_text(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            out.push(c);
+            continue;
+        }
+        // printf style: %[flags][width][.precision][length]conversion
+        let mut spec = String::from('%');
+        while let Some(&n) = chars.peek() {
+            if n.is_ascii_digit() || matches!(n, '.' | '-' | '+' | 'l' | 'h') {
+                spec.push(n);
+                chars.next();
+            } else {
+                break;
+            }
+        }
+        match chars.peek() {
+            Some('s' | 'S' | 'd' | 'i' | 'u' | 'f' | 'g' | 'x') => {
+                chars.next();
+            }
+            Some('%') => {
+                chars.next();
+                out.push('%');
+            }
+            _ => out.push_str(&spec),
+        }
+    }
+    out.trim_end_matches(|c: char| c.is_whitespace() || c == ':')
+        .trim()
+        .to_string()
+}
+
 fn contract_data(tracked: &TrackedContract) -> Option<ContractData> {
     let d: &Arc<_> = tracked.details.as_ref()?;
     Some(ContractData {
-        title: d.title.clone(),
-        giver: d.giver_name.clone(),
-        objective: d.current_objective.as_ref().map(|o| o.text.clone()),
+        title: game_text(&d.title),
+        giver: game_text(&d.giver_name),
+        objective: d
+            .current_objective
+            .as_ref()
+            .map(|o| game_text(&o.text))
+            .filter(|t| !t.is_empty()),
         completed: d.objectives_completed,
         total: d.objectives_total,
         ends_at_unix_ms: d.ends_at_unix_ms,
@@ -762,6 +802,18 @@ mod tests {
     use super::*;
     use crate::mock_scenarios::FrameBuilder;
     use sc_telemetry_proto::v1::{ActorOperatorMode, QuantumTravelState, VehicleType};
+
+    #[test]
+    fn game_texts_lose_unfilled_placeholders() {
+        assert_eq!(game_text("Waves Defeated: %ls"), "Waves Defeated");
+        assert_eq!(game_text("Deliver %d/%d boxes to %s"), "Deliver / boxes to");
+        assert_eq!(
+            game_text("Total Criminals Neutralized: 0"),
+            "Total Criminals Neutralized: 0"
+        );
+        assert_eq!(game_text("100% done"), "100% done");
+        assert_eq!(game_text("%ls"), "");
+    }
 
     #[test]
     fn every_def_has_a_known_group() {

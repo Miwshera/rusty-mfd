@@ -311,3 +311,36 @@ pub async fn update_install(
     }
     StatusCode::ACCEPTED.into_response()
 }
+
+#[derive(Deserialize)]
+pub struct WindowProfile {
+    profile: String,
+}
+
+/// The app window takes this profile: its size and monitor now, and at the next start (the
+/// profile becomes the default). Only from this computer, and only when there is a window.
+pub async fn window_profile(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Json(body): Json<WindowProfile>,
+) -> Response {
+    if !crate::auth::is_local_request(peer, &headers) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "only the computer that runs RustyMFD can change its window",
+        );
+    }
+    let Some(profile) = state.profiles().get(&body.profile).cloned() else {
+        return error(
+            StatusCode::BAD_REQUEST,
+            format!("unknown profile `{}`", body.profile),
+        );
+    };
+    let Some(apply) = state.window.get().cloned() else {
+        return error(StatusCode::NOT_FOUND, "RustyMFD runs without a window");
+    };
+    state.update_config(|c| c.profile = profile.id.clone());
+    apply(profile);
+    StatusCode::NO_CONTENT.into_response()
+}

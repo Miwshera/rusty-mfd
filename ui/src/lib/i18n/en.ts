@@ -86,6 +86,7 @@ export const en = {
 
   'location.unknown': 'Location unknown',
   'location.armistice': 'ARMISTICE',
+  'location.no_armistice': 'NO ARMISTICE',
 
   'weapons.preset': 'Preset {n}',
   'weapons.ready': '{ready}/{total} ready',
@@ -134,6 +135,7 @@ export const en = {
   'settings.profile.label': 'Profile',
   'settings.profile.use': 'Use here',
   'settings.profile.default': 'Set as default',
+  'settings.profile.hint_app': 'The window takes the size of the profile and keeps it for the next start.',
   'settings.profile.hint':
     'The default applies to the app window and to devices that open the page without ?profile=.',
 
@@ -168,7 +170,6 @@ export const en = {
   'settings.custom.layout': 'Layout',
   'settings.custom.density': 'Density',
   'settings.custom.touch': 'Touch screen',
-  'settings.custom.fill': 'Fill the window (size and layout follow the window)',
   'settings.custom.from_size': 'Layout from size',
   'settings.custom.save': 'Save & use',
   'settings.layout.bar': 'bar',

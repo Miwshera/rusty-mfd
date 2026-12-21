@@ -6,12 +6,29 @@
     span = 1,
     full = false,
     accent = false,
+    stretch = false,
+    aside,
     children,
-  }: { title?: string; span?: number; full?: boolean; accent?: boolean; children: Snippet } = $props();
+  }: {
+    title?: string;
+    span?: number;
+    full?: boolean;
+    accent?: boolean;
+    /** The body fills the panel's height (screens with a fixed grid). */
+    stretch?: boolean;
+    /** Shown right of the title: a mode, a count, a time. */
+    aside?: Snippet;
+    children: Snippet;
+  } = $props();
 </script>
 
-<section class={['panel', { accent, full, wide: span > 1 }]} style:--span={span}>
-  {#if title}<h2>{title}</h2>{/if}
+<section class={['panel', { accent, full, stretch, wide: span > 1 }]} style:--span={span}>
+  {#if title || aside}
+    <header>
+      {#if title}<h2>{title}</h2>{/if}
+      {#if aside}<div class="aside">{@render aside()}</div>{/if}
+    </header>
+  {/if}
   <div class="body">{@render children()}</div>
 </section>
 
@@ -43,16 +60,37 @@
   /* Outside the bar, a panel is as tall as its content. */
   :global([data-layout='bar']) .body { flex: 1; }
   :global([data-layout]:not([data-layout='bar'])) .body { flex: none; }
+  :global([data-layout]) .panel.stretch .body { flex: 1; }
   .accent {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-    box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--accent) 12%, transparent) inset;
+    border-color: color-mix(in srgb, var(--accent) 75%, var(--line));
+    box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--accent) 10%, transparent) inset;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--u);
+    margin: 0 0 calc(var(--u) * 1.5);
+    min-width: 0;
   }
   h2 {
-    margin: 0 0 calc(var(--u) * 1.5);
-    font-size: var(--fs-s);
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--fs-m);
     font-weight: 600;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .aside {
+    display: flex;
+    align-items: center;
+    gap: var(--u);
+    flex: none;
+    font-size: var(--fs-s);
     color: var(--muted);
   }
   .body {

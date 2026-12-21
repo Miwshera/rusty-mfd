@@ -88,6 +88,7 @@ export const fr: Locale = {
 
     'location.unknown': 'Position inconnue',
     'location.armistice': 'ARMISTICE',
+    'location.no_armistice': 'HORS ARMISTICE',
 
     'weapons.preset': 'Preset {n}',
     'weapons.ready': '{ready}/{total} prêtes',
@@ -136,6 +137,7 @@ export const fr: Locale = {
     'settings.profile.label': 'Profil',
     'settings.profile.use': 'Utiliser ici',
     'settings.profile.default': 'Par défaut',
+    'settings.profile.hint_app': 'La fenêtre prend la taille du profil et le garde au prochain démarrage.',
     'settings.profile.hint':
       "Le profil par défaut vaut pour la fenêtre de l'application et pour les appareils qui ouvrent la page sans ?profile=.",
 
@@ -170,7 +172,6 @@ export const fr: Locale = {
     'settings.custom.layout': 'Disposition',
     'settings.custom.density': 'Densité',
     'settings.custom.touch': 'Écran tactile',
-    'settings.custom.fill': 'Remplir la fenêtre (taille et disposition suivent la fenêtre)',
     'settings.custom.from_size': 'Disposition selon la taille',
     'settings.custom.save': 'Enregistrer & utiliser',
     'settings.layout.bar': 'bandeau',

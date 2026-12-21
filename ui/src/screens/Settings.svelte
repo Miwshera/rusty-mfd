@@ -2,8 +2,8 @@
   import Panel from '../components/Panel.svelte';
   import { api } from '../lib/api';
   import { telemetry } from '../lib/telemetry.svelte';
-  import { openProfile } from '../lib/params';
-  import { layoutFor } from '../lib/profile.svelte';
+  import { inAppWindow, openProfile } from '../lib/params';
+  import { layoutFor, viewport } from '../lib/profile.svelte';
   import { sound } from '../lib/sound.svelte';
   import { i18n, LOCALES, t } from '../lib/i18n/index.svelte';
   import { rail, RAIL_SETTINGS, type RailSetting } from '../lib/rail.svelte';
@@ -64,10 +64,18 @@
   const setUnits = (change: Partial<Units>) =>
     run(() => api.putConfig({ units: { ...info!.units, ...change } }), t('settings.msg.units'));
 
+  // In the app window, a profile also sizes the window and stays for the next start;
+  // in a browser it applies to this page only.
+  async function useProfile(id: string) {
+    if (inAppWindow) await api.windowProfile(id);
+    openProfile(id);
+  }
+
   const saveCustom = () =>
     run(async () => {
-      await api.putCustomProfile($state.snapshot(custom));
-      openProfile('custom');
+      // Exactly the size entered: filling the window is what "Auto adjust" is for.
+      await api.putCustomProfile({ ...$state.snapshot(custom), fill: false });
+      await useProfile('custom');
     }, t('settings.msg.saved'));
 
   updates.start();
@@ -114,19 +122,22 @@
 
   <Panel title={t('settings.profile.title')}>
     <div class="scroll">
-      <p class="muted">{t('settings.profile.device')} <b>{current?.name ?? '—'}</b> ({current?.width}×{current?.height}{current?.touch ? `, ${t('settings.profile.touch')}` : ''})</p>
+      <p class="muted">{t('settings.profile.device')} <b>{current?.name ?? '—'}</b> ({current?.fill ? `${viewport.width}×${viewport.height}` : `${current?.width}×${current?.height}`}{current?.touch ? `, ${t('settings.profile.touch')}` : ''})</p>
       <label>{t('settings.profile.label')}
         <select bind:value={selected}>
           {#each profiles as p (p.id)}
-            <option value={p.id}>{p.name} · {p.width}×{p.height}{p.touch ? ` · ${t('settings.profile.touch')}` : ''}</option>
+            <!-- An auto-adjusting profile takes the window's size: no resolution to show. -->
+            <option value={p.id}>{p.name}{p.fill ? '' : ` · ${p.width}×${p.height}`}{p.touch ? ` · ${t('settings.profile.touch')}` : ''}</option>
           {/each}
         </select>
       </label>
       <div class="row">
-        <button class="primary" onclick={() => openProfile(selected)}>{t('settings.profile.use')}</button>
-        <button onclick={() => run(() => api.putConfig({ profile: selected }), t('settings.msg.default_profile'))}>{t('settings.profile.default')}</button>
+        <button class="primary" onclick={() => run(() => useProfile(selected), t('settings.msg.saved'))}>{t('settings.profile.use')}</button>
+        {#if !inAppWindow}
+          <button onclick={() => run(() => api.putConfig({ profile: selected }), t('settings.msg.default_profile'))}>{t('settings.profile.default')}</button>
+        {/if}
       </div>
-      <p class="hint muted">{t('settings.profile.hint')}</p>
+      <p class="hint muted">{t(inAppWindow ? 'settings.profile.hint_app' : 'settings.profile.hint')}</p>
     </div>
   </Panel>
 
@@ -203,9 +214,6 @@
         </label>
       </div>
       <label class="check"><input type="checkbox" bind:checked={custom.touch} /> {t('settings.custom.touch')}</label>
-      <label class="check">
-        <input type="checkbox" bind:checked={custom.fill} /> {t('settings.custom.fill')}
-      </label>
       <div class="row">
         <button onclick={() => (custom.layout = layoutFor(custom.width, custom.height))}>{t('settings.custom.from_size')}</button>
         <button class="primary" onclick={saveCustom}>{t('settings.custom.save')}</button>

@@ -4,7 +4,12 @@
   import { clamp01 } from '../lib/format';
   import { fieldLabel, value } from '../lib/i18n/index.svelte';
 
-  let { id, label }: { id: string; label?: string } = $props();
+  let {
+    id,
+    label,
+    tone = 'accent',
+    size = 'm',
+  }: { id: string; label?: string; tone?: 'accent' | 'info'; size?: 'm' | 'l' } = $props();
 
   const reading = $derived(telemetry.field(id));
   const def = $derived(telemetry.def(id));
@@ -16,7 +21,7 @@
   });
 </script>
 
-<div class={["meter", reading?.level, { empty: !reading }]}>
+<div class={["meter", reading?.level, `tone-${tone}`, `size-${size}`, { empty: !reading }]}>
   <div class="head">
     <span class="label">{label ?? fieldLabel(def, id)}</span>
     <span class="value">{value(reading?.text) ?? NO_DATA}</span>
@@ -27,8 +32,24 @@
 <style>
   .meter { display: flex; flex-direction: column; gap: calc(var(--u) * 0.6); min-width: 0; }
   .head { display: flex; justify-content: space-between; gap: var(--u); line-height: 1.1; }
-  .label { font-size: var(--fs-xs); color: var(--muted); letter-spacing: 0.08em; white-space: nowrap; }
-  .value { font-size: var(--fs-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .head { align-items: baseline; }
+  .label {
+    font-family: var(--font-display);
+    font-size: var(--fs-s);
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .value {
+    font-family: var(--font-display);
+    font-size: var(--fs-m);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .size-l .label { font-family: var(--font-body); font-size: var(--fs-m); font-weight: 500; color: var(--text); letter-spacing: 0; }
+  .size-l .value { font-size: var(--fs-xl); }
   .track {
     height: var(--bar);
     background: var(--track);
@@ -37,10 +58,12 @@
   }
   .fill {
     height: 100%;
-    background: var(--accent);
+    background: var(--fill, var(--accent));
     border-radius: inherit;
     transition: width 120ms linear;
   }
+  .tone-info { --fill: var(--info); }
+  .tone-info .value { color: var(--info); }
   .empty .value { color: var(--dim); }
   .warning .fill { background: var(--warn); }
   .danger .fill { background: var(--danger); }

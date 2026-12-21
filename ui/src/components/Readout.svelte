@@ -1,5 +1,6 @@
 <script lang="ts">
-  // One catalog field: label and the catalog's text. `size` picks the number size.
+  // One catalog field: label and the catalog's text. `size` picks the number size; a unit after
+  // the number ("362.7 km/h") is set smaller, so the figure itself reads at a glance.
   import { telemetry, NO_DATA } from '../lib/telemetry.svelte';
   import { fieldLabel, fieldLongLabel, value } from '../lib/i18n/index.svelte';
 
@@ -11,11 +12,18 @@
 
   const reading = $derived(telemetry.field(id));
   const def = $derived(telemetry.def(id));
+  const text = $derived(value(reading?.text) ?? NO_DATA);
+  // "362.7 km/h" → 362.7 + km/h; "273.5°" and words stay whole.
+  const parts = $derived(/^([-+−]?[\d.,]+)\s+(\S.*)$/.exec(text));
 </script>
 
 <div class={["readout", `size-${size}`, reading?.level, { empty: !reading }]} title={fieldLongLabel(def, id)}>
   <span class="label">{label ?? fieldLabel(def, id)}</span>
-  <span class="value">{value(reading?.text) ?? NO_DATA}</span>
+  {#if parts}
+    <span class="value">{parts[1]}<span class="unit">{parts[2]}</span></span>
+  {:else}
+    <span class="value">{text}</span>
+  {/if}
 </div>
 
 <style>
@@ -23,25 +31,31 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    line-height: 1.1;
+    line-height: 1.05;
   }
   .label {
-    font-size: var(--fs-xs);
+    font-family: var(--font-display);
+    font-size: var(--fs-s);
+    font-weight: 600;
     color: var(--muted);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     white-space: nowrap;
   }
   .value {
+    font-family: var(--font-display);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--text);
   }
-  .size-s .value { font-size: var(--fs-m); }
-  .size-m .value { font-size: var(--fs-l); }
-  .size-l .value { font-size: var(--fs-xl); font-weight: 600; }
-  .size-xl .value { font-size: var(--fs-xxl); font-weight: 600; }
+  .unit { font-size: 0.55em; margin-left: 0.2em; color: var(--muted); font-weight: 500; }
+  .size-s .value { font-size: var(--fs-l); }
+  .size-m .value { font-size: calc(var(--fs) * 1.8); }
+  .size-l .value { font-size: calc(var(--fs) * 2.4); }
+  .size-xl .value { font-size: var(--fs-hero); font-weight: 700; letter-spacing: -0.01em; }
+  .size-xl .unit { font-size: 0.4em; }
   .empty .value { color: var(--dim); }
   .warning .value { color: var(--warn); }
   .danger .value { color: var(--danger); }

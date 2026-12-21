@@ -22,5 +22,9 @@ Binary builds also include other third-party crates and npm packages under
 their own licences (mostly MIT and Apache-2.0); release packages list them
 with their licence texts in THIRD-PARTY-LICENSES.html.
 
+The display uses the fonts Barlow Condensed (Copyright 2017 The Barlow
+Project Authors) and Commissioner (Copyright 2019 The Commissioner Project
+Authors), licensed under the SIL Open Font License 1.1 (see FONTS-OFL.txt).
+
 Star Citizen(R), Squadron 42(R), Roberts Space Industries(R) and Cloud
 Imperium(R) are registered trademarks of Cloud Imperium Rights LLC.

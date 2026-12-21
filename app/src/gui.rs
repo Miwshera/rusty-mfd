@@ -1,6 +1,8 @@
 //! The Tauri window. It loads the UI from the integrated web server, so the window and every
 //! browser show the same thing, and places itself on the display the profile describes.
 
+use std::sync::Arc;
+
 use anyhow::Context as _;
 use mfd_core::profiles::DisplayProfile;
 use tauri::{
@@ -24,10 +26,12 @@ fn describe(i: usize, m: &Monitor) -> String {
 }
 
 /// Picks the monitor: `--monitor` (index or part of the name), else one whose resolution matches
-/// the profile (preferring a secondary display), else the primary one.
+/// the profile (preferring a secondary display), else `current` (the window's monitor, when the
+/// profile changes while it runs), else the primary one.
 fn choose<'a>(
     monitors: &'a [Monitor],
     primary: Option<&Monitor>,
+    current: Option<&Monitor>,
     wanted: Option<&str>,
     profile: &DisplayProfile,
 ) -> Option<&'a Monitor> {
@@ -47,8 +51,8 @@ fn choose<'a>(
         }
         return found;
     }
-    let is_primary =
-        |m: &Monitor| primary.is_some_and(|p| p.name() == m.name() && p.position() == m.position());
+    let same = |a: &Monitor, b: &Monitor| a.name() == b.name() && a.position() == b.position();
+    let is_primary = |m: &Monitor| primary.is_some_and(|p| same(p, m));
     let fits = |m: &&Monitor| {
         let s = m.size();
         (s.width, s.height) == (profile.width, profile.height)
@@ -58,22 +62,38 @@ fn choose<'a>(
         .iter()
         .filter(fits)
         .min_by_key(|m| is_primary(m))
+        .or_else(|| current.and_then(|c| monitors.iter().find(|m| same(c, m))))
         .or_else(|| monitors.iter().find(|m| is_primary(m)))
 }
 
+/// Gives the window the profile's size on the monitor that fits it: at startup, and again
+/// whenever the profile is changed in the window's settings (`running`). A running window stays
+/// on its monitor and where it is, unless another monitor has exactly the profile's size.
 fn place(
     window: &WebviewWindow,
-    started: &Started,
+    wanted_monitor: Option<&str>,
+    fullscreen: bool,
     profile: &DisplayProfile,
+    running: bool,
 ) -> anyhow::Result<()> {
     let monitors = window.available_monitors()?;
     let primary = window.primary_monitor()?;
-    let Some(monitor) = choose(
+    let current = if running {
+        window.current_monitor()?
+    } else {
+        None
+    };
+    let chosen = choose(
         &monitors,
         primary.as_ref(),
-        started.monitor.as_deref(),
+        current.as_ref(),
+        wanted_monitor,
         profile,
-    ) else {
+    );
+    let Some(monitor) = chosen else {
+        if window.is_maximized()? {
+            window.unmaximize()?;
+        }
         window.set_size(PhysicalSize::new(profile.width, profile.height))?;
         return Ok(());
     };
@@ -81,14 +101,27 @@ fn place(
         "window on monitor {}",
         monitor.name().map_or("(unnamed)", String::as_str)
     );
-    let pos = monitor.position();
-    window.set_position(PhysicalPosition::new(pos.x, pos.y))?;
-    if started.fullscreen {
+    let stays = current
+        .as_ref()
+        .is_some_and(|c| c.name() == monitor.name() && c.position() == monitor.position());
+    if !stays {
+        let pos = monitor.position();
+        window.set_position(PhysicalPosition::new(pos.x, pos.y))?;
+    }
+    if fullscreen {
         window.set_fullscreen(true)?;
     } else if profile.fill {
         // An ordinary monitor: use it, but leave the taskbar visible.
         window.maximize()?;
+    } else if profile.width >= monitor.size().width || profile.height >= monitor.size().height {
+        // As large as the monitor or larger: the frame would push the content off the screen.
+        // Use the monitor instead; the UI scales the profile's canvas to fit.
+        window.maximize()?;
     } else {
+        // A fixed size: exactly the profile's pixels (a maximized window would ignore them).
+        if window.is_maximized()? {
+            window.unmaximize()?;
+        }
         window.set_size(PhysicalSize::new(profile.width, profile.height))?;
     }
     Ok(())
@@ -115,9 +148,35 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                     tauri::webview::NewWindowResponse::Deny
                 })
                 .build()?;
-            if let Err(e) = place(&window, &started, &profile) {
+            if let Err(e) = place(
+                &window,
+                started.monitor.as_deref(),
+                started.fullscreen,
+                &profile,
+                false,
+            ) {
                 tracing::warn!("cannot place the window: {e}");
             }
+            // A profile chosen in the window's own settings resizes the window right away.
+            let hook_window = window.clone();
+            let monitor = started.monitor.clone();
+            let fullscreen = started.fullscreen;
+            let hook: mfd_server::WindowHook = Arc::new(move |p: DisplayProfile| {
+                let w = hook_window.clone();
+                let monitor = monitor.clone();
+                let result = hook_window.run_on_main_thread(move || {
+                    if let Err(e) = place(&w, monitor.as_deref(), fullscreen, &p, true) {
+                        tracing::warn!("cannot place the window: {e}");
+                    }
+                    if let Err(e) = w.set_title(&format!("RustyMFD · {}", p.name)) {
+                        tracing::warn!("cannot set the window title: {e}");
+                    }
+                });
+                if let Err(e) = result {
+                    tracing::warn!("cannot reach the window: {e}");
+                }
+            });
+            let _ = started.state.window.set(hook);
             window.show()?;
             // The services must outlive the window.
             app.manage(started);

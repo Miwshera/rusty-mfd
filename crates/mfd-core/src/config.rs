@@ -1,0 +1,161 @@
+//! The config file: `<config dir>/rusty-mfd/config.toml`.
+//!
+//! It never holds the game passphrase: that lives in the OS keyring (see [`crate::secret`]).
+
+use std::net::IpAddr;
+use std::path::{Path, PathBuf};
+
+use rand::Rng;
+use serde::{Deserialize, Serialize};
+
+use crate::profiles::DisplayProfile;
+
+pub const DEFAULT_GAME_ADDR: &str = "127.0.0.1:2942";
+pub const DEFAULT_HTTP_PORT: u16 = 2943;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    /// Address of the game's telemetry service, `host:port`.
+    pub game_addr: String,
+    /// Id of the display profile the GUI window uses, and the default for web clients.
+    pub profile: String,
+    /// The user-defined `custom` profile.
+    pub custom_profile: DisplayProfile,
+    /// Units for speed and temperature.
+    pub units: crate::units::Units,
+    /// Whether to look for new versions of rusty-mfd.
+    pub updates: crate::update::UpdateConfig,
+    pub server: ServerConfig,
+    pub window: WindowConfig,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ServerConfig {
+    /// Address the integrated web server listens on. `127.0.0.1` keeps it on this computer.
+    pub bind: IpAddr,
+    pub port: u16,
+    /// Clients that are not on this computer must send this token.
+    pub token: String,
+    /// Upper limit of snapshots per second sent to each client.
+    pub max_rate_hz: u32,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WindowConfig {
+    /// Monitor index or name for the GUI window. `None` picks the monitor whose resolution matches
+    /// the profile, else the primary one.
+    pub monitor: Option<String>,
+    /// Borderless fullscreen on the chosen monitor.
+    pub fullscreen: bool,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            game_addr: DEFAULT_GAME_ADDR.to_owned(),
+            profile: crate::profiles::FIT_WINDOW_ID.to_owned(),
+            custom_profile: DisplayProfile::default_custom(),
+            units: crate::units::Units::default(),
+            updates: crate::update::UpdateConfig::default(),
+            server: ServerConfig::default(),
+            window: WindowConfig::default(),
+        }
+    }
+}
+
+impl Default for ServerConfig {
+    fn default() -> Self {
+        Self {
+            bind: IpAddr::from([127, 0, 0, 1]),
+            port: DEFAULT_HTTP_PORT,
+            token: String::new(),
+            max_rate_hz: 20,
+        }
+    }
+}
+
+/// A random URL-safe token, 128 bits.
+#[must_use]
+pub fn new_token() -> String {
+    const ALPHABET: &[u8] = b"abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let mut rng = rand::rng();
+    (0..22)
+        .map(|_| ALPHABET[rng.random_range(0..ALPHABET.len())] as char)
+        .collect()
+}
+
+/// `<config dir>/rusty-mfd`, e.g. `%APPDATA%\rusty-mfd` or `~/.config/rusty-mfd`.
+#[must_use]
+pub fn config_dir() -> Option<PathBuf> {
+    dirs::config_dir().map(|d| d.join("rusty-mfd"))
+}
+
+#[must_use]
+pub fn user_profiles_dir() -> Option<PathBuf> {
+    config_dir().map(|d| d.join("profiles"))
+}
+
+impl Config {
+    /// Loads the config from `path`, or the defaults if it does not exist. Makes a token if the
+    /// config has none and saves it, so that the token stays the same between starts.
+    pub fn load_or_init(path: &Path) -> anyhow::Result<Self> {
+        let mut config: Config = match std::fs::read_to_string(path) {
+            Ok(text) => toml::from_str(&text)
+                .map_err(|e| anyhow::anyhow!("{} is not a valid config: {e}", path.display()))?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Config::default(),
+            Err(e) => return Err(e.into()),
+        };
+        if config.server.token.is_empty() {
+            config.server.token = new_token();
+            if let Err(e) = config.save(path) {
+                tracing::warn!("could not save the config to {}: {e}", path.display());
+            }
+        }
+        if config.custom_profile.validate().is_err() {
+            tracing::warn!("the custom profile in the config is invalid, using the default");
+            config.custom_profile = DisplayProfile::default_custom();
+        }
+        Ok(config)
+    }
+
+    pub fn save(&self, path: &Path) -> anyhow::Result<()> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let text = toml::to_string_pretty(self)?;
+        // Write then rename, so a crash never leaves half a config.
+        let tmp = path.with_extension("toml.tmp");
+        std::fs::write(&tmp, text)?;
+        std::fs::rename(&tmp, path)?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_trip_and_token() {
+        let dir = std::env::temp_dir().join(format!("mfd-cfg-{}", std::process::id()));
+        let path = dir.join("config.toml");
+        let first = Config::load_or_init(&path).unwrap();
+        assert_eq!(first.server.token.len(), 22);
+        let second = Config::load_or_init(&path).unwrap();
+        assert_eq!(first.server.token, second.server.token, "token is kept");
+        assert_eq!(second.game_addr, DEFAULT_GAME_ADDR);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn partial_file_uses_defaults() {
+        let c: Config =
+            toml::from_str("game_addr = \"10.0.0.2:2942\"\n[server]\nport = 9000").unwrap();
+        assert_eq!(c.game_addr, "10.0.0.2:2942");
+        assert_eq!(c.server.port, 9000);
+        assert_eq!(c.server.max_rate_hz, 20);
+    }
+}

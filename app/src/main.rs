@@ -1,0 +1,405 @@
+// Release builds on Windows have no console window in GUI mode; headless mode attaches to the
+// console it was started from (see `attach_console`).
+#![cfg_attr(
+    all(windows, feature = "gui", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+
+//! rusty-mfd: Star Citizen telemetry on external displays.
+//!
+//! One process connects to the game, runs the integrated web server and, unless `--headless`,
+//! opens a window that shows the UI in the size of the chosen display profile.
+
+#[cfg(feature = "gui")]
+mod gui;
+mod update;
+
+use std::io::IsTerminal;
+use std::net::{IpAddr, SocketAddr};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use anyhow::{Context as _, bail};
+use clap::Parser;
+use mfd_core::config::{Config, config_dir};
+use mfd_core::hub::Hub;
+use mfd_core::mock_scenarios::{SCENARIOS, scenario};
+use mfd_core::profiles::ProfileStore;
+use mfd_core::{Passphrase, mock};
+use mfd_server::{AppState, Mode};
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "rusty-mfd",
+    version,
+    about = "RustyMFD: Star Citizen telemetry on external displays (unofficial, non-commercial)"
+)]
+struct Cli {
+    /// Run without a window: only the web server, for browsers and other devices.
+    #[arg(long)]
+    headless: bool,
+
+    /// Address of the game's telemetry service, host:port. Default: from the config, else
+    /// 127.0.0.1:2942.
+    #[arg(long, env = "RUSTY_MFD_GAME", value_name = "HOST:PORT")]
+    game: Option<String>,
+
+    /// Address the web server listens on. 0.0.0.0 makes it reachable from other devices, which
+    /// then need the token.
+    #[arg(long, value_name = "IP")]
+    bind: Option<IpAddr>,
+
+    /// Port of the web server. Default: 2943.
+    #[arg(long, value_name = "PORT")]
+    http_port: Option<u16>,
+
+    /// Display profile id for the window (see --list-profiles).
+    #[arg(long, value_name = "ID")]
+    profile: Option<String>,
+
+    /// Monitor for the window: index or part of its name (see --list-monitors). Default: the
+    /// monitor whose resolution matches the profile.
+    #[arg(long, value_name = "INDEX|NAME")]
+    monitor: Option<String>,
+
+    /// Borderless fullscreen on the chosen monitor.
+    #[arg(long)]
+    fullscreen: bool,
+
+    /// Read the game passphrase from the first line of stdin, without storing it.
+    #[arg(long)]
+    passphrase_stdin: bool,
+
+    /// Write every received frame to a capture file, for --replay. The start date and time are
+    /// added to the name (session.sccap becomes session-2026-12-21_13-10-05.sccap), so a new
+    /// recording never replaces an old one. Without FILE: session.sccap.
+    #[arg(long, value_name = "FILE", num_args = 0..=1, default_missing_value = "session.sccap")]
+    record: Option<PathBuf>,
+
+    /// Replay a capture file instead of connecting to the game.
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["mock", "game"])]
+    replay: Option<PathBuf>,
+
+    /// Start the replay this many seconds into the capture (frames are 1/20 s apart).
+    #[arg(long, value_name = "SECONDS", requires = "replay", default_value_t = 0)]
+    replay_skip: u32,
+
+    /// Generate telemetry instead of connecting to the game.
+    #[arg(long, value_name = "SCENARIO", value_parser = clap::builder::PossibleValuesParser::new(SCENARIOS), conflicts_with = "game")]
+    mock: Option<String>,
+
+    /// Config file. Default: <config dir>/rusty-mfd/config.toml.
+    #[arg(long, value_name = "FILE")]
+    config: Option<PathBuf>,
+
+    /// Print the display profiles and exit.
+    #[arg(long)]
+    list_profiles: bool,
+
+    /// Print the monitors and exit.
+    #[cfg(feature = "gui")]
+    #[arg(long)]
+    list_monitors: bool,
+}
+
+/// Everything the window needs once the services run.
+pub struct Started {
+    pub state: Arc<AppState>,
+    pub server_addr: SocketAddr,
+    pub profile_id: String,
+    pub monitor: Option<String>,
+    pub fullscreen: bool,
+    pub updater: Arc<update::AppUpdater>,
+    /// Keeps the mock or replay server alive.
+    _mock: Option<mock::MockServer>,
+}
+
+impl Started {
+    /// The URL the window opens. A loopback URL needs no token.
+    #[must_use]
+    pub fn ui_url(&self) -> String {
+        let ip = self.server_addr.ip();
+        let (host, token) = if ip.is_unspecified() || ip.is_loopback() {
+            (IpAddr::from([127, 0, 0, 1]), None)
+        } else {
+            (ip, Some(self.state.token()))
+        };
+        let mut url = format!(
+            "http://{}/?profile={}",
+            SocketAddr::new(host, self.server_addr.port()),
+            self.profile_id
+        );
+        if let Some(t) = token {
+            url.push_str("&token=");
+            url.push_str(&t);
+        }
+        url
+    }
+}
+
+fn init_logging() {
+    use tracing_subscriber::EnvFilter;
+    let filter = EnvFilter::try_from_env("RUSTY_MFD_LOG")
+        .unwrap_or_else(|_| EnvFilter::new("info,tao=warn,wry=warn,tonic=warn,h2=warn,hyper=warn"));
+    tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_ansi(std::io::stderr().is_terminal())
+        .with_writer(std::io::stderr)
+        .init();
+}
+
+/// A Windows GUI-subsystem binary has no console; attach to the one that started it, so headless
+/// mode and --help print to the terminal.
+fn attach_console() {
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
+        AttachConsole(ATTACH_PARENT_PROCESS);
+    }
+}
+
+/// The passphrase from stdin, the environment or the OS keyring, in that order.
+fn read_passphrase(from_stdin: bool, addr: &str) -> anyhow::Result<Option<Passphrase>> {
+    let text = if from_stdin {
+        let mut line = String::new();
+        std::io::stdin()
+            .read_line(&mut line)
+            .context("reading the passphrase from stdin")?;
+        Some(line)
+    } else if let Ok(env) = std::env::var("RUSTY_MFD_PASSPHRASE") {
+        Some(env)
+    } else {
+        mfd_core::secret::load(addr)
+    };
+    match text {
+        None => Ok(None),
+        Some(t) => Passphrase::parse(&t).map_err(|e| anyhow::anyhow!("invalid passphrase: {e}")),
+    }
+}
+
+/// Connects to the source, starts the web server. Runs inside the tokio runtime.
+async fn start(cli: &Cli) -> anyhow::Result<Started> {
+    let config_path = match &cli.config {
+        Some(p) => p.clone(),
+        None => config_dir()
+            .context("no config directory on this system")?
+            .join("config.toml"),
+    };
+    let config = Config::load_or_init(&config_path)?;
+    tracing::info!(path = %config_path.display(), "config");
+
+    let record = cli.record.as_deref().map(dated);
+    if let Some(path) = &record {
+        tracing::info!(path = %path.display(), "recording");
+    }
+    let hub = Hub::new(record);
+    let (mode, mock_server) = if let Some(name) = &cli.mock {
+        let frames = scenario(name).context("unknown scenario")?;
+        let server = mock::MockServer::builder()
+            .frames(frames)
+            .interval(Duration::from_millis(50))
+            .end_stream()
+            .start()
+            .await;
+        hub.connect(server.addr().to_string(), None);
+        tracing::info!(scenario = %name, "mock telemetry");
+        (Mode::Mock(name.clone()), Some(server))
+    } else if let Some(path) = &cli.replay {
+        if !path.is_file() {
+            bail!("capture file {} not found", path.display());
+        }
+        let frames = mock::capture::read_file(path)
+            .with_context(|| format!("reading the capture {}", path.display()))?;
+        let total = frames.len();
+        let skip = (cli.replay_skip as usize * 20).min(total.saturating_sub(1));
+        let server = mock::MockServer::builder()
+            .frames(frames.into_iter().skip(skip))
+            .interval(Duration::from_millis(50))
+            .start()
+            .await;
+        hub.connect(server.addr().to_string(), None);
+        tracing::info!(file = %path.display(), frames = total, skipped = skip, "replaying capture");
+        (Mode::Replay(path.display().to_string()), Some(server))
+    } else {
+        let addr = cli.game.clone().unwrap_or_else(|| config.game_addr.clone());
+        let passphrase = {
+            let addr = addr.clone();
+            let from_stdin = cli.passphrase_stdin;
+            // stdin and the keyring (D-Bus) block; keep them off the async workers.
+            tokio::task::spawn_blocking(move || read_passphrase(from_stdin, &addr)).await??
+        };
+        if passphrase.is_none() {
+            tracing::warn!("no passphrase yet: enter it in the settings of the UI");
+        }
+        hub.connect(addr, passphrase);
+        (Mode::Live, None)
+    };
+
+    let profile_id = match &cli.profile {
+        Some(id) => {
+            let store = ProfileStore::load(
+                mfd_core::config::user_profiles_dir().as_deref(),
+                config.custom_profile.clone(),
+            );
+            if store.get(id).is_none() {
+                bail!("unknown profile `{id}`; see --list-profiles");
+            }
+            id.clone()
+        }
+        None => config.profile.clone(),
+    };
+    let monitor = cli
+        .monitor
+        .clone()
+        .or_else(|| config.window.monitor.clone());
+    let fullscreen = cli.fullscreen || config.window.fullscreen;
+    // CLI overrides apply to this run only; they never reach the saved config.
+    let bind = SocketAddr::new(
+        cli.bind.unwrap_or(config.server.bind),
+        cli.http_port.unwrap_or(config.server.port),
+    );
+
+    let checks = config.updates.check;
+    let state = Arc::new(AppState::new(hub, mode, config, Some(config_path)));
+    // The installer and the AppImage update through the window; without one they get the
+    // hint. A portable copy replaces its program file itself, with or without a window.
+    let install = match mfd_core::update::InstallKind::detect() {
+        mfd_core::update::InstallKind::WindowsInstaller
+        | mfd_core::update::InstallKind::AppImage
+            if cli.headless || cfg!(not(feature = "gui")) =>
+        {
+            mfd_core::update::InstallKind::Unmanaged
+        }
+        kind => kind,
+    };
+    let updater = update::AppUpdater::start(&tokio::runtime::Handle::current(), install, checks);
+    let _ = state.updater.set(updater.clone());
+    let server = start_server(&state, bind).await?;
+    tracing::info!(
+        "UI: http://{}/",
+        if bind.ip().is_unspecified() {
+            SocketAddr::new(IpAddr::from([127, 0, 0, 1]), server.addr.port())
+        } else {
+            server.addr
+        }
+    );
+    for url in mfd_server::lan_urls(server.addr) {
+        tracing::info!("from other devices: {url}?token={}", state.token());
+    }
+
+    Ok(Started {
+        state,
+        server_addr: server.addr,
+        profile_id,
+        monitor,
+        fullscreen,
+        updater,
+        _mock: mock_server,
+    })
+}
+
+/// Starts the web server. Right after an update the old process may still hold the port for a
+/// moment: then keep trying for a few seconds.
+async fn start_server(
+    state: &Arc<AppState>,
+    bind: SocketAddr,
+) -> anyhow::Result<mfd_server::Server> {
+    let patient = std::env::var_os(update::RESTARTED_ENV).is_some();
+    let mut tries = 0;
+    loop {
+        match mfd_server::start(state.clone(), bind).await {
+            Ok(server) => return Ok(server),
+            Err(e) if patient && tries < 40 => {
+                tries += 1;
+                tracing::debug!("waiting for the previous version to free the port: {e}");
+                tokio::time::sleep(Duration::from_millis(250)).await;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+fn list_profiles(cli: &Cli) -> anyhow::Result<()> {
+    let config = match &cli.config {
+        Some(p) => Config::load_or_init(p)?,
+        None => config_dir()
+            .map(|d| Config::load_or_init(&d.join("config.toml")))
+            .transpose()?
+            .unwrap_or_default(),
+    };
+    let store = ProfileStore::load(
+        mfd_core::config::user_profiles_dir().as_deref(),
+        config.custom_profile,
+    );
+    println!(
+        "{:<24} {:>11}  {:<6} {:<9} {:<12} name",
+        "id", "size", "touch", "layout", "density"
+    );
+    for e in store.entries() {
+        let p = &e.profile;
+        println!(
+            "{:<24} {:>11}  {:<6} {:<9} {:<12} {}{}",
+            p.id,
+            format!("{}x{}", p.width, p.height),
+            if p.touch { "yes" } else { "no" },
+            serde_json::to_value(p.layout)?.as_str().unwrap_or(""),
+            serde_json::to_value(p.density)?.as_str().unwrap_or(""),
+            p.name,
+            if p.id == config.profile {
+                "  (default)"
+            } else {
+                ""
+            },
+        );
+    }
+    Ok(())
+}
+
+fn main() -> anyhow::Result<()> {
+    attach_console();
+    let cli = Cli::parse();
+    init_logging();
+
+    if cli.list_profiles {
+        return list_profiles(&cli);
+    }
+    #[cfg(feature = "gui")]
+    if cli.list_monitors {
+        return gui::list_monitors();
+    }
+
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    let started = runtime.block_on(start(&cli))?;
+
+    #[cfg(feature = "gui")]
+    if !cli.headless {
+        return gui::run(runtime, started);
+    }
+    #[cfg(not(feature = "gui"))]
+    if !cli.headless {
+        tracing::info!("built without the `gui` feature: running headless");
+    }
+
+    runtime.block_on(async {
+        tokio::signal::ctrl_c().await.ok();
+        tracing::info!("stopping");
+        started.state.hub.disconnect();
+    });
+    Ok(())
+}
+
+/// `dir/name.ext` becomes `dir/name-YYYY-MM-DD_HH-MM-SS.ext`, in local time.
+fn dated(path: &std::path::Path) -> PathBuf {
+    let stamp = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S");
+    let stem = path
+        .file_stem()
+        .map_or_else(|| "session".into(), |s| s.to_string_lossy());
+    let name = match path.extension() {
+        Some(ext) => format!("{stem}-{stamp}.{}", ext.to_string_lossy()),
+        None => format!("{stem}-{stamp}.sccap"),
+    };
+    path.with_file_name(name)
+}

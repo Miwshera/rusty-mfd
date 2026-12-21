@@ -1,0 +1,224 @@
+//! End to end: mock game -> hub -> web server -> HTTP and WebSocket clients.
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use futures_util::StreamExt;
+use mfd_core::config::Config;
+use mfd_core::hub::Hub;
+use mfd_core::mock_scenarios::scenario;
+use mfd_server::{AppState, Mode};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+async fn setup() -> (mfd_core::mock::MockServer, SocketAddr, String) {
+    let mock = mfd_core::mock::MockServer::builder()
+        .frames(scenario("quantum").unwrap())
+        .interval(Duration::from_millis(5))
+        .start()
+        .await;
+    let hub = Hub::new(None);
+    hub.connect(mock.addr().to_string(), None);
+    let mut config = Config::default();
+    config.server.token = "test-token-123".into();
+    let state = Arc::new(AppState::new(
+        hub,
+        Mode::Mock("quantum".into()),
+        config,
+        None,
+    ));
+    let server = mfd_server::start(state, "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    (mock, server.addr, "test-token-123".into())
+}
+
+/// Sends a raw GET and returns the status code. `host` sets the Host header.
+async fn get(addr: SocketAddr, path: &str, host: &str, extra: &str) -> u16 {
+    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let req = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\n{extra}Connection: close\r\n\r\n");
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).await.unwrap();
+    let text = String::from_utf8_lossy(&buf);
+    text.split_whitespace().nth(1).unwrap().parse().unwrap()
+}
+
+#[tokio::test]
+async fn access_rules() {
+    let (_mock, addr, token) = setup().await;
+    let local = format!("127.0.0.1:{}", addr.port());
+    assert_eq!(
+        get(addr, "/api/health", "evil.example", "").await,
+        200,
+        "health is public"
+    );
+    assert_eq!(
+        get(addr, "/api/info", &local, "").await,
+        200,
+        "local needs no token"
+    );
+    assert_eq!(
+        get(addr, "/api/info", "evil.example", "").await,
+        401,
+        "rebinding is blocked"
+    );
+    assert_eq!(
+        get(
+            addr,
+            "/api/info",
+            &local,
+            "Origin: https://evil.example\r\n"
+        )
+        .await,
+        401,
+        "foreign origin is blocked"
+    );
+    assert_eq!(
+        get(
+            addr,
+            &format!("/api/info?token={token}"),
+            "evil.example",
+            ""
+        )
+        .await,
+        200
+    );
+    assert_eq!(
+        get(
+            addr,
+            "/api/info",
+            "evil.example",
+            &format!("Authorization: Bearer {token}\r\n")
+        )
+        .await,
+        200
+    );
+    assert_eq!(
+        get(addr, "/", "evil.example", "").await,
+        200,
+        "the UI page is public"
+    );
+    assert_eq!(get(addr, "/api/nope", &local, "").await, 404);
+}
+
+#[tokio::test]
+async fn websocket_streams_hello_and_snapshots() {
+    let (_mock, addr, _) = setup().await;
+    let url = format!(
+        "ws://127.0.0.1:{}/ws?profile=lian-li-us88v1&rate=20&fields=speed,qt_state",
+        addr.port()
+    );
+    let (mut ws, _) = tokio_tungstenite::connect_async(url).await.unwrap();
+
+    let hello: serde_json::Value =
+        serde_json::from_str(ws.next().await.unwrap().unwrap().to_text().unwrap()).unwrap();
+    assert_eq!(hello["type"], "hello");
+    assert_eq!(hello["profile"]["width"], 1920);
+    assert!(hello["catalog"].as_array().unwrap().len() > 100);
+
+    let found = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            let msg = ws.next().await.unwrap().unwrap();
+            let snap: serde_json::Value = serde_json::from_str(msg.to_text().unwrap()).unwrap();
+            assert_eq!(snap["type"], "snapshot");
+            if snap["context"]["kind"] == "pilot" {
+                return snap;
+            }
+        }
+    })
+    .await
+    .expect("a pilot snapshot");
+    let fields = found["fields"].as_object().unwrap();
+    assert!(
+        fields.keys().all(|k| k == "speed" || k == "qt_state"),
+        "field filter: {fields:?}"
+    );
+    assert!(found["data"]["quantum"].is_object());
+}
+
+#[tokio::test]
+async fn websocket_from_lan_needs_token() {
+    let (_mock, addr, _) = setup().await;
+    let url = format!("ws://127.0.0.1:{}/ws", addr.port());
+    let mut req =
+        tokio_tungstenite::tungstenite::client::IntoClientRequest::into_client_request(url)
+            .unwrap();
+    req.headers_mut()
+        .insert("Origin", "https://evil.example".parse().unwrap());
+    assert!(tokio_tungstenite::connect_async(req).await.is_err());
+}
+
+/// An updater that has a new version and counts install calls.
+struct FakeUpdater(std::sync::atomic::AtomicU32);
+
+impl mfd_core::update::Updater for FakeUpdater {
+    fn status(&self) -> mfd_core::update::UpdateStatus {
+        use mfd_core::update::{InstallKind, UpdateState, UpdateStatus};
+        let mut s = UpdateStatus::new(InstallKind::AppImage, true);
+        s.latest = Some("99.0.0".into());
+        s.state = UpdateState::Available;
+        s
+    }
+    fn check(&self) {}
+    fn install(&self) {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+    fn set_checks(&self, _: bool) {}
+}
+
+/// Sends a raw request and returns the status code and body.
+async fn request(
+    addr: SocketAddr,
+    method: &str,
+    path: &str,
+    host: &str,
+    extra: &str,
+) -> (u16, String) {
+    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let req = format!(
+        "{method} {path} HTTP/1.1\r\nHost: {host}\r\n{extra}Content-Length: 0\r\nConnection: close\r\n\r\n"
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).await.unwrap();
+    let text = String::from_utf8_lossy(&buf).into_owned();
+    let code = text.split_whitespace().nth(1).unwrap().parse().unwrap();
+    let body = text
+        .split_once("\r\n\r\n")
+        .map_or("", |(_, b)| b)
+        .to_owned();
+    (code, body)
+}
+
+#[tokio::test]
+async fn updates_install_only_from_this_computer() {
+    let mut config = Config::default();
+    config.server.token = "test-token-123".into();
+    let state = Arc::new(AppState::new(Hub::new(None), Mode::Live, config, None));
+    let fake = Arc::new(FakeUpdater(std::sync::atomic::AtomicU32::new(0)));
+    assert!(state.updater.set(fake.clone()).is_ok());
+    let server = mfd_server::start(state, "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    let addr = server.addr;
+    let local = format!("127.0.0.1:{}", addr.port());
+    let token = "Authorization: Bearer test-token-123\r\n";
+
+    // Another device (with the token): sees the update, may not install it.
+    let (code, body) = request(addr, "GET", "/api/update", "pc.lan", token).await;
+    assert_eq!(code, 200);
+    assert!(body.contains(r#""can_install":false"#), "{body}");
+    let (code, _) = request(addr, "POST", "/api/update/install", "pc.lan", token).await;
+    assert_eq!(code, 403);
+    let (code, _) = request(addr, "POST", "/api/update/install", "pc.lan", "").await;
+    assert_eq!(code, 401, "no token: not even asked");
+    assert_eq!(fake.0.load(std::sync::atomic::Ordering::SeqCst), 0);
+
+    // This computer: may.
+    let (_, body) = request(addr, "GET", "/api/update", &local, "").await;
+    assert!(body.contains(r#""can_install":true"#), "{body}");
+    let (code, _) = request(addr, "POST", "/api/update/install", &local, "").await;
+    assert_eq!(code, 202);
+    assert_eq!(fake.0.load(std::sync::atomic::Ordering::SeqCst), 1);
+}

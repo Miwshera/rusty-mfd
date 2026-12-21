@@ -1,0 +1,49 @@
+[workspace]
+resolver = "3"
+members = ["crates/mfd-core", "crates/mfd-server", "app"]
+default-members = ["app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+mfd-core = { path = "crates/mfd-core" }
+mfd-server = { path = "crates/mfd-server" }
+
+# Star Citizen SDK (not on crates.io). Keep all crates on the same tag; it must match the game version.
+sc-telemetry-client = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+sc-telemetry-proto = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+sc-field-catalog = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+
+anyhow = "1"
+axum = { version = "0.8", features = ["ws"] }
+clap = { version = "4", features = ["derive", "env"] }
+dirs = "6"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust", "vendored"] }
+mime_guess = "2"
+rand = "0.9"
+rust-embed = "8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+semver = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+toml = "0.9"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# For offline development against the local SDK checkout, uncomment:
+# [patch."https://github.com/cig-oss/starcitizen-sdk"]
+# sc-telemetry-client = { path = "../starcitizen-sdk/crates/sc-telemetry-client" }
+# sc-telemetry-proto = { path = "../starcitizen-sdk/crates/sc-telemetry-proto" }
+# sc-field-catalog = { path = "../starcitizen-sdk/crates/sc-field-catalog" }
+# sc-telemetry-mock = { path = "../starcitizen-sdk/crates/sc-telemetry-mock" }
+
+[profile.release]
+lto = "thin"
+strip = true

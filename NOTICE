@@ -1,0 +1,26 @@
+RustyMFD
+Copyright 2026 Miwshera and the RustyMFD contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project is unofficial and independent. It is neither endorsed nor
+supported by Roberts Space Industries or Cloud Imperium Games.
+
+Binary builds of RustyMFD include the following crates of the Star Citizen
+SDK (https://github.com/cig-oss/starcitizen-sdk), Copyright Cloud Imperium
+Games, which are NOT covered by the Apache License. They are licensed by
+Roberts Space Industries under the Star Citizen Developer Terms and Licence
+(free, non-commercial Star Citizen projects only), included with binary
+releases as LICENSE-StarCitizen-SDK.txt:
+
+  - sc-telemetry-client
+  - sc-telemetry-proto
+  - sc-field-catalog
+  - sc-telemetry-mock
+
+Binary builds also include other third-party crates and npm packages under
+their own licences (mostly MIT and Apache-2.0); release packages list them
+with their licence texts in THIRD-PARTY-LICENSES.html.
+
+Star Citizen(R), Squadron 42(R), Roberts Space Industries(R) and Cloud
+Imperium(R) are registered trademarks of Cloud Imperium Rights LLC.

@@ -1,0 +1,99 @@
+/* rusty-mfd base styles. Sizes derive from the display profile:
+   --w/--h (canvas), [data-density] (type scale), [data-layout] (panel flow), [data-touch]. */
+
+:root {
+  --bg: #070a0e;
+  --panel: #0c1218;
+  --track: #141d26;
+  --line: #1d2934;
+  --text: #dbe4ea;
+  --muted: #7c8d9c;
+  --dim: #3b4955;
+  --accent: #ffaa28;
+  --ok: #3ccf91;
+  --info: #4cc3ff;
+  --warn: #ffb020;
+  --danger: #ff6a3d;
+  --crit: #ff2d55;
+
+  /* normal density */
+  --fs: 15px;
+  --u: 6px;
+  --hit: 40px;
+
+  --fs-xs: calc(var(--fs) * 0.78);
+  --fs-s: calc(var(--fs) * 0.9);
+  --fs-m: var(--fs);
+  --fs-l: calc(var(--fs) * 1.45);
+  --fs-xl: calc(var(--fs) * 2.1);
+  --fs-xxl: calc(var(--fs) * 3.2);
+  --pad: calc(var(--u) * 2);
+  --gap: calc(var(--u) * 1.5);
+  --radius: calc(var(--u) * 1.2);
+  --bar: calc(var(--u) * 1.3);
+  /* Navigation bar: width at the side (room for "Connecting"), height on top or below. */
+  --rail-w: max(calc(var(--hit) + var(--u) * 2), calc(var(--fs) * 6));
+  --rail-h: calc(var(--hit) + var(--u) * 2);
+
+  color-scheme: dark;
+  font-family: 'Inter', 'Segoe UI', 'Noto Sans', 'Ubuntu', system-ui, sans-serif;
+}
+
+[data-density='compact'] { --fs: 13px; --u: 5px; --hit: 34px; }
+[data-density='comfortable'] { --fs: 18px; --u: 8px; --hit: 48px; }
+/* Fingers need room, whatever the density. */
+[data-touch='true'] { --hit: max(var(--hit), 52px); }
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  color: var(--text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-touch='true'] body { touch-action: manipulation; }
+
+button, input, select { font: inherit; color: inherit; }
+
+/* Panels arrange themselves by layout.
+   bar: one row filling the strip (height is scarce, so panels share the width).
+   wide/standard/portrait: panels take the height of their content and flow into as many
+   columns as fit, so a large monitor gets more columns instead of empty boxes. */
+.panels {
+  --col: calc(var(--fs) * 21);
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--col), 100%), 1fr));
+  grid-auto-rows: min-content;
+  grid-auto-flow: row dense;
+  align-content: start;
+  overflow-y: auto;
+  container-type: inline-size;
+  font-size: var(--fs);
+}
+[data-layout='bar'] .panels { display: flex; flex-direction: row; overflow: hidden; }
+[data-layout='portrait'] .panels { --col: calc(var(--fs) * 17); }
+
+/* On ordinary monitors the type grows with the window, so 1440p is as readable as 1080p. */
+[data-fill='true'] { --fs: max(15px, 1.3vh); --u: max(6px, 0.5vh); }
+[data-fill='true'][data-density='compact'] { --fs: max(13px, 1vh); --u: max(5px, 0.38vh); }
+[data-fill='true'][data-density='comfortable'] { --fs: max(18px, 1.45vh); --u: max(8px, 0.55vh); }
+
+.cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: var(--u) calc(var(--u) * 2); }
+.grow { flex: 1; min-height: 0; }
+.muted { color: var(--muted); }
+
+@keyframes blink { 50% { opacity: 0.25; } }
+@keyframes pulse { 50% { opacity: 0.12; } }
+
+::-webkit-scrollbar { width: calc(var(--u) * 1.2); }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: var(--u); }

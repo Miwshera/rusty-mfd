@@ -1,0 +1,275 @@
+# Builds the Windows and Linux packages and puts them on a draft release.
+#
+# - Push a tag `vX.Y.Z` (it must match the version in Cargo.toml): the packages, `latest.json`
+#   for the in-app updater and `SHA256SUMS.txt` land on a draft release. Publish the draft on
+#   GitHub to make it the latest release; only then do installed copies see it.
+#   The message of an annotated tag (`git tag -a v0.2.0 -m "..."`) becomes the release notes.
+# - Run it by hand (workflow_dispatch): a dry run. The packages are kept as workflow artifacts,
+#   no release is made.
+#
+# Secrets: TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD sign the updates
+# (`tauri signer generate`). Without them only the dry run works.
+#
+# Windows builds are not code-signed. Compiling and bundling are separate steps, so that a
+# signing step for rusty-mfd.exe can go in between later.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # The UI is built by its own step.
+  RUSTY_MFD_SKIP_UI_BUILD: "1"
+  REPO_URL: https://github.com/Miwshera/rusty-mfd
+
+jobs:
+  version:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: v
+        name: Version
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
+          echo "Cargo version: $version"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version $version in Cargo.toml"
+            exit 1
+          fi
+          if jq -e '.version' app/tauri.conf.json > /dev/null; then
+            echo "::error::app/tauri.conf.json must not set a version; Cargo.toml is the only source"
+            exit 1
+          fi
+          pubkey=$(jq -r '.plugins.updater.pubkey // ""' app/tauri.conf.json)
+          if [ -z "$pubkey" ]; then
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              echo "::error::plugins.updater.pubkey in app/tauri.conf.json is empty: installed copies could not update"
+              exit 1
+            fi
+            echo "::warning::plugins.updater.pubkey is empty (fine for a dry run)"
+          fi
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-22.04
+            platform: linux
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      # linuxdeploy (AppImage) is itself an AppImage; runners have no FUSE.
+      APPIMAGE_EXTRACT_AND_RUN: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System libraries
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libdbus-1-dev \
+            libayatana-appindicator3-dev patchelf file pkg-config
+
+      - uses: arduino/setup-protoc@v3
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+
+      - name: Keep build paths out of the binaries
+        run: |
+          if [ "${{ matrix.platform }}" = windows ]; then
+            cargo_home="${USERPROFILE}\\.cargo"
+          else
+            cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+          fi
+          echo "RUSTFLAGS=--remap-path-prefix=${GITHUB_WORKSPACE}=/build --remap-path-prefix=${cargo_home}=/cargo" >> "$GITHUB_ENV"
+
+      - name: Third-party licences
+        run: cargo about generate --fail about.hbs -o licenses/THIRD-PARTY-LICENSES.html
+
+      - name: UI
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+
+      - name: Updater signing key
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              echo "::error::The secret TAURI_SIGNING_PRIVATE_KEY is missing"
+              exit 1
+            fi
+            echo "::warning::No updater signing key: building without update files (dry run)"
+            echo '{"bundle":{"createUpdaterArtifacts":false}}' > "$RUNNER_TEMP/no-updater.json"
+            echo "BUNDLE_ARGS=--config $RUNNER_TEMP/no-updater.json" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compile
+        working-directory: app
+        run: ../ui/node_modules/.bin/tauri build --no-bundle --ci
+
+      - name: Bundle
+        working-directory: app
+        run: |
+          if [ "${{ matrix.platform }}" = windows ]; then bundles=nsis; else bundles=appimage,deb; fi
+          ../ui/node_modules/.bin/tauri bundle --bundles "$bundles" --ci $BUNDLE_ARGS
+
+      - name: Collect the packages
+        run: |
+          mkdir -p dist portable
+          cp LICENSE portable/LICENSE.txt
+          cp NOTICE portable/NOTICE.txt
+          cp licenses/LICENSE-StarCitizen-SDK.txt licenses/THIRD-PARTY-LICENSES.html packaging/README.txt portable/
+          copy() { cp "$1" "dist/$2"; if [ -f "$1.sig" ]; then cp "$1.sig" "dist/$2.sig"; fi; }
+          if [ "${{ matrix.platform }}" = windows ]; then
+            copy "$(ls target/release/bundle/nsis/*-setup.exe)" rusty-mfd_windows_x64-setup.exe
+            cp target/release/rusty-mfd.exe portable/
+            (cd portable && 7z a -tzip ../dist/rusty-mfd_windows_x64_portable.zip . > /dev/null)
+            program=rusty-mfd_windows_x64.exe
+          else
+            copy "$(ls target/release/bundle/appimage/*.AppImage)" rusty-mfd_linux_x86_64.AppImage
+            cp "$(ls target/release/bundle/deb/*.deb)" dist/rusty-mfd_linux_amd64.deb
+            cp target/release/rusty-mfd portable/
+            tar -czf dist/rusty-mfd_linux_x86_64.tar.gz --transform 's,^portable,rusty-mfd,' portable
+            program=rusty-mfd_linux_x86_64
+          fi
+          # The bare program, for portable copies that update themselves; signed for this version.
+          if [ -f portable/rusty-mfd.exe ]; then cp portable/rusty-mfd.exe "dist/$program"; else cp portable/rusty-mfd "dist/$program"; fi
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            (cd app && ../ui/node_modules/.bin/tauri signer sign --app-version "$VERSION" "../dist/$program")
+          fi
+          ls -la dist
+
+      - name: No build paths in the program
+        run: |
+          bin=portable/rusty-mfd; [ -f portable/rusty-mfd.exe ] && bin=portable/rusty-mfd.exe
+          if grep -a -o -E 'runneradmin|/home/runner|[A-Z]:\\a\\' "$bin" | sort | uniq -c | head; then
+            echo "::warning::$bin contains build-machine paths (see above)"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: dist
+          merge-multiple: true
+
+      - name: Release notes
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          notes=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed '/-----BEGIN PGP SIGNATURE-----/,$d')
+          if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
+            notes="RustyMFD $VERSION"
+          fi
+          printf '%s\n' "$notes" > notes.md
+          {
+            printf '\n## Download\n\n'
+            printf -- '- **Windows:** [rusty-mfd_windows_x64-setup.exe](%s) (installer, updates itself) or [portable zip](%s)\n' \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_windows_x64-setup.exe" \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_windows_x64_portable.zip"
+            printf -- '- **Linux:** [AppImage](%s) (updates itself), [.deb](%s) or [tar.gz](%s)\n' \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_x86_64.AppImage" \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_amd64.deb" \
+              "$REPO_URL/releases/download/v$VERSION/rusty-mfd_linux_x86_64.tar.gz"
+            printf '\nCheck the files against `SHA256SUMS.txt`. Unofficial; neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.\n'
+          } >> notes.md
+          printf '%s\n' "$notes" > short-notes.txt
+
+      - name: latest.json for the updater
+        run: |
+          base="$REPO_URL/releases/download/v$VERSION"
+          jq -n \
+            --arg version "$VERSION" \
+            --rawfile notes short-notes.txt \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --rawfile win_sig dist/rusty-mfd_windows_x64-setup.exe.sig \
+            --arg win_url "$base/rusty-mfd_windows_x64-setup.exe" \
+            --rawfile lin_sig dist/rusty-mfd_linux_x86_64.AppImage.sig \
+            --arg lin_url "$base/rusty-mfd_linux_x86_64.AppImage" \
+            --rawfile winp_sig dist/rusty-mfd_windows_x64.exe.sig \
+            --arg winp_url "$base/rusty-mfd_windows_x64.exe" \
+            --rawfile linp_sig dist/rusty-mfd_linux_x86_64.sig \
+            --arg linp_url "$base/rusty-mfd_linux_x86_64" \
+            '{
+              version: $version,
+              notes: ($notes | rtrimstr("\n")),
+              pub_date: $date,
+              platforms: {
+                "windows-x86_64-nsis": {signature: ($win_sig | rtrimstr("\n")), url: $win_url},
+                "windows-x86_64": {signature: ($win_sig | rtrimstr("\n")), url: $win_url},
+                "linux-x86_64-appimage": {signature: ($lin_sig | rtrimstr("\n")), url: $lin_url},
+                "linux-x86_64": {signature: ($lin_sig | rtrimstr("\n")), url: $lin_url},
+                "windows-x86_64-portable": {signature: ($winp_sig | rtrimstr("\n")), url: $winp_url},
+                "linux-x86_64-portable": {signature: ($linp_sig | rtrimstr("\n")), url: $linp_url}
+              }
+            }' > dist/latest.json
+          rm dist/*.sig
+          cat dist/latest.json
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Draft release
+        run: |
+          prerelease=()
+          [ "${{ needs.version.outputs.prerelease }}" = true ] && prerelease=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag "${prerelease[@]}" \
+            --title "RustyMFD $VERSION" --notes-file notes.md

@@ -1,0 +1,63 @@
+// Translations. English is the source (en.ts); a language is one file that translates what it
+// can, and falls back to English for the rest. To add one: copy de.ts, translate, list it in
+// LOCALES below.
+//
+// The choice is per device (localStorage), and `?lang=de` overrides it, like `?profile=`.
+
+import { en, type MessageKey } from './en';
+import { de } from './de';
+import type { Locale } from './types';
+import type { FieldDef } from '../types';
+
+export const ENGLISH: Locale = { id: 'en', name: 'English', messages: en };
+export const LOCALES: Locale[] = [ENGLISH, de];
+
+const KEY = 'rusty-mfd.lang';
+const byId = (id: string | null) => LOCALES.find((l) => l.id === id);
+
+class I18n {
+  locale = $state<Locale>(
+    byId(new URLSearchParams(location.search).get('lang')) ?? byId(localStorage.getItem(KEY)) ?? ENGLISH,
+  );
+
+  set(id: string): void {
+    const next = byId(id);
+    if (!next) return;
+    this.locale = next;
+    localStorage.setItem(KEY, id);
+  }
+}
+
+export const i18n = new I18n();
+
+$effect.root(() => {
+  $effect(() => {
+    document.documentElement.lang = i18n.locale.id;
+  });
+});
+
+/** The text for `key`, with `{name}` replaced by `params.name`. */
+export function t(key: MessageKey, params?: Record<string, string | number>): string {
+  const text = i18n.locale.messages[key] ?? en[key];
+  return params ? text.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m)) : text;
+}
+
+/** Whether `key` exists, for keys built at run time (alerts by id). */
+export function has(key: string): key is MessageKey {
+  return key in en;
+}
+
+/** A catalog field's short label. */
+export function fieldLabel(def: FieldDef | undefined, id: string): string {
+  return i18n.locale.fields?.[id]?.[0] ?? def?.label ?? id;
+}
+
+/** A catalog field's long label (tooltips, explorer). */
+export function fieldLongLabel(def: FieldDef | undefined, id: string): string {
+  return i18n.locale.fields?.[id]?.[1] ?? def?.long_label ?? def?.label ?? id;
+}
+
+/** A state or enum text from the game ("ON", "HAZARDOUS", "Driver"), translated if known. */
+export function value(text: string | undefined): string | undefined {
+  return text === undefined ? undefined : (i18n.locale.values?.[text] ?? text);
+}

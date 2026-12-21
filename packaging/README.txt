@@ -1,0 +1,23 @@
+RustyMFD - Star Citizen telemetry on external displays (unofficial)
+https://github.com/Miwshera/rusty-mfd
+
+This is the portable version: no installation, nothing written outside your user profile.
+Start RustyMFD (rusty-mfd.exe on Windows). It shows a window with the telemetry; open the
+SETUP screen to connect to the game and to use other devices.
+
+Run it without a window, for tablets and phones only:
+    rusty-mfd --headless
+See all options:
+    rusty-mfd --help
+
+Updates: RustyMFD tells you when a new version exists. Press "Update now" and it downloads
+the new program, checks its signature, replaces rusty-mfd(.exe) in this folder and restarts.
+This needs write access to the folder; otherwise download the new zip and replace the folder.
+
+This project is unofficial and independent. It is neither endorsed nor supported by Roberts
+Space Industries or Cloud Imperium Games.
+
+Licences: RustyMFD is licensed under the Apache License 2.0 (LICENSE.txt, NOTICE.txt). It
+includes crates of the Star Citizen SDK under the Star Citizen Developer Terms and Licence
+(LICENSE-StarCitizen-SDK.txt): free, non-commercial Star Citizen use only. Other third-party
+licences: THIRD-PARTY-LICENSES.html.

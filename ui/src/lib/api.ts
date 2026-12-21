@@ -1,0 +1,38 @@
+import { token } from './params';
+import type { DisplayProfile, Info, ProfileEntry, Units, UpdateStatus } from './types';
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let message = `${res.status} ${res.statusText}`;
+    try {
+      const err = await res.json();
+      if (err?.error) message = err.error;
+    } catch {
+      /* not JSON */
+    }
+    throw new Error(message);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+export const api = {
+  info: () => call<Info>('GET', '/api/info'),
+  profiles: () => call<ProfileEntry[]>('GET', '/api/profiles'),
+  putCustomProfile: (p: DisplayProfile) => call<DisplayProfile>('PUT', '/api/profiles/custom', p),
+  putConfig: (patch: { game_addr?: string; profile?: string; units?: Units; updates?: { check: boolean } }) => call<void>('PUT', '/api/config', patch),
+  setPassphrase: (passphrase: string, remember: boolean) =>
+    call<{ ok: boolean; warning: string | null }>('POST', '/api/passphrase', { passphrase, remember }),
+  forgetPassphrase: () => call<void>('DELETE', '/api/passphrase'),
+  reconnect: () => call<void>('POST', '/api/reconnect'),
+  update: () => call<UpdateStatus>('GET', '/api/update'),
+  checkUpdate: () => call<void>('POST', '/api/update/check'),
+  installUpdate: () => call<void>('POST', '/api/update/install'),
+};

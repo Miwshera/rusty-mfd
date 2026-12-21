@@ -1,0 +1,9 @@
+{
+  "id": "corsair-xeneon-edge",
+  "name": "Corsair Xeneon Edge 14.5\"",
+  "width": 2560,
+  "height": 720,
+  "touch": true,
+  "layout": "bar",
+  "density": "normal"
+}

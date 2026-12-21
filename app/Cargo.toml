@@ -1,0 +1,41 @@
+[package]
+name = "rusty-mfd"
+description = "Star Citizen telemetry on external displays: an unofficial, non-commercial community tool."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "rusty-mfd"
+
+[features]
+default = ["gui"]
+# The Tauri window. Without it the binary runs headless only and needs no WebView libraries.
+gui = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-updater", "dep:open"]
+
+[dependencies]
+mfd-core.workspace = true
+mfd-server.workspace = true
+anyhow.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# Update checks (`latest.json` from GitHub). Same TLS setup as tauri-plugin-updater: rustls
+# with the ring provider, which cross-compiles without a C toolchain for aws-lc.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+clap.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+# custom-protocol: production mode (the Tauri CLI sets it for release builds); without it Tauri
+# runs in dev mode and embeds the build directory in the binary.
+tauri = { version = "2", optional = true, features = ["custom-protocol"] }
+tauri-plugin-updater = { version = "2.12.0", optional = true }
+open = { version = "5.4.5", optional = true }
+self-replace = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Console"] }
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true, features = [] }

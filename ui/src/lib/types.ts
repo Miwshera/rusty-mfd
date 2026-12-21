@@ -1,0 +1,189 @@
+// Mirrors of the Rust types the server sends (mfd-core snapshot.rs, profiles.rs, mfd-server).
+
+export type Layout = 'bar' | 'wide' | 'standard' | 'portrait';
+export type Density = 'compact' | 'normal' | 'comfortable';
+
+export interface DisplayProfile {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  touch: boolean;
+  layout: Layout;
+  density: Density;
+  /** Fill the window; width/height are only the initial window size. */
+  fill?: boolean;
+}
+
+export interface ProfileEntry extends DisplayProfile {
+  origin: 'builtin' | 'user' | 'custom';
+}
+
+export interface Limits {
+  warning: number | null;
+  danger: number | null;
+  critical: number | null;
+}
+
+export interface FieldDef {
+  id: string;
+  label: string;
+  long_label?: string;
+  unit?: string;
+  kind: 'scalar' | 'ratio01' | 'gauge' | 'enum' | 'bool' | 'count';
+  group: 'vehicle' | 'actor' | 'weapons' | 'turret' | 'game' | 'force_feedback' | 'other';
+  source: string;
+  low?: Limits;
+  high?: Limits;
+  toggle_action?: string;
+}
+
+export type Level = 'warning' | 'danger' | 'critical';
+
+export interface Reading {
+  text: string;
+  value?: number;
+  max?: number;
+  on?: boolean;
+  level?: Level;
+  state?: string;
+}
+
+export type VehicleKind = 'ship' | 'ground' | 'gravlev' | 'boat' | 'unknown';
+
+export type Context =
+  | { kind: 'offline' | 'connecting' | 'auth_failed' | 'menu' | 'loading' | 'no_character' }
+  | { kind: 'on_foot' | 'eva' | 'turret' | 'crew' | 'seated' }
+  | { kind: 'pilot'; vehicle: VehicleKind };
+
+export type ContextKind = Context['kind'];
+
+export interface SubState {
+  quantum: 'aligning' | 'traveling' | 'cooldown' | null;
+  operator_mode: string | null;
+  menu_open: boolean;
+}
+
+export interface QuantumData {
+  /** The game's raw state (OFF, IDLE, TRAVELING, COOLDOWN; ALIGNING is never sent). */
+  state: string;
+  /** What to show; spool and calibration happen in `aligning`. */
+  phase: 'aligning' | 'traveling' | 'cooldown' | null;
+  /** Seconds in the current phase (the game sends no cooldown progress). */
+  phase_s?: number;
+  spool: number;
+  calibration: number;
+  destination?: string;
+  eta_s?: number;
+  remaining_m?: number;
+  total_m?: number;
+  progress?: number;
+}
+
+export interface Data {
+  present: {
+    vehicle: boolean;
+    actor: boolean;
+    weapons: boolean;
+    turret: boolean;
+    force_feedback: boolean;
+    debug: boolean;
+  };
+  quantum?: QuantumData;
+  vehicle?: { name: string; manufacturer: string; class_name: string; shield_faces: number[] };
+  actor?: {
+    player_name: string;
+    location: string[];
+    jurisdiction?: string;
+    armistice_zone: boolean;
+    seat_name: string;
+    /** The seat name made readable, e.g. vehicle "Anvil Ballista", position "Driver". */
+    seat?: { vehicle: string; position: string };
+  };
+  weapons?: {
+    preset_index: number;
+    preset_name: string;
+    weapons: { name: string; powered: boolean; ready: boolean; in_preset: boolean }[];
+    /** Identical weapons together, with readable names. */
+    groups: {
+      name: string;
+      size?: number;
+      count: number;
+      ready: number;
+      powered: number;
+      in_preset: number;
+    }[];
+    countermeasures: { kind: string; amount: number }[];
+  };
+  contract?: {
+    title: string;
+    giver: string;
+    objective?: string;
+    completed: number;
+    total: number;
+    ends_at_unix_ms?: number;
+  };
+  events: { kind: string; sequence: number; game_time_ms: number }[];
+}
+
+export interface Snapshot {
+  seq: number;
+  game_time_ms?: number;
+  status: { state: 'offline' | 'connecting' | 'connected' | 'auth_failed'; error?: string };
+  context: Context;
+  sub: SubState;
+  fields: Record<string, Reading>;
+  data: Data;
+  /** Most urgent first. */
+  alerts: Alert[];
+}
+
+export interface Alert {
+  id: string;
+  level: 'warning' | 'critical';
+  /** English; the UI translates by `id` and fills in `params`. */
+  title: string;
+  detail: string;
+  params?: Record<string, number>;
+}
+
+export type Mode = { kind: 'live' } | { kind: 'mock'; name: string } | { kind: 'replay'; name: string };
+
+export interface Hello {
+  type: 'hello';
+  version: string;
+  mode: Mode;
+  profile: DisplayProfile;
+  catalog: FieldDef[];
+}
+
+export interface Units {
+  speed: 'kmh' | 'mph' | 'ms';
+  temperature: 'celsius' | 'fahrenheit';
+}
+
+export interface Info {
+  version: string;
+  mode: Mode;
+  game_addr: string;
+  has_passphrase: boolean;
+  profile: string;
+  units: Units;
+  server: { bind: string; port: number; token: string; lan_urls: string[] };
+}
+
+/** `/api/update`: see mfd-core update.rs. */
+export interface UpdateStatus {
+  current: string;
+  latest?: string;
+  notes?: string;
+  release_url: string;
+  install: 'windows_installer' | 'app_image' | 'portable' | 'unmanaged';
+  /** An installed copy, asked from the computer that runs rusty-mfd. */
+  can_install: boolean;
+  checks_enabled: boolean;
+  state:
+    | { kind: 'idle' | 'checking' | 'up_to_date' | 'available' | 'installing' }
+    | { kind: 'downloading'; percent: number | null }
+    | { kind: 'error'; message: string };
+}

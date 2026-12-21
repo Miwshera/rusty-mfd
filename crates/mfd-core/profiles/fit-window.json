@@ -1,0 +1,10 @@
+{
+  "id": "fit-window",
+  "name": "Fit window (any monitor)",
+  "width": 1920,
+  "height": 1080,
+  "touch": false,
+  "layout": "wide",
+  "density": "normal",
+  "fill": true
+}

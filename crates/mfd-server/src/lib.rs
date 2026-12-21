@@ -1,0 +1,194 @@
+//! The integrated web server of rusty-mfd.
+//!
+//! - `/` serves the embedded UI.
+//! - `/ws` streams snapshots as JSON (see [`ws`]).
+//! - `/api/...` reads and changes the settings.
+//!
+//! The GUI window loads the same pages from this server, so the GUI and every browser, tablet or
+//! other device share one code path.
+
+pub mod api;
+pub mod assets;
+pub mod auth;
+pub mod ws;
+
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
+
+use axum::Router;
+use axum::routing::{get, post, put};
+use mfd_core::config::Config;
+use mfd_core::hub::Hub;
+use mfd_core::profiles::{DisplayProfile, ProfileStore};
+use mfd_core::snapshot::{FieldDefDto, field_defs};
+use serde::Serialize;
+
+/// Where the telemetry comes from.
+#[derive(Clone, Debug, Serialize)]
+#[serde(tag = "kind", content = "name", rename_all = "snake_case")]
+pub enum Mode {
+    /// The game.
+    Live,
+    /// A generated scenario.
+    Mock(String),
+    /// A capture file.
+    Replay(String),
+}
+
+pub struct AppState {
+    pub hub: Hub,
+    pub mode: Mode,
+    config: RwLock<Config>,
+    config_path: Option<PathBuf>,
+    profiles: RwLock<ProfileStore>,
+    pub catalog: Vec<FieldDefDto>,
+    /// The address the server listens on, once it runs.
+    pub listen: std::sync::OnceLock<SocketAddr>,
+    /// Looks for and installs new versions; set by the app. Without it, `/api/update` reports
+    /// that checks are off.
+    pub updater: std::sync::OnceLock<Arc<dyn mfd_core::update::Updater>>,
+}
+
+impl AppState {
+    #[must_use]
+    pub fn new(hub: Hub, mode: Mode, config: Config, config_path: Option<PathBuf>) -> Self {
+        let profiles = ProfileStore::load(
+            mfd_core::config::user_profiles_dir().as_deref(),
+            config.custom_profile.clone(),
+        );
+        Self {
+            hub,
+            mode,
+            config: RwLock::new(config),
+            config_path,
+            profiles: RwLock::new(profiles),
+            catalog: field_defs(),
+            listen: std::sync::OnceLock::new(),
+            updater: std::sync::OnceLock::new(),
+        }
+    }
+
+    pub fn config(&self) -> RwLockReadGuard<'_, Config> {
+        self.config.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Changes the config and saves it.
+    pub fn update_config<R>(&self, edit: impl FnOnce(&mut Config) -> R) -> R {
+        let mut guard: RwLockWriteGuard<'_, Config> =
+            self.config.write().unwrap_or_else(PoisonError::into_inner);
+        let result = edit(&mut guard);
+        if let Some(path) = &self.config_path
+            && let Err(e) = guard.save(path)
+        {
+            tracing::error!("cannot save the config: {e}");
+        }
+        result
+    }
+
+    pub fn profiles(&self) -> RwLockReadGuard<'_, ProfileStore> {
+        self.profiles.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn set_custom_profile(&self, profile: DisplayProfile) {
+        self.profiles
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .set_custom(profile.clone());
+        self.update_config(|c| c.custom_profile = profile);
+    }
+
+    #[must_use]
+    pub fn token(&self) -> String {
+        self.config().server.token.clone()
+    }
+
+    /// The profile by id, or the configured default.
+    #[must_use]
+    pub fn profile_or_default(&self, id: Option<&str>) -> DisplayProfile {
+        let profiles = self.profiles();
+        id.and_then(|id| profiles.get(id))
+            .or_else(|| profiles.get(&self.config().profile))
+            .or_else(|| profiles.get(mfd_core::profiles::CUSTOM_ID))
+            .cloned()
+            .unwrap_or_else(DisplayProfile::default_custom)
+    }
+}
+
+pub fn router(state: Arc<AppState>) -> Router {
+    let protected = Router::new()
+        .route("/ws", get(ws::upgrade))
+        .route("/api/info", get(api::info))
+        .route("/api/catalog", get(api::catalog))
+        .route("/api/snapshot", get(api::snapshot))
+        .route("/api/profiles", get(api::profiles))
+        .route("/api/profiles/custom", put(api::put_custom_profile))
+        .route("/api/config", put(api::put_config))
+        .route(
+            "/api/passphrase",
+            post(api::post_passphrase).delete(api::delete_passphrase),
+        )
+        .route("/api/reconnect", post(api::reconnect))
+        .route("/api/update", get(api::update_status))
+        .route("/api/update/check", post(api::update_check))
+        .route("/api/update/install", post(api::update_install))
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_access,
+        ));
+
+    Router::new()
+        .route("/api/health", get(api::health))
+        .merge(protected)
+        .fallback(assets::serve)
+        .with_state(state)
+}
+
+/// A running server.
+pub struct Server {
+    pub addr: SocketAddr,
+    pub task: tokio::task::JoinHandle<()>,
+}
+
+/// Binds `addr` and serves in a background task. Port 0 picks a free port.
+pub async fn start(state: Arc<AppState>, addr: SocketAddr) -> anyhow::Result<Server> {
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .map_err(|e| anyhow::anyhow!("cannot listen on {addr}: {e}"))?;
+    let addr = listener.local_addr()?;
+    let _ = state.listen.set(addr);
+    let app = router(state).into_make_service_with_connect_info::<SocketAddr>();
+    let task = tokio::spawn(async move {
+        if let Err(e) = axum::serve(listener, app).await {
+            tracing::error!("web server stopped: {e}");
+        }
+    });
+    Ok(Server { addr, task })
+}
+
+/// The URLs under which other devices reach a server bound to `addr`.
+#[must_use]
+pub fn lan_urls(addr: SocketAddr) -> Vec<String> {
+    if !addr.ip().is_unspecified() {
+        return if addr.ip().is_loopback() {
+            Vec::new()
+        } else {
+            vec![format!("http://{addr}/")]
+        };
+    }
+    let mut urls: Vec<String> = if_addrs::get_if_addrs()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|i| !i.is_loopback())
+        .filter(|i| addr.is_ipv6() || i.ip().is_ipv4())
+        .filter(|i| match i.ip() {
+            // Link-local IPv6 needs a zone id that browsers do not accept.
+            std::net::IpAddr::V6(v6) => !v6.is_unicast_link_local(),
+            std::net::IpAddr::V4(_) => true,
+        })
+        .map(|i| format!("http://{}/", SocketAddr::new(i.ip(), addr.port())))
+        .collect();
+    urls.sort();
+    urls.dedup();
+    urls
+}

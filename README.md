@@ -1,1 +1,285 @@
-# rusty-mfd
+# RustyMFD
+
+Star Citizen telemetry on external displays: a Lian Li 8.8" strip, a Corsair Xeneon Edge, a
+tablet, a Raspberry Pi screen or any browser. The screens follow what you do in game: on foot,
+EVA, flying, driving, in a turret or at a crew station.
+
+> **This project is unofficial and independent. It is neither endorsed nor supported by Roberts
+> Space Industries or Cloud Imperium Games.** It is compatible with the
+> [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk), whose licence allows free,
+> **non-commercial** use only. RustyMFD is and stays free: no fees, ads or paid features.
+> See [Licences](#licences).
+
+## Features
+
+- **Context screens** that switch automatically (on foot, EVA, pilot, turret, crew, menu), with a
+  short debounce so that they do not flicker. Pin any screen by tapping it in the navigation
+  bar. The bar sits on top, at the bottom or at a side (per device, `?rail=top`) and shows health,
+  money, frame rates and ping.
+- **Quantum travel**: spool and calibration, then destination, progress, ETA and distance left,
+  then the cooldown.
+- **Breathing alerts**: a warning when the air around you is not breathable, and an alarm (with
+  sound) when the oxygen gauge drops in such air. The game does not report the helmet, so this is the next best
+  thing for people who forget theirs.
+- **Any monitor or dedicated display**: the default profile *Fit window* fills the window on an
+  ordinary monitor (1080p, 1440p, ultrawide) and arranges the panels for its shape. Fixed
+  profiles for dedicated displays: Lian Li 8.8" (1920×480), Corsair Xeneon Edge (2560×720,
+  touch), 1080p, 7" 800×480, tablet portrait. Add your own or define a custom one in the
+  settings.
+- **Data explorer**: every field the game sends, live, grouped by sub-frame. Use it to see what
+  the API offers in each situation.
+- **GUI or headless**: the app window, or only the integrated web server for browsers and other
+  devices on your network (token-protected).
+- **Languages**: English (default) and German, chosen per device in the settings or with
+  `?lang=de`. Adding a language is one file, see [Translations](#translations).
+- **Record and replay** sessions, and generated **mock scenarios**, to work without the game.
+- **Updates with one click**: the installed app tells you about a new version and installs it
+  when you press the button (never on its own). The check can be switched off.
+
+## Install
+
+Download for your system (always the newest release):
+
+| System | Download | Updates itself |
+|---|---|---|
+| Windows 10/11 | [Installer](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_windows_x64-setup.exe) (no admin rights needed) | yes |
+| Windows 10/11 | [Portable zip](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_windows_x64_portable.zip): unpack and start `rusty-mfd.exe` | yes, if it may write to its folder |
+| Linux x86_64 | [AppImage](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_x86_64.AppImage): `chmod +x` and start | yes |
+| Linux x86_64 | [tar.gz](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_x86_64.tar.gz): unpack and start `rusty-mfd` | yes, if it may write to its folder |
+| Debian/Ubuntu | [.deb](https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd_linux_amd64.deb) | no, shows a hint (the package manager owns the files) |
+
+All versions and release notes: [Releases](https://github.com/Miwshera/rusty-mfd/releases).
+
+**Windows SmartScreen**: the Windows builds are not code-signed (see
+[CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)), so Windows may warn *"Windows protected your
+PC"* when you start a new download. Click **More info**, then **Run anyway**. To be sure that you
+have the genuine file, compare its SHA-256 (`Get-FileHash rusty-mfd_windows_x64-setup.exe` in
+PowerShell) with `SHA256SUMS.txt` of the same release.
+
+## Set up the game
+
+1. In Star Citizen, open **Options › Comms, FOIP, VR & Head Tracking** and set
+   **Game Telemetry** to **Yes**.
+2. Click **Game Telemetry Passphrase** to copy the passphrase.
+3. Start RustyMFD, open **Setup** and paste the passphrase. Tick *Remember* to keep it in the
+   OS keyring (Windows Credential Manager, Secret Service on Linux). It is never written to the
+   config file.
+
+To run RustyMFD on another computer than the game (for example a laptop with a touch screen),
+set **Local Services Access** to **External** in the game and start RustyMFD with
+`--game <gaming-pc-ip>:2942`. The game's connection is not encrypted: use this only on a network
+you trust.
+
+## Usage
+
+```sh
+rusty-mfd                                   # window with the default profile
+rusty-mfd --profile lian-li-us88v1 --fullscreen
+rusty-mfd --list-profiles                   # profiles and their ids
+rusty-mfd --list-monitors                   # monitors for --monitor
+rusty-mfd --headless                        # no window: http://127.0.0.1:2943/
+rusty-mfd --headless --bind 0.0.0.0         # reachable from other devices (token required)
+```
+
+The window opens on the monitor whose resolution matches the profile (or `--monitor <index|name>`).
+
+### Other devices
+
+Start with `--bind 0.0.0.0`. The log and **Setup › Other devices** show the URLs, for example
+`http://192.168.1.20:2943/?token=…&profile=tablet-portrait`. The token is stored for that browser
+after the first visit. Requests to `127.0.0.1`/`localhost` from the computer that runs RustyMFD
+need no token.
+
+URL parameters: `profile=<id>`, `screen=explorer|settings|pilot|…` (pin a screen), `rate=<hz>`.
+
+### Display profiles
+
+Put JSON files into `<config dir>/rusty-mfd/profiles/` (`%APPDATA%\rusty-mfd\profiles` on
+Windows, `~/.config/rusty-mfd/profiles` on Linux):
+
+```json
+{
+  "id": "lian-li-us88v1",
+  "name": "Lian Li 8.8\" Universal Screen",
+  "width": 1920,
+  "height": 480,
+  "touch": false,
+  "layout": "bar",
+  "density": "compact"
+}
+```
+
+`layout`: `bar` (3:1 and wider), `wide`, `standard`, `portrait`. `density`: `compact`, `normal`,
+`comfortable`. `touch: true` enlarges every tap target. Optional `"fill": true` makes the UI fill
+the window instead of drawing a `width`×`height` canvas; the layout then follows the window's
+shape, and the app window opens maximized.
+
+### For other devices and tools: the WebSocket
+
+`ws://<host>:2943/ws?token=…&rate=5&fields=speed,qt_eta,health` sends JSON text messages:
+
+- `{"type":"hello", "version", "mode", "profile", "catalog":[…]}` once: the field definitions.
+- `{"type":"snapshot", "seq", "status", "context", "sub", "fields", "data", "alerts"}` up to
+  `rate` times a second. `fields` maps field ids to `{text, value, max, on, level, state}`;
+  `text` is formatted by the SDK's field catalog. `data` holds location, contract, weapons,
+  quantum progress and recent events; `alerts` the breathing alerts.
+
+Units follow **Setup › Units** (speed in km/h, mph or m/s; temperatures in °C or °F). A client can
+ask for its own with `speed=kmh|mph|ms` and `temperature=celsius|fahrenheit`; `value` and `max`
+are converted too.
+
+`GET /api/snapshot` returns the newest snapshot once; `GET /api/health` needs no token.
+
+## Build
+
+Prerequisites:
+
+- Rust 1.88 or later
+- `protoc` (Protocol Buffers compiler), needed by the SDK
+- Node.js 20 or later with npm: `cargo build` builds the UI in `ui/` and embeds it
+- Linux, for the window: WebKitGTK 4.1 (`webkit2gtk-4.1` on Arch, `libwebkit2gtk-4.1-dev` on
+  Debian/Ubuntu). Without it, build headless only:
+  `cargo build --release --no-default-features`
+- Windows: WebView2 (part of Windows 10/11)
+
+```sh
+cargo build --release          # target/release/rusty-mfd(.exe)
+cargo test --workspace
+```
+
+Windows `.exe` from Linux/WSL (needs rustup, `clang` and
+[cargo-xwin](https://github.com/rust-cross/cargo-xwin), which downloads the MSVC CRT and
+Windows SDK on first use):
+
+```sh
+rustup target add x86_64-pc-windows-msvc
+cargo xwin build --release --target x86_64-pc-windows-msvc
+# target/x86_64-pc-windows-msvc/release/rusty-mfd.exe
+```
+
+## Development
+
+```sh
+# Generated telemetry: tour, quantum, on-foot, turret, no-helmet
+cargo run -- --headless --mock tour
+
+# Record a real session (written to session-<date>_<time>.sccap, never over an older one),
+# replay it later without the game (optionally from second 300 on)
+cargo run -- --record session.sccap
+cargo run -- --headless --replay session-2026-12-21_13-10-05.sccap --replay-skip 300
+
+# Summarise a recording: context timeline, seats, fields per context, quantum and air traces
+cargo run -p mfd-core --example inspect -- session-2026-12-21_13-10-05.sccap
+
+# UI with hot reload against a running backend (port 2943)
+cd ui && npm run dev            # http://localhost:5173/?profile=lian-li-us88v1
+```
+
+Debug builds read `ui/dist` from disk, so `npm run build` shows up without recompiling Rust.
+Set `RUSTY_MFD_SKIP_UI_BUILD=1` to skip the npm step in `cargo build`, and `RUSTY_MFD_LOG=debug`
+for more logging.
+
+### Layout
+
+| Path | Contents |
+|---|---|
+| `crates/mfd-core` | Game connection (SDK client), context detection, snapshots, config, profiles, keyring, mock scenarios |
+| `crates/mfd-server` | Web server: embedded UI, `/ws`, `/api`, token check |
+| `app` | The `rusty-mfd` binary: CLI, headless mode, Tauri window (`gui` feature) |
+| `ui` | Svelte 5 UI: screens per context, explorer, settings |
+
+### Translations
+
+English is the source language: `ui/src/lib/i18n/en.ts` holds every UI text. A language is one
+file next to it (see `de.ts`) with three parts:
+
+- `messages`: the UI texts. Whatever is missing falls back to English.
+- `fields`: short and long labels of the game's fields, by field id (`speed`, `hull`, …).
+- `values`: texts the game sends for states (`ON`, `HAZARDOUS`, `DEPLOYED`, …).
+
+To add one, copy `de.ts`, translate it and add it to `LOCALES` in `ui/src/lib/i18n/index.svelte.ts`.
+Code, comments and the server's own texts stay in English.
+
+## Releasing
+
+Releases are built by GitHub Actions ([release.yml](.github/workflows/release.yml)) from a tag,
+never on a personal machine.
+
+One-time setup:
+
+1. Create the update signing key (keep the password):
+   `npx tauri signer generate -w ~/.tauri/rusty-mfd.key` (in `ui/`, after `npm ci`).
+2. Put the private key (the contents of `rusty-mfd.key`) and its password into the repository
+   secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and the public
+   key (`rusty-mfd.key.pub`) into `plugins.updater.pubkey` in
+   [app/tauri.conf.json](app/tauri.conf.json).
+3. Back the key up somewhere safe. **If it is lost, installed copies can no longer update**;
+   everybody would have to reinstall by hand.
+
+Each release:
+
+1. Raise `version` in `[workspace.package]` of [Cargo.toml](Cargo.toml) (the only place), commit.
+2. `git tag -a v0.2.0 -m "What changed"` and `git push origin v0.2.0`. The tag message becomes
+   the release notes.
+3. The workflow builds Windows and Linux, signs the updates (installer, AppImage and the bare
+   programs for portable copies, each bound to the version) and creates a **draft** release with
+   fixed file names, `latest.json` and `SHA256SUMS.txt`.
+4. Check the draft and publish it. Only a published release reaches the installed copies.
+
+A manual run of the workflow (*Actions › Release › Run workflow*) is a dry run: it builds the
+packages as workflow artifacts without making a release.
+
+## Data & privacy
+
+What RustyMFD does with your data, so you know before you install it:
+
+- **What it reads**: the telemetry stream of your own game session through the official
+  telemetry service (vitals, location, vehicle state, contract, and so on; the
+  [data explorer](#features) shows every field). It reads nothing else from the game or your PC.
+- **Where it goes**: only to the screens you open. The integrated web server listens on this
+  computer only (`127.0.0.1`) unless you start it with `--bind`, and other devices then need the
+  access token. There is no cloud service, no account, no analytics and no telemetry of our own.
+- **Update check**: at start and every six hours, RustyMFD downloads one small file
+  (`latest.json`) from this project's GitHub releases to see whether a newer version exists.
+  GitHub sees your IP address, as with any download; nothing else is sent. Switch it off in
+  *Setup › Updates* or with `[updates] check = false` in `config.toml`. Updates are downloaded
+  and installed only when you press *Update now*, and only if their signature matches this
+  project's key.
+  Like the game's own service, the local network connection is not encrypted: use `--bind` only
+  on a network you trust.
+- **What it stores**: settings in `config.toml` (game address, profile, web server token), your
+  own display profiles, and the passphrase in the OS keyring if you tick *Remember*. The
+  passphrase is never written to a file or a log. `--record` writes a capture file only when
+  you ask for it; captures contain your telemetry, so share them with care.
+- **Deleting**: remove the `rusty-mfd` folder in your config directory (`%APPDATA%` on Windows,
+  `~/.config` on Linux), and *Forget* the passphrase in Setup (or delete the
+  `rusty-mfd` entry in your keyring).
+- **Game actions**: none yet. When they come, only a button you press triggers one; telemetry
+  never does.
+- **Limitations**: the game reports neither the helmet nor a cooldown timer; the breathing alerts
+  and the cooldown display are derived from other values (see [Features](#features)). They are
+  an aid, not a guarantee.
+
+**Support and privacy contact**: please open an issue at
+<https://github.com/Miwshera/rusty-mfd/issues>.
+
+## Licences
+
+**Source code**: RustyMFD's own code is under the Apache License 2.0 (see [LICENSE](LICENSE)
+and [NOTICE](NOTICE)). This repository contains no code or assets of Cloud Imperium Games (only
+a copy of the SDK licence in [licenses/](licenses/)); the Star Citizen SDK crates are fetched at
+build time.
+
+**Binaries** (the `rusty-mfd` executable) also contain crates of the
+[Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk) (`sc-telemetry-client`,
+`sc-telemetry-proto`, `sc-field-catalog`, `sc-telemetry-mock`). Those parts are licensed by
+Roberts Space Industries under the *Star Citizen Developer Terms and Licence*, not under Apache
+2.0: use only for free, non-commercial Star Citizen projects, and game actions only on a
+deliberate player action. Anyone who passes on a binary must include that licence. Every
+release package contains it as `LICENSE-StarCitizen-SDK.txt`, together with
+`THIRD-PARTY-LICENSES.html` (the other crates and their licences, generated with
+[cargo-about](https://github.com/EmbarkStudios/cargo-about)).
+
+Star Citizen®, Squadron 42®, Roberts Space Industries® and Cloud Imperium® are registered
+trademarks of Cloud Imperium Rights LLC. RustyMFD uses these names only to describe
+compatibility and contains no Star Citizen logos or game artwork.

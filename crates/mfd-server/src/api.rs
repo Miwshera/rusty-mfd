@@ -1,0 +1,313 @@
+//! The JSON endpoints under `/api`.
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+use axum::Json;
+use axum::extract::{ConnectInfo, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use mfd_core::Passphrase;
+use mfd_core::profiles::{DisplayProfile, ProfileEntry};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+use crate::{AppState, Mode, lan_urls};
+
+fn error(status: StatusCode, message: impl Into<String>) -> Response {
+    (status, Json(json!({ "error": message.into() }))).into_response()
+}
+
+pub async fn health(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
+    let snap = state.hub.latest();
+    Json(json!({
+        "ok": true,
+        "version": env!("CARGO_PKG_VERSION"),
+        "game": snap.status.state,
+        "context": snap.context,
+    }))
+}
+
+#[derive(Serialize)]
+pub struct Info {
+    version: &'static str,
+    mode: Mode,
+    game_addr: String,
+    has_passphrase: bool,
+    profile: String,
+    units: mfd_core::units::Units,
+    server: ServerInfo,
+}
+
+#[derive(Serialize)]
+struct ServerInfo {
+    bind: String,
+    port: u16,
+    token: String,
+    /// URLs for other devices, with the token. Empty while the server listens on loopback only.
+    lan_urls: Vec<String>,
+}
+
+pub async fn info(State(state): State<Arc<AppState>>) -> Json<Info> {
+    let config = state.config().clone();
+    let listen = state.listen.get().copied();
+    let addr = state.hub.addr();
+    let has_passphrase = match state.mode {
+        Mode::Live => {
+            let addr = addr.clone();
+            tokio::task::spawn_blocking(move || mfd_core::secret::load(&addr).is_some())
+                .await
+                .unwrap_or(false)
+        }
+        _ => false,
+    };
+    Json(Info {
+        version: env!("CARGO_PKG_VERSION"),
+        mode: state.mode.clone(),
+        game_addr: config.game_addr.clone(),
+        has_passphrase,
+        profile: config.profile.clone(),
+        units: config.units,
+        server: ServerInfo {
+            bind: listen.map_or_else(|| config.server.bind.to_string(), |a| a.ip().to_string()),
+            port: listen.map_or(config.server.port, |a| a.port()),
+            lan_urls: listen
+                .map(lan_urls)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|u| format!("{u}?token={}", config.server.token))
+                .collect(),
+            token: config.server.token,
+        },
+    })
+}
+
+pub async fn catalog(State(state): State<Arc<AppState>>) -> Response {
+    Json(&state.catalog).into_response()
+}
+
+pub async fn snapshot(State(state): State<Arc<AppState>>) -> Response {
+    let units = state.config().units;
+    Json(state.hub.latest().with_units(units)).into_response()
+}
+
+pub async fn profiles(State(state): State<Arc<AppState>>) -> Json<Vec<ProfileEntry>> {
+    Json(state.profiles().entries().cloned().collect())
+}
+
+pub async fn put_custom_profile(
+    State(state): State<Arc<AppState>>,
+    Json(mut profile): Json<DisplayProfile>,
+) -> Response {
+    profile.id = mfd_core::profiles::CUSTOM_ID.to_owned();
+    if let Err(e) = profile.validate() {
+        return error(StatusCode::BAD_REQUEST, e.to_string());
+    }
+    state.set_custom_profile(profile.clone());
+    Json(profile).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct ConfigPatch {
+    game_addr: Option<String>,
+    profile: Option<String>,
+    units: Option<mfd_core::units::Units>,
+    updates: Option<mfd_core::update::UpdateConfig>,
+}
+
+fn valid_addr(addr: &str) -> bool {
+    !addr.is_empty() && addr.len() <= 255 && !addr.contains(char::is_whitespace)
+}
+
+pub async fn put_config(
+    State(state): State<Arc<AppState>>,
+    Json(patch): Json<ConfigPatch>,
+) -> Response {
+    if let Some(profile) = &patch.profile
+        && state.profiles().get(profile).is_none()
+    {
+        return error(
+            StatusCode::BAD_REQUEST,
+            format!("unknown profile `{profile}`"),
+        );
+    }
+    if let Some(addr) = &patch.game_addr {
+        if !valid_addr(addr) {
+            return error(
+                StatusCode::BAD_REQUEST,
+                "the game address must look like host:port",
+            );
+        }
+        if !matches!(state.mode, Mode::Live) {
+            return error(
+                StatusCode::CONFLICT,
+                "the game address cannot change during mock or replay",
+            );
+        }
+    }
+    if let (Some(u), Some(updater)) = (&patch.updates, state.updater.get()) {
+        updater.set_checks(u.check);
+    }
+    let new_addr = state.update_config(|c| {
+        if let Some(p) = patch.profile {
+            c.profile = p;
+        }
+        if let Some(u) = patch.units {
+            c.units = u;
+        }
+        if let Some(u) = &patch.updates {
+            c.updates = u.clone();
+        }
+        match patch.game_addr {
+            Some(addr) if addr != c.game_addr => {
+                c.game_addr = addr.clone();
+                Some(addr)
+            }
+            _ => None,
+        }
+    });
+    if let Some(addr) = new_addr {
+        let stored = {
+            let addr = addr.clone();
+            tokio::task::spawn_blocking(move || mfd_core::secret::load(&addr))
+                .await
+                .ok()
+                .flatten()
+        };
+        let passphrase = stored.and_then(|p| Passphrase::parse(&p).ok().flatten());
+        state.hub.connect(addr, passphrase);
+    }
+    StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize)]
+pub struct PassphraseBody {
+    passphrase: String,
+    /// Store it in the OS keyring for the next start.
+    #[serde(default)]
+    remember: bool,
+}
+
+pub async fn post_passphrase(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<PassphraseBody>,
+) -> Response {
+    if !matches!(state.mode, Mode::Live) {
+        return error(
+            StatusCode::CONFLICT,
+            "no passphrase is needed during mock or replay",
+        );
+    }
+    let passphrase = match Passphrase::parse(&body.passphrase) {
+        Ok(Some(p)) => p,
+        Ok(None) => return error(StatusCode::BAD_REQUEST, mfd_core::PASSPHRASE_HINT),
+        Err(e) => {
+            return error(
+                StatusCode::BAD_REQUEST,
+                format!("check the passphrase: {e}"),
+            );
+        }
+    };
+    let addr = state.config().game_addr.clone();
+    let mut warning = None;
+    if body.remember {
+        let (a, p) = (addr.clone(), body.passphrase.trim().to_owned());
+        match tokio::task::spawn_blocking(move || mfd_core::secret::store(&a, &p)).await {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                warning = Some(format!("not stored, the system has no usable keyring: {e}"))
+            }
+            Err(e) => warning = Some(format!("not stored: {e}")),
+        }
+    }
+    state.hub.connect(addr, Some(passphrase));
+    Json(json!({ "ok": true, "warning": warning })).into_response()
+}
+
+pub async fn delete_passphrase(State(state): State<Arc<AppState>>) -> Response {
+    let addr = state.config().game_addr.clone();
+    match tokio::task::spawn_blocking(move || mfd_core::secret::delete(&addr)).await {
+        Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
+        Ok(Err(e)) => error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+        Err(e) => error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    }
+}
+
+pub async fn reconnect(State(state): State<Arc<AppState>>) -> StatusCode {
+    state.hub.reconnect_now();
+    StatusCode::NO_CONTENT
+}
+
+/// The updater's status. `can_install` is true only for a request from this computer: the
+/// installer runs there, and the app restarts.
+pub async fn update_status(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Json<mfd_core::update::UpdateStatus> {
+    let local = crate::auth::is_local_request(peer, &headers);
+    Json(update_status_for(&state, local))
+}
+
+fn update_status_for(state: &AppState, local: bool) -> mfd_core::update::UpdateStatus {
+    use mfd_core::update::{InstallKind, UpdateStatus};
+    let mut status = state.updater.get().map_or_else(
+        || UpdateStatus::new(InstallKind::Unmanaged, false),
+        |u| u.status(),
+    );
+    status.can_install = local && status.install.can_self_update();
+    status
+}
+
+pub async fn update_check(State(state): State<Arc<AppState>>) -> Response {
+    match state.updater.get() {
+        Some(u) => {
+            u.check();
+            StatusCode::ACCEPTED.into_response()
+        }
+        None => error(
+            StatusCode::CONFLICT,
+            "updates are not available in this mode",
+        ),
+    }
+}
+
+/// Starts the installation. Only from this computer, and only when a newer version is known.
+pub async fn update_install(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Response {
+    let local = crate::auth::is_local_request(peer, &headers);
+    let status = update_status_for(&state, local);
+    if !local {
+        return error(
+            StatusCode::FORBIDDEN,
+            "updates can only be installed on the computer that runs RustyMFD",
+        );
+    }
+    if !status.can_install {
+        return error(
+            StatusCode::CONFLICT,
+            "this copy cannot update itself; download the new version instead",
+        );
+    }
+    use mfd_core::update::UpdateState;
+    let newer = status
+        .latest
+        .as_deref()
+        .is_some_and(|l| mfd_core::update::is_newer(&status.current, l));
+    if !newer {
+        return error(StatusCode::CONFLICT, "no update is available");
+    }
+    if matches!(
+        status.state,
+        UpdateState::Checking | UpdateState::Downloading { .. } | UpdateState::Installing
+    ) {
+        return error(StatusCode::CONFLICT, "the updater is busy");
+    }
+    if let Some(u) = state.updater.get() {
+        u.install();
+    }
+    StatusCode::ACCEPTED.into_response()
+}

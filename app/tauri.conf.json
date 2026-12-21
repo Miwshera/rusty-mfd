@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RustyMFD",
+  "mainBinaryName": "rusty-mfd",
+  "identifier": "io.github.rusty-mfd",
+  "build": {
+    "frontendDist": "../ui/dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "appimage", "deb"],
+    "createUpdaterArtifacts": true,
+    "publisher": "Miwshera",
+    "homepage": "https://github.com/Miwshera/rusty-mfd",
+    "copyright": "Copyright 2026 Miwshera and the RustyMFD contributors",
+    "license": "Apache-2.0",
+    "category": "Utility",
+    "shortDescription": "Star Citizen telemetry on external displays (unofficial)",
+    "longDescription": "Shows Star Citizen game telemetry on a second screen, a small display or a tablet. Unofficial; neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.ico"],
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../NOTICE": "NOTICE.txt",
+      "../licenses/LICENSE-StarCitizen-SDK.txt": "LICENSE-StarCitizen-SDK.txt",
+      "../licenses/THIRD-PARTY-LICENSES.html": "THIRD-PARTY-LICENSES.html"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRBOUIxQjc0NTA1N0RCMDAKUldRQTIxZFFkQnViU2d1Ni9UL3cwcWNoN0dsSHZxK21FbS9ZemR3ZFBzc01qMy83b1Q0a01HUzYK",
+      "requireSignedVersion": true,
+      "endpoints": ["https://github.com/Miwshera/rusty-mfd/releases/latest/download/latest.json"],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

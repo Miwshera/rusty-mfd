@@ -7,6 +7,11 @@ import type { UpdateStatus } from './types';
 const DISMISSED_KEY = 'rusty-mfd.update.dismissed';
 const SLOW_MS = 5 * 60_000;
 const FAST_MS = 1000;
+/** While the server's first check is still due (it waits ~10 s after start), ask more often, for
+ * a while: otherwise a page opened at start would show a new version only 5 minutes later. */
+const WAIT_MS = 4000;
+const WAIT_FOR_MS = 2 * 60_000;
+const loadedAt = Date.now();
 
 function readDismissed(): string | null {
   try {
@@ -25,6 +30,12 @@ class Updates {
   tried = $state(false);
   #timer: ReturnType<typeof setTimeout> | undefined;
   #started = false;
+
+  /** Checks are on but none has run yet, shortly after start. */
+  get waiting(): boolean {
+    const s = this.status;
+    return !!s?.checks_enabled && s.state.kind === 'idle' && Date.now() - loadedAt < WAIT_FOR_MS;
+  }
 
   get busy(): boolean {
     const k = this.status?.state.kind;
@@ -63,7 +74,7 @@ class Updates {
     } catch (e) {
       this.requestError = (e as Error).message;
     }
-    this.#timer = setTimeout(() => this.refresh(), this.busy ? FAST_MS : SLOW_MS);
+    this.#timer = setTimeout(() => this.refresh(), this.busy ? FAST_MS : this.waiting ? WAIT_MS : SLOW_MS);
   }
 
   async check() {

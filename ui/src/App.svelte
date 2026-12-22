@@ -112,8 +112,18 @@
   .rail-right { flex-direction: row-reverse; }
   .rail-top { flex-direction: column; }
   .rail-bottom { flex-direction: column-reverse; }
-  main { flex: 1; min-width: 0; min-height: 0; padding: var(--gap); display: grid; position: relative; }
-  .screen { grid-area: 1 / 1; min-height: 0; min-width: 0; }
+  /* Row 1 holds the alerts when there are any (collapsed otherwise), so they never hide panels. */
+  main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--gap);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+  }
+  .screen { grid-area: 2 / 1; min-height: 0; min-width: 0; }
   /* Edit mode: a slim bar over the bottom edge, clear of the panel titles. */
   .editbar {
     position: absolute;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Alerts from the server (see mfd-core alerts.rs), over every screen. A warning chimes once
+  // Alerts from the server (see mfd-core alerts.rs), above every screen. A warning chimes once
   // when it appears; a critical alert repeats until it clears or is muted.
   import { telemetry } from '../lib/telemetry.svelte';
   import { sound } from '../lib/sound.svelte';
@@ -56,16 +56,13 @@
 {/if}
 
 <style>
+  /* Its own row above the screen (see App.svelte): the panels move down instead of hiding. */
   .alerts {
-    position: absolute;
-    top: var(--gap);
-    left: var(--gap);
-    right: var(--gap);
-    z-index: 10;
+    grid-area: 1 / 1;
+    margin-bottom: var(--gap);
     display: flex;
     flex-direction: column;
     gap: var(--u);
-    pointer-events: none;
   }
   .alert {
     display: flex;
@@ -76,7 +73,6 @@
     border: 2px solid var(--c);
     background: color-mix(in srgb, var(--c) 22%, #05070a);
     box-shadow: 0 0 calc(var(--u) * 4) color-mix(in srgb, var(--c) 45%, transparent);
-    pointer-events: auto;
   }
   .warning { --c: var(--warn); }
   .critical { --c: var(--crit); animation: flash 0.8s steps(2) infinite; }

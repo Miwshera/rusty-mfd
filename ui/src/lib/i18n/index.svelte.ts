@@ -11,7 +11,14 @@ import { fr } from './fr';
 import type { Locale } from './types';
 import type { FieldDef } from '../types';
 
-export const ENGLISH: Locale = { id: 'en', name: 'English', messages: en };
+// The catalog's labels are English; these few replace it where the game's own abbreviation
+// would be read as something else (PROX is also the proximity alert on the warning panel).
+export const ENGLISH: Locale = {
+  id: 'en',
+  name: 'English',
+  messages: en,
+  fields: { ifcs_prox_assist: ['PROX ASSIST', 'Proximity Assist'] },
+};
 export const LOCALES: Locale[] = [ENGLISH, de, es, fr];
 
 const KEY = 'rusty-mfd.lang';

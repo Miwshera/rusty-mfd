@@ -5,7 +5,7 @@
 
   const IDS = ['ann_pwr', 'ann_wpn', 'ann_thr', 'ann_shld', 'ann_cool', 'ann_qdrv', 'ann_radr', 'ann_prox', 'ann_hit', 'ann_misl'];
 
-  let { columns = 5 }: { columns?: number } = $props();
+  let { columns = 5, title = true }: { columns?: number; title?: boolean } = $props();
 
   function cls(state: string | undefined): string {
     switch (state) {
@@ -20,6 +20,7 @@
   }
 </script>
 
+{#if title}<div class="caption">{t('annunciator.title')}</div>{/if}
 <div class="ann" style:--cols={columns}>
   {#each IDS as id (id)}
     {const r = $derived(telemetry.field(id))}
@@ -28,6 +29,14 @@
 </div>
 
 <style>
+  .caption {
+    font-family: var(--font-display);
+    font-size: var(--fs-s);
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    margin-bottom: calc(var(--u) * -0.4);
+  }
   .ann {
     display: grid;
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));

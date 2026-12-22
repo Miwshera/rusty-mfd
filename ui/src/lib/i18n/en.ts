@@ -97,6 +97,7 @@ export const en = {
   'weapons.none': 'No weapon controls',
 
   'annunciator.no_data': 'no data',
+  'annunciator.title': 'WARNINGS',
 
   'alert.mute': 'MUTE',
   'alert.mute.hint': 'Silence until it clears',

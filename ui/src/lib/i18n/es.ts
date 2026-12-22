@@ -99,6 +99,7 @@ export const es: Locale = {
     'weapons.none': 'Sin control de armas',
 
     'annunciator.no_data': 'sin datos',
+    'annunciator.title': 'ALERTAS',
 
     'alert.mute': 'SILENCIAR',
     'alert.mute.hint': 'Silencio hasta que termine',
@@ -229,6 +230,7 @@ export const es: Locale = {
 
   // Field labels: [short, long]. Flight abbreviations (HDG, VSI, G, QT …) stay as they are.
   fields: {
+    ifcs_prox_assist: ['ASIST. PROX', 'Asistencia de proximidad'],
     alt: ['ALT', 'Altitud'],
     radar_alt: ['ALT R', 'Altitud de radar'],
     vsi: ['VSI', 'Velocidad vertical'],

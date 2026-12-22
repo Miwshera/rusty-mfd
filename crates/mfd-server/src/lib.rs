@@ -140,6 +140,11 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/update/check", post(api::update_check))
         .route("/api/update/install", post(api::update_install))
         .route("/api/window/profile", post(api::window_profile))
+        .route("/api/layouts/{profile}", get(api::get_layouts))
+        .route(
+            "/api/layouts/{profile}/{screen}",
+            put(api::put_layout).delete(api::delete_layout),
+        )
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             auth::require_access,

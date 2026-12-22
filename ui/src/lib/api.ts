@@ -36,5 +36,10 @@ export const api = {
   checkUpdate: () => call<void>('POST', '/api/update/check'),
   installUpdate: () => call<void>('POST', '/api/update/install'),
   /** The app window takes the profile (size, monitor) and keeps it as the default. */
+  layouts: (profile: string) => call<Record<string, string[]>>('GET', `/api/layouts/${encodeURIComponent(profile)}`),
+  putLayout: (profile: string, screen: string, ids: string[]) =>
+    call<void>('PUT', `/api/layouts/${encodeURIComponent(profile)}/${screen}`, ids),
+  deleteLayout: (profile: string, screen: string) =>
+    call<void>('DELETE', `/api/layouts/${encodeURIComponent(profile)}/${screen}`),
   windowProfile: (profile: string) => call<void>('POST', '/api/window/profile', { profile }),
 };

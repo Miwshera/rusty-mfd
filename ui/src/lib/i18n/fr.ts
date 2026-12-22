@@ -63,6 +63,11 @@ export const fr: Locale = {
     'menu.loading.game': 'Chargement du jeu…',
     'menu.main': 'Menu principal',
     'menu.in_game': 'En jeu',
+    'layout.edit': 'Disposer',
+    'layout.edit.hint': 'Échanger les panneaux de cet écran',
+    'layout.hint': 'Glissez un panneau sur un autre pour les échanger, ou touchez l’un puis l’autre.',
+    'layout.reset': 'Rétablir',
+    'layout.done': 'Terminé',
 
     'pilot.seat_mode': 'Mode du siège',
     'pilot.no_vehicle_data': "Le jeu n'envoie aucune donnée de véhicule pour ce siège.",

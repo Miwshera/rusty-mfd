@@ -61,6 +61,11 @@ export const en = {
   'menu.loading.game': 'Loading the game…',
   'menu.main': 'Main menu',
   'menu.in_game': 'In game',
+  'layout.edit': 'Arrange',
+  'layout.edit.hint': 'Swap the panels of this screen',
+  'layout.hint': 'Drag a panel onto another to swap them, or tap one and then the other.',
+  'layout.reset': 'Reset',
+  'layout.done': 'Done',
 
   'pilot.seat_mode': 'Seat mode',
   'pilot.no_vehicle_data': 'The game sends no vehicle data for this seat.',

@@ -107,3 +107,11 @@ button, input, select { font: inherit; color: inherit; }
 
 ::-webkit-scrollbar { width: calc(var(--u) * 1.2); }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: var(--u); }
+
+/* Arranging panels (lib/layout.svelte.ts): in edit mode every panel can be picked up. */
+[data-editing='true'] [data-slot] { cursor: grab; touch-action: none; }
+[data-editing='true'] [data-slot] .panel { outline: 2px dashed color-mix(in srgb, var(--muted) 60%, transparent); outline-offset: -2px; }
+/* The panel's contents do not take the pointer while arranging; the panel does. */
+[data-editing='true'] [data-slot] .panel * { pointer-events: none; }
+[data-slot].picked .panel { outline: 2px solid var(--accent); opacity: 0.6; }
+[data-slot].over .panel { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }

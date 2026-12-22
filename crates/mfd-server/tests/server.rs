@@ -283,3 +283,87 @@ async fn the_window_takes_a_profile_only_from_this_computer() {
         "kept for the next start"
     );
 }
+
+async fn send(
+    addr: SocketAddr,
+    method: &str,
+    path: &str,
+    extra: &str,
+    json: &str,
+) -> (u16, String) {
+    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let req = format!(
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\n{extra}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{json}",
+        addr.port(),
+        json.len()
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).await.unwrap();
+    let text = String::from_utf8_lossy(&buf).into_owned();
+    let code = text.split_whitespace().nth(1).unwrap().parse().unwrap();
+    let body = text
+        .split_once("\r\n\r\n")
+        .map_or("", |(_, b)| b)
+        .to_owned();
+    (code, body)
+}
+
+#[tokio::test]
+async fn panel_layouts_are_kept_per_profile() {
+    let mut config = Config::default();
+    config.server.token = "test-token-123".into();
+    let state = Arc::new(AppState::new(Hub::new(None), Mode::Live, config, None));
+    let server = mfd_server::start(state.clone(), "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    let addr = server.addr;
+    let path = "/api/layouts/lian-li-us88v1/pilot";
+
+    let (code, body) = send(addr, "GET", "/api/layouts/lian-li-us88v1", "", "").await;
+    assert_eq!(
+        (code, body.as_str()),
+        (200, "{}"),
+        "nothing saved: the designed order"
+    );
+
+    let order = r#"["ship","nav","systems","side"]"#;
+    assert_eq!(send(addr, "PUT", path, "", order).await.0, 204);
+    let (_, body) = send(addr, "GET", "/api/layouts/lian-li-us88v1", "", "").await;
+    assert_eq!(body, format!(r#"{{"pilot":{order}}}"#));
+    let (_, other) = send(addr, "GET", "/api/layouts/generic-1080p", "", "").await;
+    assert_eq!(other, "{}", "another profile keeps its own");
+    assert_eq!(state.config().layouts["lian-li-us88v1"]["pilot"][0], "ship");
+
+    for bad in [r#"[]"#, r#"["nav","nav"]"#, r#"["Nav"]"#, r#"["a b"]"#] {
+        assert_eq!(send(addr, "PUT", path, "", bad).await.0, 400, "{bad}");
+    }
+    assert_eq!(
+        send(
+            addr,
+            "PUT",
+            "/api/layouts/lian-li-us88v1/settings",
+            "",
+            order
+        )
+        .await
+        .0,
+        400
+    );
+    assert_eq!(
+        send(addr, "PUT", "/api/layouts/nope/pilot", "", order)
+            .await
+            .0,
+        400
+    );
+
+    assert_eq!(send(addr, "DELETE", path, "", "").await.0, 204);
+    assert!(
+        state.config().layouts.is_empty(),
+        "reset leaves no empty entry"
+    );
+
+    // Another device needs the token.
+    let (code, _) = request(addr, "PUT", path, "pc.lan", "").await;
+    assert_eq!(code, 401);
+}

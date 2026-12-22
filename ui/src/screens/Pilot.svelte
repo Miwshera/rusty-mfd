@@ -16,6 +16,7 @@
   import Compass from '../components/Compass.svelte';
   import VerticalSpeed from '../components/VerticalSpeed.svelte';
   import { telemetry } from '../lib/telemetry.svelte';
+  import { Arranger, layout } from '../lib/layout.svelte';
   import { display } from '../lib/profile.svelte';
   import { fieldLabel, t, value } from '../lib/i18n/index.svelte';
 
@@ -38,6 +39,14 @@
   // hull. Then only the seat name, the weapons and the character are known.
   const hasVehicle = $derived(snap?.data.present.vehicle ?? false);
   const seat = $derived(snap?.data.actor?.seat);
+
+  // Slots in their designed order; the bar has its own set (power and flight control share one,
+  // weapons and contract stack in `side`).
+  const designed = $derived(
+    bar ? ['nav', 'ship', 'systems', 'side'] : ['nav', 'ship', 'systems', 'contract', ...(hasWeapons ? ['weapons'] : [])],
+  );
+  const order = $derived(layout.order('pilot', designed));
+  const arr = new Arranger('pilot', () => order);
 </script>
 
 {#if !hasVehicle}
@@ -62,7 +71,21 @@
 </div>
 {:else}
 <div class={grid ? 'pilot' : 'panels'}>
-  <div class="cell nav">
+  {#each order as id, i (id)}
+    <div
+      class={['cell', designed[i], { alone: designed[i] === 'contract' && !hasWeapons, picked: arr.from === i, over: arr.from !== null && arr.over === i && arr.over !== arr.from }]}
+      data-slot={i}
+      role="group"
+      onpointerdown={(e) => arr.down(e, i)}
+    >
+      {@render panel(id)}
+    </div>
+  {/each}
+</div>
+
+<!-- The panels; which slot each one sits in is the user's arrangement (lib/layout.svelte.ts). -->
+{#snippet panel(id: string)}
+  {#if id === 'nav'}
     <Panel title={t('panel.navigation')} span={2} accent stretch>
       {#snippet aside()}
         {#if master}<span class="master">{fieldLabel(telemetry.def('master_mode'), 'master_mode')}: <b>{value(master.text)}</b></span>{/if}
@@ -93,56 +116,43 @@
       <div class="foot"><Location inline /></div>
       </div>
     </Panel>
-  </div>
-
-  <div class="cell ship">
+  {:else if id === 'ship'}
     <Panel title={vehicle?.name || t('panel.vehicle')} stretch>
       {#if ship}<ShieldFaces />{/if}
       <Meter id="hull" />
       {#if ship}<Meter id="shields" tone="info" />{/if}
       <Annunciators columns={5} />
     </Panel>
-  </div>
-
-  {#if bar}
-    <div class="cell systems">
-      <Panel title={t('panel.systems')} stretch>
-        <Flags ids={[...POWER.slice(0, 6), ...IFCS.slice(0, 6)]} columns={3} fill />
-      </Panel>
-    </div>
-    <div class="cell side">
-      {#if hasWeapons}
-        <Panel title={t('panel.weapons')} stretch>
-          <Weapons max={3} />
-        </Panel>
-      {/if}
-      <Panel title={t('panel.contract')}>
-        <Contract />
-      </Panel>
-    </div>
-  {:else}
-    <div class="cell systems">
-      <Panel title={t('panel.power')} stretch>
-        <Flags ids={POWER} columns={3} fill />
-      </Panel>
-      <Panel title={t('panel.flight_control')} stretch>
-        <Flags ids={IFCS} columns={3} fill />
-      </Panel>
-    </div>
-    <div class={['cell', 'contract', { alone: !hasWeapons }]}>
-      <Panel title={t('panel.contract')} stretch>
-        <Contract full />
-      </Panel>
-    </div>
+  {:else if id === 'systems' && bar}
+    <Panel title={t('panel.systems')} stretch>
+      <Flags ids={[...POWER.slice(0, 6), ...IFCS.slice(0, 6)]} columns={3} fill />
+    </Panel>
+  {:else if id === 'systems'}
+    <Panel title={t('panel.power')} stretch>
+      <Flags ids={POWER} columns={3} fill />
+    </Panel>
+    <Panel title={t('panel.flight_control')} stretch>
+      <Flags ids={IFCS} columns={3} fill />
+    </Panel>
+  {:else if id === 'side'}
     {#if hasWeapons}
-      <div class="cell weapons">
-        <Panel title={t('panel.weapons')} stretch>
-          <Weapons max={8} />
-        </Panel>
-      </div>
+      <Panel title={t('panel.weapons')} stretch>
+        <Weapons max={3} />
+      </Panel>
     {/if}
+    <Panel title={t('panel.contract')}>
+      <Contract />
+    </Panel>
+  {:else if id === 'contract'}
+    <Panel title={t('panel.contract')} stretch>
+      <Contract full />
+    </Panel>
+  {:else if id === 'weapons'}
+    <Panel title={t('panel.weapons')} stretch>
+      <Weapons max={8} />
+    </Panel>
   {/if}
-</div>
+{/snippet}
 {/if}
 
 <style>
@@ -179,7 +189,7 @@
   .pilot .contract.alone { grid-column: span 8; }
   .cell { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
   .cell > :global(.panel) { flex: 1; }
-  .side > :global(.panel:last-child) { flex: none; }
+  .cell > :global(.panel:not(.stretch)) { flex: none; }
   .panels .cell { display: contents; }
 
   /* The bar: the same cells side by side. */

@@ -7,8 +7,9 @@
   import { fieldLabel, t } from '../lib/i18n/index.svelte';
   import type { MessageKey } from '../lib/i18n/en';
   import type { RailPosition } from '../lib/rail.svelte';
+  import { layout } from '../lib/layout.svelte';
 
-  let { position }: { position: RailPosition } = $props();
+  let { position, canArrange = false }: { position: RailPosition; canArrange?: boolean } = $props();
   const horizontal = $derived(position === 'top' || position === 'bottom');
 
   const ctx = $derived(telemetry.snap?.context);
@@ -45,6 +46,13 @@
       <span class="sub">{t(item.label)}</span>
     </button>
   {/each}
+  {#if canArrange}
+    <!-- Arrange the panels of this screen. -->
+    <button class={['arrange', { active: layout.editing }]} onclick={() => (layout.editing ? layout.done() : (layout.editing = true))} title={t('layout.edit.hint')}>
+      <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4M14 6l4 4" /></svg>
+      <span class="sub">{t('layout.edit')}</span>
+    </button>
+  {/if}
 
   {#if status.length}
     <div class="status">

@@ -63,6 +63,11 @@ export const es: Locale = {
     'menu.loading.game': 'Cargando el juego…',
     'menu.main': 'Menú principal',
     'menu.in_game': 'En el juego',
+    'layout.edit': 'Ordenar',
+    'layout.edit.hint': 'Intercambiar los paneles de esta pantalla',
+    'layout.hint': 'Arrastra un panel sobre otro para intercambiarlos, o toca uno y luego el otro.',
+    'layout.reset': 'Restablecer',
+    'layout.done': 'Listo',
 
     'pilot.seat_mode': 'Modo del asiento',
     'pilot.no_vehicle_data': 'El juego no envía datos del vehículo para este asiento.',

@@ -16,6 +16,8 @@
   import UpdateBanner from './components/UpdateBanner.svelte';
   import { display } from './lib/profile.svelte';
   import { rail, railPosition } from './lib/rail.svelte';
+  import { arrangeable, layout } from './lib/layout.svelte';
+  import { t } from './lib/i18n/index.svelte';
 
   telemetry.start();
 
@@ -31,12 +33,31 @@
   const screen = $derived(nav.pinned ?? auto);
   const scale = $derived(canvas?.scale ?? 1);
   const railAt = $derived(railPosition(rail.setting, display.layout));
+  // Panels can be arranged on the game screens; the arrangement belongs to the profile.
+  const canArrange = $derived(arrangeable(screen));
+  $effect(() => {
+    if (profile) layout.load(profile.id);
+  });
+  $effect(() => {
+    document.documentElement.dataset.editing = String(layout.editing);
+  });
+  // Leaving the screen ends editing (and saves).
+  $effect(() => {
+    if (!canArrange && layout.editing) layout.done();
+  });
 </script>
 
 <div class="viewport">
   <div class="stage rail-{railAt}" style:transform="scale({scale})">
-    <Rail position={railAt} />
+    <Rail position={railAt} canArrange={!!canArrange} />
     <main>
+      {#if layout.editing && canArrange}
+        <div class="editbar">
+          <span>{t('layout.hint')}</span>
+          <button onclick={() => layout.reset(canArrange)}>{t('layout.reset')}</button>
+          <button class="primary" onclick={() => layout.done()}>{t('layout.done')}</button>
+        </div>
+      {/if}
       {#key screen}
         <div class="screen" in:fade={{ duration: 120 }}>
           {#if screen === 'offline'}<Offline />
@@ -79,4 +100,37 @@
   .rail-bottom { flex-direction: column-reverse; }
   main { flex: 1; min-width: 0; min-height: 0; padding: var(--gap); display: grid; position: relative; }
   .screen { grid-area: 1 / 1; min-height: 0; min-width: 0; }
+  /* Edit mode: a slim bar over the bottom edge, clear of the panel titles. */
+  .editbar {
+    position: absolute;
+    z-index: 5;
+    bottom: calc(var(--gap) * 0.5);
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: var(--u);
+    padding: calc(var(--u) * 0.6) calc(var(--u) * 0.6) calc(var(--u) * 0.6) calc(var(--u) * 2);
+    background: var(--raised);
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+    border-radius: var(--radius);
+    box-shadow: 0 4px 18px rgb(0 0 0 / 0.5);
+    font-size: var(--fs-s);
+    white-space: nowrap;
+  }
+  .editbar span { margin-right: var(--u); color: var(--text); }
+  .editbar button {
+    min-height: calc(var(--hit) * 0.8);
+    padding: 0 calc(var(--u) * 2);
+    font-family: var(--font-display);
+    font-size: var(--fs-m);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text);
+    background: var(--track);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.7);
+    cursor: pointer;
+  }
+  .editbar .primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 </style>

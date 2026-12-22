@@ -4,7 +4,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use axum::Json;
-use axum::extract::{ConnectInfo, State};
+use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use mfd_core::Passphrase;
@@ -342,5 +342,62 @@ pub async fn window_profile(
     };
     state.update_config(|c| c.profile = profile.id.clone());
     apply(profile);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+/// The user's panel arrangements of a profile: screen → panel ids. Empty: the designed order.
+pub async fn get_layouts(
+    State(state): State<Arc<AppState>>,
+    Path(profile): Path<String>,
+) -> Response {
+    if state.profiles().get(&profile).is_none() {
+        return error(
+            StatusCode::BAD_REQUEST,
+            format!("unknown profile `{profile}`"),
+        );
+    }
+    let layouts = state
+        .config()
+        .layouts
+        .get(&profile)
+        .cloned()
+        .unwrap_or_default();
+    Json(layouts).into_response()
+}
+
+/// Saves the panel order of one screen for a profile.
+pub async fn put_layout(
+    State(state): State<Arc<AppState>>,
+    Path((profile, screen)): Path<(String, String)>,
+    Json(ids): Json<Vec<String>>,
+) -> Response {
+    if state.profiles().get(&profile).is_none() {
+        return error(
+            StatusCode::BAD_REQUEST,
+            format!("unknown profile `{profile}`"),
+        );
+    }
+    if let Err(e) = mfd_core::config::validate_layout(&screen, &ids) {
+        return error(StatusCode::BAD_REQUEST, e);
+    }
+    state.update_config(|c| {
+        c.layouts.entry(profile).or_default().insert(screen, ids);
+    });
+    StatusCode::NO_CONTENT.into_response()
+}
+
+/// Back to the designed panel order of one screen.
+pub async fn delete_layout(
+    State(state): State<Arc<AppState>>,
+    Path((profile, screen)): Path<(String, String)>,
+) -> Response {
+    state.update_config(|c| {
+        if let Some(layouts) = c.layouts.get_mut(&profile) {
+            layouts.remove(&screen);
+            if layouts.is_empty() {
+                c.layouts.remove(&profile);
+            }
+        }
+    });
     StatusCode::NO_CONTENT.into_response()
 }

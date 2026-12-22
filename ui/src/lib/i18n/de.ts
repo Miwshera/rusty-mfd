@@ -63,6 +63,11 @@ export const de: Locale = {
     'menu.loading.game': 'Lade Spiel…',
     'menu.main': 'Hauptmenü',
     'menu.in_game': 'Im Spiel',
+    'layout.edit': 'Anordnen',
+    'layout.edit.hint': 'Die Boxen dieses Screens tauschen',
+    'layout.hint': 'Box auf eine andere ziehen zum Tauschen, oder erst eine und dann die andere antippen.',
+    'layout.reset': 'Zurücksetzen',
+    'layout.done': 'Fertig',
 
     'pilot.seat_mode': 'Sitzmodus',
     'pilot.no_vehicle_data': 'Das Spiel sendet für diesen Sitz keine Fahrzeugdaten.',

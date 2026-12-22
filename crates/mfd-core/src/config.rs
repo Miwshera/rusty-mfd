@@ -2,6 +2,7 @@
 //!
 //! It never holds the game passphrase: that lives in the OS keyring (see [`crate::secret`]).
 
+use std::collections::BTreeMap;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
@@ -28,6 +29,44 @@ pub struct Config {
     pub updates: crate::update::UpdateConfig,
     pub server: ServerConfig,
     pub window: WindowConfig,
+    /// Panel arrangements chosen by the user: profile id → screen → panel ids in slot order.
+    /// A screen without an entry uses its designed order.
+    pub layouts: BTreeMap<String, Layouts>,
+}
+
+/// The panel order of each screen of one display profile.
+pub type Layouts = BTreeMap<String, Vec<String>>;
+
+/// The screens whose panels can be arranged.
+pub const ARRANGEABLE_SCREENS: [&str; 4] = ["pilot", "on_foot", "turret", "crew"];
+
+/// Checks a panel order sent by a client: a few short ids, no duplicates.
+///
+/// # Errors
+/// A message for the user when the order is not acceptable.
+pub fn validate_layout(screen: &str, ids: &[String]) -> Result<(), String> {
+    if !ARRANGEABLE_SCREENS.contains(&screen) {
+        return Err(format!(
+            "panels of the screen `{screen}` cannot be arranged"
+        ));
+    }
+    if ids.is_empty() || ids.len() > 24 {
+        return Err("a layout has 1 to 24 panels".to_owned());
+    }
+    let valid = |id: &String| {
+        (1..=32).contains(&id.len())
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+    };
+    if !ids.iter().all(valid) {
+        return Err("panel ids are 1 to 32 characters a-z, 0-9, _ or -".to_owned());
+    }
+    let unique: std::collections::BTreeSet<_> = ids.iter().collect();
+    if unique.len() != ids.len() {
+        return Err("a panel appears twice".to_owned());
+    }
+    Ok(())
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -62,6 +101,7 @@ impl Default for Config {
             updates: crate::update::UpdateConfig::default(),
             server: ServerConfig::default(),
             window: WindowConfig::default(),
+            layouts: BTreeMap::new(),
         }
     }
 }

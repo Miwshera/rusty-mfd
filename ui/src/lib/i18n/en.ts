@@ -364,6 +364,8 @@ export const en = {
     'Your telemetry stays on this computer and the devices you connect. No cloud, no analytics; the only connection to the internet is the optional update check. The Star Citizen SDK parts are licensed for free, non-commercial use only.',
   'settings.about.trademarks':
     'Star Citizen®, Squadron 42®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.',
+  'settings.window.fullscreen': 'Fullscreen without frame',
+  'settings.window.fullscreen_hint': 'Fills the monitor the window is on, also at the next start. F11 switches it on and off.',
   // Game actions (touch controls) and emotes.
   'panel.actions': 'Actions',
   'panel.character_actions': 'Character actions',

@@ -1,9 +1,11 @@
 //! The Tauri window. It loads the UI from the integrated web server, so the window and every
 //! browser show the same thing, and places itself on the display the profile describes.
 
-use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 
 use anyhow::Context as _;
+use mfd_core::config::MonitorRef;
 use mfd_core::profiles::DisplayProfile;
 use tauri::{
     Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
@@ -11,6 +13,7 @@ use tauri::{
 };
 
 use crate::Started;
+use mfd_server::WindowCommand;
 
 fn describe(i: usize, m: &Monitor) -> String {
     let (size, pos) = (m.size(), m.position());
@@ -25,13 +28,37 @@ fn describe(i: usize, m: &Monitor) -> String {
     )
 }
 
+fn monitor_ref(m: &Monitor) -> MonitorRef {
+    MonitorRef {
+        name: m.name().cloned().unwrap_or_default(),
+        x: m.position().x,
+        y: m.position().y,
+        width: m.size().width,
+        height: m.size().height,
+    }
+}
+
+/// The remembered monitor, if it is still connected: same name and size, else same place and size.
+fn find_last<'a>(monitors: &'a [Monitor], last: &MonitorRef) -> Option<&'a Monitor> {
+    let size = |m: &Monitor| (m.size().width, m.size().height) == (last.width, last.height);
+    monitors
+        .iter()
+        .find(|m| size(m) && m.name().is_some_and(|n| *n == last.name))
+        .or_else(|| {
+            monitors
+                .iter()
+                .find(|m| size(m) && (m.position().x, m.position().y) == (last.x, last.y))
+        })
+}
+
 /// Picks the monitor: `--monitor` (index or part of the name), else one whose resolution matches
 /// the profile (preferring a secondary display), else `current` (the window's monitor, when the
-/// profile changes while it runs), else the primary one.
+/// profile changes while it runs), else `last` (where the window was closed), else the primary one.
 fn choose<'a>(
     monitors: &'a [Monitor],
     primary: Option<&Monitor>,
     current: Option<&Monitor>,
+    last: Option<&MonitorRef>,
     wanted: Option<&str>,
     profile: &DisplayProfile,
 ) -> Option<&'a Monitor> {
@@ -63,6 +90,7 @@ fn choose<'a>(
         .filter(fits)
         .min_by_key(|m| is_primary(m))
         .or_else(|| current.and_then(|c| monitors.iter().find(|m| same(c, m))))
+        .or_else(|| last.and_then(|l| find_last(monitors, l)))
         .or_else(|| monitors.iter().find(|m| is_primary(m)))
 }
 
@@ -71,6 +99,7 @@ fn choose<'a>(
 /// on its monitor and where it is, unless another monitor has exactly the profile's size.
 fn place(
     window: &WebviewWindow,
+    last_monitor: Option<&MonitorRef>,
     wanted_monitor: Option<&str>,
     fullscreen: bool,
     profile: &DisplayProfile,
@@ -87,6 +116,7 @@ fn place(
         &monitors,
         primary.as_ref(),
         current.as_ref(),
+        last_monitor,
         wanted_monitor,
         profile,
     );
@@ -109,7 +139,7 @@ fn place(
         window.set_position(PhysicalPosition::new(pos.x, pos.y))?;
     }
     if fullscreen {
-        window.set_fullscreen(true)?;
+        cover(window, monitor)?;
     } else if profile.fill {
         // An ordinary monitor: use it, but leave the taskbar visible.
         window.maximize()?;
@@ -148,8 +178,10 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                     tauri::webview::NewWindowResponse::Deny
                 })
                 .build()?;
+            let last_monitor = started.state.config().window.last_monitor.clone();
             if let Err(e) = place(
                 &window,
+                last_monitor.as_ref(),
                 started.monitor.as_deref(),
                 started.fullscreen,
                 &profile,
@@ -157,15 +189,39 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
             ) {
                 tracing::warn!("cannot place the window: {e}");
             }
-            // A profile chosen in the window's own settings resizes the window right away.
+            // The window's own settings: a profile resizes the window right away, fullscreen
+            // switches the frame off or on.
+            started
+                .state
+                .window_fullscreen
+                .store(started.fullscreen, Ordering::Relaxed);
             let hook_window = window.clone();
             let monitor = started.monitor.clone();
-            let fullscreen = started.fullscreen;
-            let hook: mfd_server::WindowHook = Arc::new(move |p: DisplayProfile| {
+            let shown = Arc::new(Mutex::new(profile.clone()));
+            let state = started.state.clone();
+            let hook: mfd_server::WindowHook = Arc::new(move |command: WindowCommand| {
                 let w = hook_window.clone();
                 let monitor = monitor.clone();
+                let shown = shown.clone();
+                let fullscreen = state.window_fullscreen.load(Ordering::Relaxed);
                 let result = hook_window.run_on_main_thread(move || {
-                    if let Err(e) = place(&w, monitor.as_deref(), fullscreen, &p, true) {
+                    let p = match command {
+                        WindowCommand::Profile(p) => {
+                            *shown.lock().unwrap_or_else(|e| e.into_inner()) = p.clone();
+                            p
+                        }
+                        WindowCommand::Fullscreen(on) => {
+                            let p = shown.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                            if let Err(e) = set_fullscreen(&w, on) {
+                                tracing::warn!("cannot switch fullscreen: {e}");
+                            }
+                            if on {
+                                return;
+                            }
+                            p
+                        }
+                    };
+                    if let Err(e) = place(&w, None, monitor.as_deref(), fullscreen, &p, true) {
                         tracing::warn!("cannot place the window: {e}");
                     }
                     if let Err(e) = w.set_title(&format!("RustyMFD · {}", p.name)) {
@@ -177,6 +233,20 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                 }
             });
             let _ = started.state.window.set(hook);
+            // Remember the monitor the window is closed on: it opens there next time.
+            let state = started.state.clone();
+            let closing = window.clone();
+            window.on_window_event(move |event| {
+                if let tauri::WindowEvent::CloseRequested { .. } = event
+                    && let Ok(Some(m)) = closing.current_monitor()
+                {
+                    let seen = monitor_ref(&m);
+                    if state.config().window.last_monitor.as_ref() != Some(&seen) {
+                        tracing::info!(monitor = %seen.name, "window closed; remembering its monitor");
+                        state.update_config(|c| c.window.last_monitor = Some(seen));
+                    }
+                }
+            });
             window.show()?;
             // The services must outlive the window.
             app.manage(started);
@@ -194,6 +264,30 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
     });
     drop(runtime);
     Ok(())
+}
+
+/// "Fullscreen": a borderless window exactly over the monitor. Not the system's fullscreen: on
+/// Windows that hid the mouse pointer over the window and left frozen copies of it behind.
+fn cover(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
+    if window.is_maximized()? {
+        window.unmaximize()?;
+    }
+    window.set_decorations(false)?;
+    let (pos, size) = (monitor.position(), monitor.size());
+    window.set_position(PhysicalPosition::new(pos.x, pos.y))?;
+    window.set_size(PhysicalSize::new(size.width, size.height))
+}
+
+/// Borderless over the window's monitor, or back to a framed window (`place` then sizes it).
+fn set_fullscreen(window: &WebviewWindow, on: bool) -> tauri::Result<()> {
+    if on {
+        if let Some(monitor) = window.current_monitor()? {
+            cover(window, &monitor)?;
+        }
+        Ok(())
+    } else {
+        window.set_decorations(true)
+    }
 }
 
 /// Links with `target="_blank"` ("What's new", "Download") open in the system browser, but only

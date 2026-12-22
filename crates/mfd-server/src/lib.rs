@@ -54,10 +54,20 @@ pub struct AppState {
     /// Gives the app window a profile's size and place; set by the app's window. Without it
     /// (headless), `/api/window/profile` answers 404.
     pub window: std::sync::OnceLock<WindowHook>,
+    /// Whether the app window is borderless fullscreen now.
+    pub window_fullscreen: std::sync::atomic::AtomicBool,
 }
 
-/// Applies a display profile to the app window.
-pub type WindowHook = Arc<dyn Fn(mfd_core::profiles::DisplayProfile) + Send + Sync>;
+/// What the settings ask of the app window.
+pub enum WindowCommand {
+    /// Take this profile's size and monitor.
+    Profile(mfd_core::profiles::DisplayProfile),
+    /// Borderless fullscreen on the window's monitor, or back to a framed window.
+    Fullscreen(bool),
+}
+
+/// Applies a command to the app window.
+pub type WindowHook = Arc<dyn Fn(WindowCommand) + Send + Sync>;
 
 impl AppState {
     #[must_use]
@@ -77,6 +87,7 @@ impl AppState {
             listen: std::sync::OnceLock::new(),
             updater: std::sync::OnceLock::new(),
             window: std::sync::OnceLock::new(),
+            window_fullscreen: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -163,6 +174,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/update/check", post(api::update_check))
         .route("/api/update/install", post(api::update_install))
         .route("/api/window/profile", post(api::window_profile))
+        .route("/api/window/fullscreen", put(api::window_fullscreen))
         .route("/api/actions", get(api::get_actions).put(api::put_actions))
         .route("/api/actions/{name}", post(api::trigger_action))
         .route("/api/layouts/{profile}", get(api::get_layouts))

@@ -257,7 +257,12 @@ async fn the_window_takes_a_profile_only_from_this_computer() {
 
     let applied = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
     let seen = applied.clone();
-    let hook: mfd_server::WindowHook = Arc::new(move |p| seen.lock().unwrap().push(p.id));
+    let hook: mfd_server::WindowHook = Arc::new(move |command| {
+        seen.lock().unwrap().push(match command {
+            mfd_server::WindowCommand::Profile(p) => p.id,
+            mfd_server::WindowCommand::Fullscreen(on) => format!("fullscreen {on}"),
+        })
+    });
     assert!(state.window.set(hook).is_ok());
 
     let token = "Authorization: Bearer test-token-123\r\n";
@@ -281,6 +286,23 @@ async fn the_window_takes_a_profile_only_from_this_computer() {
         state.config().profile,
         "lian-li-us88v1",
         "kept for the next start"
+    );
+
+    // Fullscreen: only from this computer, kept for the next start.
+    let on = r#"{"fullscreen":true}"#;
+    assert_eq!(
+        send(addr, "PUT", "/api/window/fullscreen", "", on).await.0,
+        204
+    );
+    assert_eq!(applied.lock().unwrap().last().unwrap(), "fullscreen true");
+    assert!(state.config().window.fullscreen);
+    let (_, info) = send(addr, "GET", "/api/info", "", "").await;
+    assert!(info.contains(r#""window":{"fullscreen":true}"#), "{info}");
+    assert_eq!(
+        request(addr, "PUT", "/api/window/fullscreen", "pc.lan", token)
+            .await
+            .0,
+        403
     );
 }
 

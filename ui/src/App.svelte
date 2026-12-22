@@ -18,6 +18,8 @@
   import UpdateBanner from './components/UpdateBanner.svelte';
   import ActionHint from './components/ActionHint.svelte';
   import { actions } from './lib/actions.svelte';
+  import { api } from './lib/api';
+  import { inAppWindow } from './lib/params';
   import { display } from './lib/profile.svelte';
   import { rail, railPosition } from './lib/rail.svelte';
   import { arrangeable, layout, pilotVariant } from './lib/layout.svelte';
@@ -28,6 +30,18 @@
 
   telemetry.start();
   actions.start();
+
+  // F11 in the app window: borderless fullscreen on and off (also in Setup › Display profile).
+  async function onkeydown(e: KeyboardEvent) {
+    if (e.key !== 'F11' || !inAppWindow) return;
+    e.preventDefault();
+    try {
+      const info = await api.info();
+      if (info.window) await api.windowFullscreen(!info.window.fullscreen);
+    } catch {
+      /* not the app window, or the server is gone */
+    }
+  }
 
   const profile = $derived(telemetry.hello?.profile);
   const canvas = $derived(profile ? canvasFor(profile) : null);
@@ -58,6 +72,8 @@
     if (!canArrange && layout.editing) layout.done();
   });
 </script>
+
+<svelte:window {onkeydown} />
 
 <div class="viewport">
   <div class="stage" style:transform="translate(-50%, -50%) scale({scale})">

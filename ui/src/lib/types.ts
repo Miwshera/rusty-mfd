@@ -189,6 +189,8 @@ export interface Info {
   profile: string;
   units: Units;
   server: { bind: string; port: number; token: string; lan_urls: string[] };
+  /** The app window, when RustyMFD runs with one. */
+  window?: { fullscreen: boolean };
 }
 
 /** `/api/update`: see mfd-core update.rs. */

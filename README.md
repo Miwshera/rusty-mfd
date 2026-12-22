@@ -88,7 +88,10 @@ rusty-mfd --headless --bind 0.0.0.0         # reachable from other devices (toke
 rusty-mfd --headless --profile fit-window   # browsers' default profile for this run
 ```
 
-The window opens on the monitor whose resolution matches the profile (or `--monitor <index|name>`).
+The window opens on the monitor given with `--monitor <index|name>`, else on one whose resolution
+matches the profile, else where it was last closed, else on the primary monitor.
+For a dedicated display, tick **Setup › Display profile › Fullscreen without frame** (or press
+F11 in the window, or start with `--fullscreen`): the window fills its monitor, also at the next start.
 
 ### Other devices
 

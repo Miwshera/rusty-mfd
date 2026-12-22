@@ -366,6 +366,8 @@ export const es: Locale = {
       'Tu telemetría se queda en este ordenador y en los dispositivos que conectes. Sin nube ni analíticas; solo la comprobación de actualizaciones, que se puede desactivar, sale a internet. Las partes del Star Citizen SDK solo tienen licencia para un uso gratuito y no comercial.',
     'settings.about.trademarks':
       'Star Citizen®, Squadron 42®, Roberts Space Industries® y Cloud Imperium® son marcas registradas de Cloud Imperium Rights LLC.',
+    'settings.window.fullscreen': 'Pantalla completa sin marco',
+    'settings.window.fullscreen_hint': 'Ocupa el monitor en el que está la ventana, también en el próximo inicio. F11 lo activa y desactiva.',
     // Game actions (touch controls) and emotes.
     'panel.actions': 'Acciones',
     'panel.character_actions': 'Acciones del personaje',

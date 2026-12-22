@@ -42,6 +42,8 @@ export const api = {
   deleteLayout: (profile: string, screen: string) =>
     call<void>('DELETE', `/api/layouts/${encodeURIComponent(profile)}/${screen}`),
   windowProfile: (profile: string) => call<void>('POST', '/api/window/profile', { profile }),
+  /** Borderless fullscreen for the app window, now and at the next start. */
+  windowFullscreen: (fullscreen: boolean) => call<void>('PUT', '/api/window/fullscreen', { fullscreen }),
   actions: () => call<ActionsInfo>('GET', '/api/actions'),
   setActions: (enabled: boolean) => call<void>('PUT', '/api/actions', { enabled }),
   trigger: (name: string, holdMs?: number) =>

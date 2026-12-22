@@ -195,6 +195,17 @@
       {/if}
     </div>
     <p class="hint">{t(inAppWindow ? 'settings.profile.hint_app' : 'settings.profile.hint')}</p>
+    {#if inAppWindow && info?.window}
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={info.window.fullscreen}
+          onchange={(e) => run(() => api.windowFullscreen(e.currentTarget.checked), t('settings.msg.saved'))}
+        />
+        {t('settings.window.fullscreen')}
+      </label>
+      <p class="hint">{t('settings.window.fullscreen_hint')}</p>
+    {/if}
     <button class="fold" aria-expanded={customOpen} onclick={() => (customOpen = !customOpen)}>
       <span>{t('settings.custom.title')}</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>

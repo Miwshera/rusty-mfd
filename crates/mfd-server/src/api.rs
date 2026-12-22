@@ -37,6 +37,14 @@ pub struct Info {
     profile: String,
     units: mfd_core::units::Units,
     server: ServerInfo,
+    /// The app window, when RustyMFD runs with one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    window: Option<WindowInfo>,
+}
+
+#[derive(Serialize)]
+struct WindowInfo {
+    fullscreen: bool,
 }
 
 #[derive(Serialize)]
@@ -79,6 +87,11 @@ pub async fn info(State(state): State<Arc<AppState>>) -> Json<Info> {
                 .collect(),
             token: config.server.token,
         },
+        window: state.window.get().map(|_| WindowInfo {
+            fullscreen: state
+                .window_fullscreen
+                .load(std::sync::atomic::Ordering::Relaxed),
+        }),
     })
 }
 
@@ -345,7 +358,40 @@ pub async fn window_profile(
         return error(StatusCode::NOT_FOUND, "RustyMFD runs without a window");
     };
     state.update_config(|c| c.profile = profile.id.clone());
-    apply(profile);
+    apply(crate::WindowCommand::Profile(profile));
+    StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize)]
+pub struct WindowFullscreen {
+    fullscreen: bool,
+}
+
+/// Borderless fullscreen for the app window, now and at the next start. Only from this computer.
+pub async fn window_fullscreen(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Result<Json<WindowFullscreen>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    if !crate::auth::is_local_request(peer, &headers) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "only the computer that runs RustyMFD can change its window",
+        );
+    }
+    let body = match body {
+        Ok(Json(b)) => b,
+        Err(e) => return error(StatusCode::BAD_REQUEST, e.body_text()),
+    };
+    let Some(apply) = state.window.get().cloned() else {
+        return error(StatusCode::NOT_FOUND, "RustyMFD runs without a window");
+    };
+    state.update_config(|c| c.window.fullscreen = body.fullscreen);
+    state
+        .window_fullscreen
+        .store(body.fullscreen, std::sync::atomic::Ordering::Relaxed);
+    apply(crate::WindowCommand::Fullscreen(body.fullscreen));
     StatusCode::NO_CONTENT.into_response()
 }
 

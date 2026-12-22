@@ -98,6 +98,20 @@ pub struct WindowConfig {
     pub monitor: Option<String>,
     /// Borderless fullscreen on the chosen monitor.
     pub fullscreen: bool,
+    /// The monitor the window was on when it was last closed. It opens there again unless
+    /// `monitor` or the profile's resolution picks another.
+    pub last_monitor: Option<MonitorRef>,
+}
+
+/// A monitor as the window last saw it. Names can change between starts (Windows numbers its
+/// displays), so a monitor is found again by name and size, else by position and size.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MonitorRef {
+    pub name: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
 }
 
 impl Default for Config {

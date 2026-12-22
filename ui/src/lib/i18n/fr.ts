@@ -58,6 +58,9 @@ export const fr: Locale = {
     'offline.open_settings': 'Ouvrir les réglages',
 
     'menu.loading': 'Chargement…',
+    'menu.loading.menu': 'Chargement du menu principal…',
+    'menu.loading.universe': 'Chargement de l’univers…',
+    'menu.loading.game': 'Chargement du jeu…',
     'menu.main': 'Menu principal',
     'menu.in_game': 'En jeu',
 

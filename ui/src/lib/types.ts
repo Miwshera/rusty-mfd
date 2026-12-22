@@ -60,6 +60,8 @@ export type ContextKind = Context['kind'];
 
 export interface SubState {
   quantum: 'aligning' | 'traveling' | 'cooldown' | null;
+  /** While loading: where to, if the game tells. */
+  loading: 'menu' | 'universe' | 'game' | null;
   operator_mode: string | null;
   menu_open: boolean;
 }

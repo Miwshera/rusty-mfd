@@ -73,10 +73,54 @@ pub enum QuantumPhase {
     Cooldown,
 }
 
+/// Where a loading screen leads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LoadTarget {
+    /// The main menu: at game start, or back from a game.
+    Menu,
+    /// The persistent universe.
+    Universe,
+    /// A game whose mode the game has not named yet (or another mode, such as Arena Commander).
+    Game,
+}
+
+/// The game mode of the main menu, and of the persistent universe.
+const MENU_MODE: &str = "SC_Frontend";
+const UNIVERSE_MODE: &str = "SC_Default";
+
+/// What the game did before a load. That decides where the load leads: from the main menu into
+/// a game, from anywhere else into the main menu. The game mode only tells which game, and only
+/// part of the way in (Star Citizen 5.0: the first 12–16 s of a load into the universe have no
+/// mode); it may also still name the mode being left, so it never turns the direction around.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BeforeLoad {
+    /// Front end without the menu mode, on the way to the main menu: the game is starting, or
+    /// has just left a game (the black screen after "Exit to menu"). Shown as loading the menu.
+    Starting,
+    /// In the main menu.
+    Menu,
+    InGame,
+}
+
+fn load_target(mode: &str, before: Option<BeforeLoad>) -> Option<LoadTarget> {
+    match (before, mode) {
+        (Some(BeforeLoad::Menu), UNIVERSE_MODE) => Some(LoadTarget::Universe),
+        (Some(BeforeLoad::Menu), _) => Some(LoadTarget::Game),
+        (Some(BeforeLoad::Starting | BeforeLoad::InGame), _) => Some(LoadTarget::Menu),
+        // Started during a load: only the mode can tell.
+        (None, MENU_MODE) => Some(LoadTarget::Menu),
+        (None, UNIVERSE_MODE) => Some(LoadTarget::Universe),
+        (None, _) => None,
+    }
+}
+
 /// Details that refine the context without switching the screen.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct SubState {
     pub quantum: Option<QuantumPhase>,
+    /// While loading: where to, if known.
+    pub loading: Option<LoadTarget>,
     /// The operator mode of the seat, such as `MINING`, without the type prefix.
     pub operator_mode: Option<&'static str>,
     /// The pause menu is open.
@@ -235,6 +279,10 @@ pub struct ContextEngine {
     pending: Option<(Context, Instant)>,
     /// After a switch event, the next differing classification switches at once, for a short while.
     fast_until: Option<Instant>,
+    /// The game state before the current load, see [`BeforeLoad`].
+    before_load: Option<BeforeLoad>,
+    /// The last game state and mode, to log their changes.
+    last_game: Option<(i32, String)>,
 }
 
 impl Default for ContextEngine {
@@ -243,6 +291,8 @@ impl Default for ContextEngine {
             current: Context::Offline,
             pending: None,
             fast_until: None,
+            before_load: None,
+            last_game: None,
         }
     }
 }
@@ -268,7 +318,13 @@ impl ContextEngine {
                 if has_switch_event(frame) {
                     self.fast_until = Some(now + Duration::from_secs(2));
                 }
-                let (ctx, sub) = classify(frame);
+                let (mut ctx, mut sub) = classify(frame);
+                sub.loading = self.track_loading(frame);
+                // On the way to the main menu but not loading yet: it is loading all the same.
+                if ctx == Context::Menu && self.before_load == Some(BeforeLoad::Starting) {
+                    ctx = Context::Loading;
+                    sub.loading = Some(LoadTarget::Menu);
+                }
                 // Leaving or entering a connection state is never debounced.
                 let fast = self.fast_until.is_some_and(|t| now < t);
                 (ctx, sub, fast || self.current.is_connection_state())
@@ -276,6 +332,34 @@ impl ContextEngine {
         };
         self.step(candidate, immediate, now);
         (self.current, sub)
+    }
+
+    /// Remembers what the game does outside loads; during one, says where it leads.
+    fn track_loading(&mut self, frame: &TelemetryStreamResponse) -> Option<LoadTarget> {
+        let game = frame.game.as_ref()?;
+        let mode = game.game_mode.as_str();
+        if self
+            .last_game
+            .as_ref()
+            .is_none_or(|(s, m)| *s != game.state || m != mode)
+        {
+            tracing::info!(state = ?game.state(), mode, before = ?self.before_load, "game state");
+            self.last_game = Some((game.state, mode.to_owned()));
+        }
+        match GameState::try_from(game.state) {
+            Ok(GameState::Loading) => return load_target(mode, self.before_load),
+            Ok(GameState::FrontEnd) if mode == MENU_MODE => {
+                self.before_load = Some(BeforeLoad::Menu)
+            }
+            // The menu sends one frame without its mode right before it loads a game (5.0): it
+            // stays the menu.
+            Ok(GameState::FrontEnd) if self.before_load != Some(BeforeLoad::Menu) => {
+                self.before_load = Some(BeforeLoad::Starting);
+            }
+            Ok(GameState::InGame) => self.before_load = Some(BeforeLoad::InGame),
+            _ => {}
+        }
+        None
     }
 
     fn step(&mut self, candidate: Context, immediate: bool, now: Instant) {
@@ -321,6 +405,69 @@ mod tests {
             ctx(&FrameBuilder::new().loading().build()),
             Context::Loading
         );
+    }
+
+    /// The loads of a real Star Citizen 5.0 session: game start, into the universe, back to the
+    /// menu. The mode comes only part of the way into a load.
+    #[test]
+    fn loading_knows_where_it_leads() {
+        let mut now = Instant::now();
+        let mut e = ContextEngine::default();
+        // Each frame twice, past the debounce, as a steady game would send it.
+        let mut step = |b: FrameBuilder| {
+            let frame = b.build();
+            e.update(&ConnectionStatus::Connected, Some(&frame), now);
+            now += DEBOUNCE * 2;
+            let (ctx, sub) = e.update(&ConnectionStatus::Connected, Some(&frame), now);
+            (ctx == Context::Loading, sub.loading)
+        };
+        use LoadTarget::{Game, Menu, Universe};
+        let f = FrameBuilder::new;
+        let loading = |t| (true, Some(t));
+        let shown = (false, None);
+        assert_eq!(
+            step(f().loading()),
+            (true, None),
+            "started during a load: unknown"
+        );
+        assert_eq!(
+            step(f().loading().game_mode(UNIVERSE_MODE)),
+            loading(Universe),
+            "the mode tells"
+        );
+        // Game start: the front end without a mode is the way to the menu.
+        assert_eq!(step(f().menu().game_mode("")), loading(Menu));
+        assert_eq!(step(f().loading()), loading(Menu));
+        assert_eq!(step(f().loading().game_mode(MENU_MODE)), loading(Menu));
+        assert_eq!(step(f().menu()), shown);
+        // Into the universe (5.0 session of 2026-12-22): one frame without a mode first.
+        assert_eq!(
+            step(f().menu().game_mode("")),
+            shown,
+            "the menu, for one frame without its mode"
+        );
+        assert_eq!(step(f().loading()), loading(Game));
+        assert_eq!(
+            step(f().loading().game_mode(MENU_MODE)),
+            loading(Game),
+            "the mode being left does not turn it around"
+        );
+        assert_eq!(
+            step(f().loading().game_mode(UNIVERSE_MODE)),
+            loading(Universe)
+        );
+        assert_eq!(step(f().in_game()), (false, None));
+        // "Exit to menu": a black front end, then the load.
+        assert_eq!(step(f().menu().game_mode(UNIVERSE_MODE)), loading(Menu));
+        assert_eq!(step(f().menu().game_mode("")), loading(Menu));
+        assert_eq!(step(f().loading()), loading(Menu));
+        assert_eq!(
+            step(f().loading().game_mode(UNIVERSE_MODE)),
+            loading(Menu),
+            "nor the universe being left"
+        );
+        assert_eq!(step(f().menu()), shown);
+        assert_eq!(step(f().loading().game_mode("EA_Duel")), loading(Game));
     }
 
     #[test]

@@ -56,6 +56,9 @@ export const en = {
   'offline.open_settings': 'Open settings',
 
   'menu.loading': 'Loading…',
+  'menu.loading.menu': 'Loading the main menu…',
+  'menu.loading.universe': 'Loading the universe…',
+  'menu.loading.game': 'Loading the game…',
   'menu.main': 'Main menu',
   'menu.in_game': 'In game',
 

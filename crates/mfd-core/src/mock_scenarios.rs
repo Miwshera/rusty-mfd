@@ -66,10 +66,10 @@ impl FrameBuilder {
     fn game_state(mut self, state: GameState) -> Self {
         self.frame.game = Some(GameFrame {
             state: state as i32,
-            game_mode: if state == GameState::InGame {
-                "SC_Default".into()
-            } else {
-                String::new()
+            game_mode: match state {
+                GameState::InGame => "SC_Default".into(),
+                GameState::FrontEnd => "SC_Frontend".into(),
+                _ => String::new(),
             },
             ..GameFrame::default()
         });
@@ -84,6 +84,15 @@ impl FrameBuilder {
     #[must_use]
     pub fn loading(self) -> Self {
         self.game_state(GameState::Loading)
+    }
+
+    /// Sets the game mode ("SC_Default", "SC_Frontend", "" while the game has not named it).
+    #[must_use]
+    pub fn game_mode(mut self, mode: &str) -> Self {
+        if let Some(g) = self.frame.game.as_mut() {
+            mode.clone_into(&mut g.game_mode);
+        }
+        self
     }
 
     #[must_use]
@@ -527,7 +536,9 @@ impl Gen {
 
     fn tour(&mut self) {
         self.phase(3.0, |_, b| b.menu());
+        // Into the universe as 5.0 loads it: unnamed at first, then SC_Default.
         self.phase(2.0, |_, b| b.loading());
+        self.phase(2.0, |_, b| b.loading().game_mode("SC_Default"));
         self.event(GameEventType::ActorSpawn, FrameBuilder::on_foot);
         self.phase(8.0, |t, b| {
             let mut b = b.on_foot();

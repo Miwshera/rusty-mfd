@@ -102,6 +102,12 @@ struct Cli {
     #[cfg(feature = "gui")]
     #[arg(long)]
     list_monitors: bool,
+
+    /// Ask the running game which actions it lets clients trigger, print them and exit. Needs
+    /// the passphrase (keyring, RUSTY_MFD_PASSPHRASE or --passphrase-stdin) and "Game Telemetry
+    /// Actions" set to Yes in the game. Triggers nothing.
+    #[arg(long)]
+    list_actions: bool,
 }
 
 /// Everything the window needs once the services run.
@@ -327,6 +333,43 @@ async fn start_server(
     }
 }
 
+/// Prints the game's triggerable actions by category. Only lists them: nothing is triggered.
+async fn list_actions(cli: &Cli) -> anyhow::Result<()> {
+    let config_path = match &cli.config {
+        Some(p) => p.clone(),
+        None => config_dir()
+            .context("no config directory on this system")?
+            .join("config.toml"),
+    };
+    let config = Config::load_or_init(&config_path)?;
+    let addr = cli.game.clone().unwrap_or(config.game_addr);
+    let passphrase = {
+        let (addr, stdin) = (addr.clone(), cli.passphrase_stdin);
+        tokio::task::spawn_blocking(move || read_passphrase(stdin, &addr)).await??
+    };
+    let mut actions = mfd_core::actions::list(&addr, passphrase.as_ref())
+        .await
+        .with_context(|| format!("asking the game at {addr} for its actions"))?;
+    actions.sort_by(|a, b| (&a.category, &a.action_name).cmp(&(&b.category, &b.action_name)));
+    let mut category = None;
+    for a in &actions {
+        if category != Some(&a.category) {
+            category = Some(&a.category);
+            println!("\n[{}]", a.category);
+        }
+        println!(
+            "  {}{}",
+            a.action_name,
+            if a.holdable { "  (holdable)" } else { "" }
+        );
+    }
+    println!("\n{} actions", actions.len());
+    if actions.is_empty() {
+        println!("None: set Game Telemetry Actions to Yes in the game's options.");
+    }
+    Ok(())
+}
+
 fn list_profiles(cli: &Cli) -> anyhow::Result<()> {
     let config = match &cli.config {
         Some(p) => Config::load_or_init(p)?,
@@ -379,6 +422,9 @@ fn main() -> anyhow::Result<()> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
+    if cli.list_actions {
+        return runtime.block_on(list_actions(&cli));
+    }
     let started = runtime.block_on(start(&cli))?;
 
     #[cfg(feature = "gui")]

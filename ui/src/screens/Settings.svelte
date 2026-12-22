@@ -7,6 +7,7 @@
   import { sound } from '../lib/sound.svelte';
   import { i18n, LOCALES, t } from '../lib/i18n/index.svelte';
   import { rail, RAIL_SETTINGS, type RailSetting } from '../lib/rail.svelte';
+  import { display } from '../lib/profile.svelte';
   import { updates } from '../lib/update.svelte';
   import type { Density, DisplayProfile, Info, Layout, ProfileEntry, Units } from '../lib/types';
 
@@ -38,6 +39,14 @@
     }
   }
   load();
+
+  // A success fades after a few seconds; an error stays until the next action.
+  $effect(() => {
+    if (!message || message.error) return;
+    const shown = message;
+    const timer = setTimeout(() => message === shown && (message = null), 3500);
+    return () => clearTimeout(timer);
+  });
 
   async function run(action: () => Promise<unknown>, ok: string) {
     message = null;
@@ -94,111 +103,96 @@
 
   const LAYOUTS: Layout[] = ['bar', 'wide', 'standard', 'portrait'];
   const DENSITIES: Density[] = ['compact', 'normal', 'comfortable'];
+
+  // Three columns on monitors, a category list with one group at a time on bar displays,
+  // one scrolling column on small and portrait screens.
+  type Group = 'connection' | 'display' | 'device' | 'alerts' | 'updates';
+  const shape = $derived(display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
+  let group = $state<Group>('connection');
+  // The custom display folds into the profile panel; open while it is the profile in use.
+  let customOpen = $state(false);
+  $effect(() => {
+    if (current?.id === 'custom') customOpen = true;
+  });
+
+  const gameState = $derived(status?.state ?? 'connecting');
+  const gameText = $derived(
+    gameState === 'connected' ? t('settings.game.connected') : t(`context.${gameState}`),
+  );
+  const shared = $derived((info?.server.lan_urls.length ?? 0) > 0);
+  const speedUnit = $derived(info?.units.speed === 'ms' ? 'm/s' : (info?.units.speed === 'mph' ? 'mph' : 'km/h'));
+  const tempUnit = $derived(info?.units.temperature === 'fahrenheit' ? '°F' : '°C');
+  const groups = $derived<{ id: Group; title: string; summary: string }[]>([
+    { id: 'connection', title: t('settings.connection'), summary: `${gameText} · ${info?.game_addr ?? ''}` },
+    { id: 'display', title: t('settings.group.display'), summary: current ? `${current.name}${current.fill ? '' : ` · ${current.width}×${current.height}`}` : '' },
+    { id: 'device', title: t('settings.group.device'), summary: `${i18n.locale.name} · ${speedUnit} · ${tempUnit}` },
+    { id: 'alerts', title: t('settings.group.alerts'), summary: `${t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')} · ${t(shared ? 'settings.devices.shared' : 'settings.devices.local_only')}` },
+    { id: 'updates', title: t('settings.updates.title'), summary: `${t('settings.updates.version')} ${upd?.current ?? info?.version ?? ''}${updState ? ` · ${updState.text}` : ''}` },
+  ]);
+
+  // Copy a token or address; the clipboard API needs a secure page (this computer), so
+  // other devices fall back to selecting the text.
+  let copied = $state<string | null>(null);
+  async function copy(text: string, el: HTMLElement | null) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = text;
+      setTimeout(() => (copied = copied === text ? null : copied), 1500);
+    } catch {
+      if (el) getSelection()?.selectAllChildren(el);
+    }
+  }
 </script>
 
-<div class="panels settings">
+<!-- The groups of settings; the layout below places them. -->
+{#snippet connectionPanel()}
   <Panel title={t('settings.connection')}>
-    <div class="scroll">
-      {#if info && !live}
-        <p class="muted">{t('settings.source', { kind: info.mode.kind, name: 'name' in info.mode ? info.mode.name : '' })}</p>
-      {:else}
-        <p class="status {status?.state ?? ''}">{t('settings.game')} <b>{status?.state ?? '—'}</b></p>
-        <label>{t('settings.address')} <input bind:value={gameAddr} placeholder="127.0.0.1:2942" spellcheck="false" /></label>
-        <label>{t('settings.passphrase')}
-          <input type="password" bind:value={passphrase} autocomplete="off"
-            placeholder={info?.has_passphrase ? t('settings.passphrase.stored') : t('settings.passphrase.where')} />
-        </label>
-        <label class="check"><input type="checkbox" bind:checked={remember} /> {t('settings.remember')}</label>
-        <div class="row">
-          <button class="primary" onclick={connect}>{t('settings.connect')}</button>
-          {#if info?.has_passphrase}
-            <button onclick={() => run(api.forgetPassphrase, t('settings.msg.forgotten'))}>{t('settings.forget')}</button>
-          {/if}
-        </div>
-      {/if}
-      {#if message}<p class={["msg", { error: message.error }]}>{message.text}</p>{/if}
-    </div>
-  </Panel>
-
-  <Panel title={t('settings.profile.title')}>
-    <div class="scroll">
-      <p class="muted">{t('settings.profile.device')} <b>{current?.name ?? '—'}</b> ({current?.fill ? `${viewport.width}×${viewport.height}` : `${current?.width}×${current?.height}`}{current?.touch ? `, ${t('settings.profile.touch')}` : ''})</p>
-      <label>{t('settings.profile.label')}
-        <select bind:value={selected}>
-          {#each profiles as p (p.id)}
-            <!-- An auto-adjusting profile takes the window's size: no resolution to show. -->
-            <option value={p.id}>{p.name}{p.fill ? '' : ` · ${p.width}×${p.height}`}{p.touch ? ` · ${t('settings.profile.touch')}` : ''}</option>
-          {/each}
-        </select>
+    {#snippet aside()}<span class="state {gameState}">{t('settings.game')} {gameText}</span>{/snippet}
+    {#if info && !live}
+      <p class="muted">{t('settings.source', { kind: info.mode.kind, name: 'name' in info.mode ? info.mode.name : '' })}</p>
+    {:else}
+      {#if status?.error && gameState !== 'connected'}<p class="msg error">{status.error}</p>{/if}
+      <label>{t('settings.address')} <input bind:value={gameAddr} placeholder="127.0.0.1:2942" spellcheck="false" /></label>
+      <label>{t('settings.passphrase')}
+        <input type="password" bind:value={passphrase} autocomplete="off"
+          placeholder={info?.has_passphrase ? t('settings.passphrase.stored') : ''} />
+        <span class="hint">{t('settings.passphrase.where')}</span>
       </label>
+      <label class="check"><input type="checkbox" bind:checked={remember} /> {t('settings.remember')}</label>
       <div class="row">
-        <button class="primary" onclick={() => run(() => useProfile(selected), t('settings.msg.saved'))}>{t('settings.profile.use')}</button>
-        {#if !inAppWindow}
-          <button onclick={() => run(() => api.putConfig({ profile: selected }), t('settings.msg.default_profile'))}>{t('settings.profile.default')}</button>
+        <button class="primary" onclick={connect}>{t('settings.connect')}</button>
+        {#if info?.has_passphrase}
+          <button onclick={() => run(api.forgetPassphrase, t('settings.msg.forgotten'))}>{t('settings.forget')}</button>
         {/if}
       </div>
-      <p class="hint muted">{t(inAppWindow ? 'settings.profile.hint_app' : 'settings.profile.hint')}</p>
-    </div>
+    {/if}
   </Panel>
+{/snippet}
 
-  <Panel title={t('settings.device.title')}>
-    <div class="scroll">
-      <div class="cols">
-        <label>{t('settings.language')}
-          <select value={i18n.locale.id} onchange={(e) => i18n.set(e.currentTarget.value)}>
-            {#each LOCALES as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
-          </select>
-        </label>
-        <label>{t('settings.rail')}
-          <select value={rail.setting} onchange={(e) => rail.set(e.currentTarget.value as RailSetting)}>
-            {#each RAIL_SETTINGS as r (r)}<option value={r}>{t(`settings.rail.${r}`)}</option>{/each}
-          </select>
-        </label>
-      </div>
-      <p class="hint muted">{t('settings.language.hint')}</p>
-      <p class="hint muted">{t('settings.rail.hint')}</p>
-    </div>
-  </Panel>
-
-  <Panel title={t('settings.units.title')}>
-    <div class="scroll">
-      {#if info}
-        <div class="cols">
-          <label>{t('settings.units.speed')}
-            <select value={info.units.speed} onchange={(e) => setUnits({ speed: e.currentTarget.value as Units['speed'] })}>
-              <option value="kmh">km/h</option>
-              <option value="mph">mph</option>
-              <option value="ms">{t('settings.units.ms')}</option>
-            </select>
-          </label>
-          <label>{t('settings.units.temperature')}
-            <select value={info.units.temperature} onchange={(e) => setUnits({ temperature: e.currentTarget.value as Units['temperature'] })}>
-              <option value="celsius">°C</option>
-              <option value="fahrenheit">°F</option>
-            </select>
-          </label>
-        </div>
+{#snippet displayPanel()}
+  <Panel title={t('settings.profile.title')}>
+    {#snippet aside()}{#if current}<span class="info">{current.name}</span>{/if}{/snippet}
+    <p>{t('settings.profile.device')} <b>{current?.name ?? '—'}</b> <span class="muted">({current?.fill ? `${viewport.width}×${viewport.height}` : `${current?.width}×${current?.height}`}{current?.touch ? `, ${t('settings.profile.touch')}` : ''})</span></p>
+    <label>{t('settings.profile.label')}
+      <select bind:value={selected}>
+        {#each profiles as p (p.id)}
+          <!-- An auto-adjusting profile takes the window's size: no resolution to show. -->
+          <option value={p.id}>{p.name}{p.fill ? '' : ` · ${p.width}×${p.height}`}{p.touch ? ` · ${t('settings.profile.touch')}` : ''}</option>
+        {/each}
+      </select>
+    </label>
+    <div class="row">
+      <button class="primary" onclick={() => run(() => useProfile(selected), t('settings.msg.saved'))}>{t('settings.profile.use')}</button>
+      {#if !inAppWindow}
+        <button onclick={() => run(() => api.putConfig({ profile: selected }), t('settings.msg.default_profile'))}>{t('settings.profile.default')}</button>
       {/if}
-      <p class="hint muted">{t('settings.units.hint')} <code>/ws?speed=mph&amp;temperature=fahrenheit</code></p>
     </div>
-  </Panel>
-
-  <Panel title={t('settings.alerts.title')}>
-    <div class="scroll">
-      <label class="check">
-        <input type="checkbox" checked={sound.enabled} onchange={(e) => sound.set(e.currentTarget.checked)} />
-        {t('settings.alerts.sound')}
-      </label>
-      <div class="row">
-        <button onclick={() => sound.warning()}>{t('settings.alerts.test_warning')}</button>
-        <button onclick={() => sound.critical()}>{t('settings.alerts.test_alarm')}</button>
-      </div>
-      <p class="hint muted">{t('settings.alerts.hint')}</p>
-    </div>
-  </Panel>
-
-  <Panel title={t('settings.custom.title')}>
-    <div class="scroll">
+    <p class="hint">{t(inAppWindow ? 'settings.profile.hint_app' : 'settings.profile.hint')}</p>
+    <button class="fold" aria-expanded={customOpen} onclick={() => (customOpen = !customOpen)}>
+      <span>{t('settings.custom.title')}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
+    {#if customOpen}
       <div class="cols">
         <label>{t('settings.custom.width')} <input type="number" min="120" max="7680" bind:value={custom.width} /></label>
         <label>{t('settings.custom.height')} <input type="number" min="120" max="7680" bind:value={custom.height} /></label>
@@ -218,95 +212,332 @@
         <button onclick={() => (custom.layout = layoutFor(custom.width, custom.height))}>{t('settings.custom.from_size')}</button>
         <button class="primary" onclick={saveCustom}>{t('settings.custom.save')}</button>
       </div>
-    </div>
+    {/if}
   </Panel>
+{/snippet}
 
-  <Panel title={t('settings.devices.title')}>
-    <div class="scroll">
-      {#if info}
-        {#if info.server.lan_urls.length}
-          <p class="muted">{t('settings.devices.open')}</p>
-          {#each info.server.lan_urls as url (url)}<code class="url">{url}{current ? `&profile=${current.id}` : ''}</code>{/each}
-        {:else}
-          <p class="muted">{t('settings.devices.local', { addr: `${info.server.bind}:${info.server.port}` })}</p>
-        {/if}
-        <p class="muted">{t('settings.devices.token')} <code class="url">{info.server.token}</code></p>
-      {/if}
+{#snippet devicePanel()}
+  <Panel title={t('settings.device.title')}>
+    <div class="cols">
+      <label>{t('settings.language')}
+        <select value={i18n.locale.id} onchange={(e) => i18n.set(e.currentTarget.value)}>
+          {#each LOCALES as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
+        </select>
+      </label>
+      <label>{t('settings.rail')}
+        <select value={rail.setting} onchange={(e) => rail.set(e.currentTarget.value as RailSetting)}>
+          {#each RAIL_SETTINGS as r (r)}<option value={r}>{t(`settings.rail.${r}`)}</option>{/each}
+        </select>
+      </label>
     </div>
+    <p class="hint">{t('settings.language.hint')}</p>
+    <p class="hint">{t('settings.rail.hint')}</p>
   </Panel>
+{/snippet}
 
-  <Panel title={t('settings.updates.title')}>
-    <div class="scroll">
-      <p>{t('settings.updates.version')} <strong>{upd?.current ?? info?.version ?? ''}</strong></p>
-      {#if upd}
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={upd.checks_enabled}
-            onchange={(e) => run(() => updates.setChecks(e.currentTarget.checked), t('settings.msg.saved'))}
-          />
-          {t('settings.updates.auto')}
+{#snippet unitsPanel()}
+  <Panel title={t('settings.units.title')}>
+    {#if info}
+      <div class="cols">
+        <label>{t('settings.units.speed')}
+          <select value={info.units.speed} onchange={(e) => setUnits({ speed: e.currentTarget.value as Units['speed'] })}>
+            <option value="kmh">km/h</option>
+            <option value="mph">mph</option>
+            <option value="ms">{t('settings.units.ms')}</option>
+          </select>
         </label>
-        {#if updState}<p class={['msg', { error: updState.error }]}>{updState.text}</p>{/if}
+        <label>{t('settings.units.temperature')}
+          <select value={info.units.temperature} onchange={(e) => setUnits({ temperature: e.currentTarget.value as Units['temperature'] })}>
+            <option value="celsius">°C</option>
+            <option value="fahrenheit">°F</option>
+          </select>
+        </label>
+      </div>
+    {/if}
+    <p class="hint">{t('settings.units.hint')}</p>
+    <code class="box">/ws?speed=mph&amp;temperature=fahrenheit</code>
+  </Panel>
+{/snippet}
+
+{#snippet alertsPanel()}
+  <Panel title={t('settings.alerts.title')}>
+    <label class="check">
+      <input type="checkbox" checked={sound.enabled} onchange={(e) => sound.set(e.currentTarget.checked)} />
+      {t('settings.alerts.sound')}
+    </label>
+    <div class="row">
+      <button onclick={() => sound.warning()}>{t('settings.alerts.test_warning')}</button>
+      <button onclick={() => sound.critical()}>{t('settings.alerts.test_alarm')}</button>
+    </div>
+    <p class="hint">{t('settings.alerts.hint')}</p>
+  </Panel>
+{/snippet}
+
+{#snippet copyBox(text: string, label: string)}
+  <div class="copy">
+    <code class="box">{text}</code>
+    <button onclick={(e) => copy(text, e.currentTarget.previousElementSibling as HTMLElement)} aria-label={`${t('settings.copy')}: ${label}`}>
+      {copied === text ? t('settings.copied') : t('settings.copy')}
+    </button>
+  </div>
+{/snippet}
+
+{#snippet devicesPanel()}
+  <Panel title={t('settings.devices.title')}>
+    {#if info}
+      {#if shared}
+        <p>{t('settings.devices.open')}</p>
+        {#each info.server.lan_urls as url (url)}
+          {@render copyBox(`${url}${current ? `&profile=${current.id}` : ''}`, url)}
+        {/each}
+      {:else}
+        <p>{t('settings.devices.local', { addr: `${info.server.bind}:${info.server.port}` })}</p>
+      {/if}
+      <span class="lbl">{t('settings.devices.token')}</span>
+      {@render copyBox(info.server.token, t('settings.devices.token'))}
+    {/if}
+  </Panel>
+{/snippet}
+
+{#snippet updatesPanel()}
+  <Panel title={t('settings.updates.title')}>
+    {#snippet aside()}<span class="version">{t('settings.updates.version')} {upd?.current ?? info?.version ?? ''}</span>{/snippet}
+    {#if upd}
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={upd.checks_enabled}
+          onchange={(e) => run(() => updates.setChecks(e.currentTarget.checked), t('settings.msg.saved'))}
+        />
+        {t('settings.updates.auto')}
+      </label>
+      <div class="row spread">
+        {#if updState}<span class={['msg', { error: updState.error }]}>{updState.text}</span>{:else}<span></span>{/if}
         <div class="row">
-          <button onclick={() => updates.check()} disabled={updates.busy}>{t('settings.updates.check')}</button>
           {#if upd.latest && upd.state.kind === 'available'}
             <a class="button" href={upd.release_url} target="_blank" rel="noopener noreferrer">{t('update.notes')}</a>
           {/if}
+          <button onclick={() => updates.check()} disabled={updates.busy}>{t('settings.updates.check')}</button>
         </div>
-      {/if}
-      <p class="hint muted">{t('settings.updates.privacy')}</p>
-    </div>
+      </div>
+    {/if}
+    <p class="hint">{t('settings.updates.privacy')}</p>
   </Panel>
+{/snippet}
 
-  <Panel title={t('settings.about.title')}>
-    <div class="scroll">
-      <p><strong>RustyMFD {info?.version ?? ''}</strong> · {t('settings.about.license')}</p>
-      <p>{t('settings.about.independent')}</p>
-      <p class="muted">{t('settings.about.privacy')}</p>
-      <p class="hint muted">{t('settings.about.trademarks')}</p>
+{#if shape === 'bar'}
+  <!-- Bar displays: the groups as a list, one group's settings beside it. -->
+  <div class="settings bar">
+    <nav class="groups">
+      {#each groups as g (g.id)}
+        <button class={['group', { active: group === g.id }]} onclick={() => (group = g.id)}>
+          <span class="gtitle">{g.title}</span>
+          <span class="gsum">{g.summary}</span>
+        </button>
+      {/each}
+    </nav>
+    <div class="detail">
+      {#if group === 'connection'}{@render connectionPanel()}
+      {:else if group === 'display'}{@render displayPanel()}
+      {:else if group === 'device'}{@render devicePanel()}{@render unitsPanel()}
+      {:else if group === 'alerts'}{@render alertsPanel()}{@render devicesPanel()}
+      {:else}{@render updatesPanel()}
+      {/if}
     </div>
-  </Panel>
-</div>
+  </div>
+{:else if shape === 'columns'}
+  <div class="settings columns">
+    <div class="col">{@render connectionPanel()}{@render devicesPanel()}</div>
+    <div class="col">{@render displayPanel()}{@render devicePanel()}</div>
+    <div class="col">{@render unitsPanel()}{@render alertsPanel()}{@render updatesPanel()}</div>
+  </div>
+{:else}
+  <div class="settings column">
+    {@render connectionPanel()}
+    {@render displayPanel()}
+    {@render devicePanel()}
+    {@render unitsPanel()}
+    {@render alertsPanel()}
+    {@render devicesPanel()}
+    {@render updatesPanel()}
+  </div>
+{/if}
+
+<!-- The outcome of the last action, wherever on this screen it came from. -->
+{#if message}
+  <div class={['toast', { error: message.error }]} role="status">{message.text}</div>
+{/if}
 
 <style>
-  .scroll { overflow-y: auto; display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); min-height: 0; flex: 1; overscroll-behavior: contain; }
-  p { margin: 0; font-size: var(--fs-s); }
-  label { display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); font-size: var(--fs-xs); color: var(--muted); letter-spacing: 0.05em; }
-  label.check { flex-direction: row; align-items: center; gap: var(--u); font-size: var(--fs-s); }
-  input:not([type='checkbox']), select {
-    min-height: calc(var(--hit) * 0.85);
-    padding: 0 var(--u);
-    background: var(--bg);
+  /* Layouts */
+  .settings { height: 100%; min-height: 0; font-size: var(--fs); }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(var(--gap) * 1.5);
+    align-items: start;
+    overflow-y: auto;
+  }
+  .col, .column { display: flex; flex-direction: column; gap: calc(var(--gap) * 1.5); }
+  .column { overflow-y: auto; overscroll-behavior: contain; }
+  .bar { display: flex; gap: var(--gap); }
+  .groups {
+    flex: 0 0 calc(var(--fs) * 19);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 0.4);
+    padding: var(--u);
+    background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: calc(var(--radius) * 0.7);
+    border-radius: var(--radius);
+    overflow-y: auto;
+  }
+  .group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--u) * 0.3);
+    padding: calc(var(--u) * 1.2) calc(var(--u) * 1.6);
+    background: none;
+    border-color: transparent;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .group.active { border-color: var(--accent); background: var(--raised); }
+  .gtitle { font-family: var(--font-display); font-size: var(--fs-m); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); }
+  .gsum { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .group.active .gsum { color: var(--accent-text); }
+  .detail { flex: 1; min-width: 0; display: flex; gap: var(--gap); }
+  .detail > :global(.panel) { flex: 1; overflow-y: auto; }
+
+  /* Panels: as tall as their content (the column scrolls), a line under the title. */
+  .col > :global(.panel), .column > :global(.panel) { flex: none; overflow: visible; }
+  .settings :global(.panel) { padding: calc(var(--pad) * 1.6); }
+  .settings :global(.panel header) {
+    margin-bottom: calc(var(--u) * 2);
+    padding-bottom: calc(var(--u) * 1.6);
+    border-bottom: 1px solid var(--line);
+  }
+  .settings :global(.panel .body) { gap: calc(var(--u) * 2); }
+  p { margin: 0; font-size: var(--fs-m); line-height: 1.45; }
+  .muted { color: var(--muted); }
+  .hint { font-size: var(--fs-s); font-weight: 500; color: var(--muted); line-height: 1.45; }
+  label, .lbl {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 0.6);
+    font-family: var(--font-display);
+    font-size: var(--fs-s);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  label .hint { font-family: var(--font-body); text-transform: none; letter-spacing: 0; }
+  label.check {
+    flex-direction: row;
+    align-items: center;
+    gap: calc(var(--u) * 1.4);
+    font-family: var(--font-body);
     font-size: var(--fs-m);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
+  }
+  input:not([type='checkbox']), select {
+    min-height: var(--hit);
+    padding: 0 calc(var(--u) * 1.6);
+    background: var(--track);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.5);
+    font-family: var(--font-body);
+    font-size: var(--fs-m);
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--text);
     user-select: text;
     -webkit-user-select: text;
   }
-  input[type='checkbox'] { width: 1.3em; height: 1.3em; accent-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+  input[type='checkbox'] { width: 1.35em; height: 1.35em; accent-color: var(--accent); flex: none; }
   input:focus, select:focus { outline: 1px solid var(--accent); }
-  .row { display: flex; gap: var(--u); flex-wrap: wrap; }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.8); }
+  .row { display: flex; align-items: center; gap: calc(var(--u) * 1.6); flex-wrap: wrap; }
+  .spread { justify-content: space-between; }
   button, a.button {
     display: inline-flex;
     align-items: center;
-    color: var(--text);
+    justify-content: center;
+    min-height: var(--hit);
+    padding: 0 calc(var(--u) * 2.6);
+    font-family: var(--font-display);
+    font-size: var(--fs-m);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     text-decoration: none;
-    min-height: calc(var(--hit) * 0.85);
-    padding: 0 calc(var(--u) * 2.4);
-    background: var(--track);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid color-mix(in srgb, var(--muted) 35%, var(--line));
+    border-radius: calc(var(--radius) * 0.5);
     cursor: pointer;
   }
-  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
+  button:hover, a.button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
   button:disabled { opacity: 0.5; cursor: default; }
-  .msg { color: var(--ok); }
+  .fold {
+    justify-content: space-between;
+    padding: calc(var(--u) * 1.4) 0 0;
+    min-height: 0;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    color: var(--muted);
+    font-size: var(--fs-s);
+    letter-spacing: 0.08em;
+  }
+  .fold svg { width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 120ms; }
+  .fold[aria-expanded='true'] svg { transform: rotate(180deg); }
+  .msg { font-size: var(--fs-m); color: var(--ok); }
+  .toast {
+    position: absolute;
+    z-index: 5;
+    bottom: var(--gap);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: calc(var(--u) * 1) calc(var(--u) * 2.4);
+    background: var(--raised);
+    border: 1px solid color-mix(in srgb, var(--ok) 55%, var(--line));
+    border-radius: calc(var(--radius) * 0.6);
+    box-shadow: 0 4px 18px rgb(0 0 0 / 0.5);
+    color: var(--ok);
+    font-size: var(--fs-m);
+  }
+  .toast.error { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); color: var(--danger); }
   .msg.error { color: var(--danger); }
-  .status.connected b { color: var(--ok); }
-  .status.auth_failed b, .status.offline b { color: var(--danger); }
-  .hint { font-size: var(--fs-xs); }
-  code { font-family: ui-monospace, 'Cascadia Mono', monospace; font-size: var(--fs-xs); }
-  .url { display: block; padding: calc(var(--u) * 0.6) var(--u); background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.6); word-break: break-all; user-select: all; -webkit-user-select: all; color: var(--text); }
+  /* Header asides */
+  .state, .info, .version { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
+  .state::before { content: ''; display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.45em; border-radius: 50%; background: currentColor; vertical-align: 0.08em; }
+  .state.connected { color: var(--ok); }
+  .state.connecting { color: var(--warn); }
+  .state.auth_failed, .state.offline { color: var(--crit); }
+  .info { color: var(--info); }
+  .version { color: var(--text); }
+  code, .box { font-family: ui-monospace, 'Cascadia Mono', monospace; font-size: var(--fs-s); }
+  .box {
+    display: block;
+    padding: calc(var(--u) * 1.1) calc(var(--u) * 1.4);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.5);
+    color: var(--info);
+    word-break: break-all;
+    user-select: all;
+    -webkit-user-select: all;
+  }
+  .copy { display: flex; align-items: stretch; gap: var(--u); }
+  .copy .box { flex: 1; min-width: 0; color: var(--text); display: flex; align-items: center; }
+  .copy button { min-height: 0; padding: 0 calc(var(--u) * 1.8); font-size: var(--fs-s); }
 </style>

@@ -224,7 +224,29 @@ export const en = {
   'settings.updates.privacy':
     'A check downloads one small file from GitHub, which sees your IP address. Nothing else is sent. Updates install only when you press the button.',
 
-  'settings.about.title': 'About',
+  'settings.game.connected': 'Connected',
+
+  'settings.group.display': 'Display & custom',
+
+  'settings.group.device': 'This device & units',
+
+  'settings.group.alerts': 'Alerts & other devices',
+
+  'settings.alerts.on': 'Sound on',
+
+  'settings.alerts.off': 'Sound off',
+
+  'settings.devices.local_only': 'This computer only',
+
+  'settings.devices.shared': 'Open to other devices',
+
+  'settings.copy': 'Copy',
+
+  'settings.copied': 'Copied',
+
+  'about.open': 'About RustyMFD',
+
+  'about.close': 'Close',
   'settings.about.license': 'free and open source (Apache 2.0)',
   'settings.about.independent':
     'This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.',

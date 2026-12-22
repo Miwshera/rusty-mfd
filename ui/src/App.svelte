@@ -18,6 +18,7 @@
   import { rail, railPosition } from './lib/rail.svelte';
   import { arrangeable, layout } from './lib/layout.svelte';
   import { t } from './lib/i18n/index.svelte';
+  import About from './components/About.svelte';
 
   telemetry.start();
 
@@ -35,6 +36,7 @@
   const railAt = $derived(railPosition(rail.setting, display.layout));
   // Panels can be arranged on the game screens; the arrangement belongs to the profile.
   const canArrange = $derived(arrangeable(screen));
+  let aboutOpen = $state(false);
   $effect(() => {
     if (profile) layout.load(profile.id);
   });
@@ -49,7 +51,7 @@
 
 <div class="viewport">
   <div class="stage rail-{railAt}" style:transform="scale({scale})">
-    <Rail position={railAt} canArrange={!!canArrange} />
+    <Rail position={railAt} canArrange={!!canArrange} onabout={() => (aboutOpen = true)} />
     <main>
       {#if layout.editing && canArrange}
         <div class="editbar">
@@ -77,6 +79,7 @@
     </main>
   </div>
 </div>
+<About bind:open={aboutOpen} version={telemetry.hello?.version ?? ''} />
 
 <style>
   .viewport {

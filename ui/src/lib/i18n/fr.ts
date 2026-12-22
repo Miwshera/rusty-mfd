@@ -227,7 +227,29 @@ export const fr: Locale = {
     'settings.updates.privacy':
       "Une vérification télécharge un petit fichier depuis GitHub, qui voit alors votre adresse IP. Rien d'autre n'est envoyé. Les mises à jour ne s'installent que si vous appuyez sur le bouton.",
 
-    'settings.about.title': 'À propos',
+    'settings.game.connected': 'Connecté',
+
+    'settings.group.display': 'Affichage & personnalisé',
+
+    'settings.group.device': 'Cet appareil & unités',
+
+    'settings.group.alerts': 'Alertes & autres appareils',
+
+    'settings.alerts.on': 'Son activé',
+
+    'settings.alerts.off': 'Son coupé',
+
+    'settings.devices.local_only': 'Cet ordinateur seulement',
+
+    'settings.devices.shared': 'Ouvert aux autres appareils',
+
+    'settings.copy': 'Copier',
+
+    'settings.copied': 'Copié',
+
+    'about.open': 'À propos de RustyMFD',
+
+    'about.close': 'Fermer',
     'settings.about.license': 'libre et open source (Apache 2.0)',
     'settings.about.independent':
       "Ce projet est non officiel et indépendant. Il n'est ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games.",

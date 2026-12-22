@@ -226,7 +226,29 @@ export const es: Locale = {
     'settings.updates.privacy':
       'Una comprobación descarga un pequeño archivo de GitHub, que ve tu dirección IP. No se envía nada más. Las actualizaciones solo se instalan cuando pulsas el botón.',
 
-    'settings.about.title': 'Acerca de',
+    'settings.game.connected': 'Conectado',
+
+    'settings.group.display': 'Pantalla y personalizada',
+
+    'settings.group.device': 'Este dispositivo y unidades',
+
+    'settings.group.alerts': 'Alertas y otros dispositivos',
+
+    'settings.alerts.on': 'Sonido activado',
+
+    'settings.alerts.off': 'Sonido desactivado',
+
+    'settings.devices.local_only': 'Solo este equipo',
+
+    'settings.devices.shared': 'Abierto a otros dispositivos',
+
+    'settings.copy': 'Copiar',
+
+    'settings.copied': 'Copiado',
+
+    'about.open': 'Acerca de RustyMFD',
+
+    'about.close': 'Cerrar',
     'settings.about.license': 'libre y de código abierto (Apache 2.0)',
     'settings.about.independent':
       'Este proyecto es no oficial e independiente. No está respaldado ni apoyado por Roberts Space Industries ni por Cloud Imperium Games.',

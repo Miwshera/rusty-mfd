@@ -9,7 +9,11 @@
   import type { RailPosition } from '../lib/rail.svelte';
   import { layout } from '../lib/layout.svelte';
 
-  let { position, canArrange = false }: { position: RailPosition; canArrange?: boolean } = $props();
+  let {
+    position,
+    canArrange = false,
+    onabout,
+  }: { position: RailPosition; canArrange?: boolean; onabout?: () => void } = $props();
   const horizontal = $derived(position === 'top' || position === 'bottom');
 
   const ctx = $derived(telemetry.snap?.context);
@@ -51,6 +55,11 @@
     <button class={['arrange', { active: layout.editing }]} onclick={() => (layout.editing ? layout.done() : (layout.editing = true))} title={t('layout.edit.hint')}>
       <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4M14 6l4 4" /></svg>
       <span class="sub">{t('layout.edit')}</span>
+    </button>
+  {/if}
+  {#if onabout}
+    <button class="about" onclick={onabout} title={t('about.open')} aria-label={t('about.open')}>
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5" /></svg>
     </button>
   {/if}
 
@@ -122,6 +131,9 @@
   /* Fixed, wide enough for the longest status in any language; a longer one is cut. */
   .horizontal .auto { width: calc(var(--fs) * 13); justify-content: flex-start; }
   .horizontal .auto .lbl { flex: 1; min-width: 0; text-align: left; }
+  /* About: an icon only, a small square beside the screens. */
+  .about { flex: none; color: var(--muted); }
+  .horizontal .about { width: calc(var(--rail-h) - 2 * var(--u)); padding: 0; justify-content: center; }
   button.active { border-color: var(--line); background: var(--track); color: var(--text); }
   .auto.active { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
   .lbl { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

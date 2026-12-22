@@ -22,9 +22,10 @@
           }}
         >
           <span class="dot"></span>
+          <!-- The size leads, in its own column, so the groups line up by size. -->
+          <span class={['size', { none: !g.size }]}>{g.size ? `S${g.size}` : ''}</span>
           {#if g.count > 1}<span class="n">{g.count}×</span>{/if}
           <span class="name">{g.name}</span>
-          {#if g.size}<span class="size">S{g.size}</span>{/if}
           <span class="rdy">{g.ready}/{g.count}</span>
         </li>
       {/each}
@@ -45,20 +46,24 @@
   .count { font-family: var(--font-display); font-size: var(--fs-m); font-weight: 600; color: var(--muted); white-space: nowrap; }
   .count.all { color: var(--ok); }
   ul { list-style: none; margin: auto 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); overflow: hidden; }
-  li { font-size: var(--fs-m); font-weight: 500; display: flex; align-items: center; gap: var(--u); white-space: nowrap; color: var(--muted); min-width: 0; }
-  .n { flex: none; font-variant-numeric: tabular-nums; }
+  li { font-size: var(--fs-l); font-weight: 500; display: flex; align-items: center; gap: var(--u); white-space: nowrap; color: var(--muted); min-width: 0; }
+  .n { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
   .name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .size {
     flex: none;
+    min-width: 2.3em;
+    text-align: center;
     font-family: var(--font-display);
-    font-size: var(--fs-s);
-    font-weight: 600;
-    padding: 0 0.45em;
-    border: 1px solid var(--line);
+    font-size: var(--fs-l);
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+    border: 1px solid color-mix(in srgb, var(--muted) 45%, var(--panel));
     border-radius: calc(var(--radius) * 0.5);
     background: var(--raised);
-    color: var(--muted);
+    color: var(--text);
   }
+  .size.none { border-color: transparent; background: none; }
   .rdy {
     flex: none;
     margin-left: auto;
@@ -68,6 +73,8 @@
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
+  /* The bar has room for few rows: the list keeps the smaller type there. */
+  :global([data-layout='bar']) li { font-size: var(--fs-m); }
   .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--dim); flex: none; }
   .ready { color: var(--text); }
   .ready .dot { background: var(--ok); }

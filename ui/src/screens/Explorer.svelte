@@ -1,118 +1,283 @@
 <script lang="ts">
-  // Shows every field the API offers, live, grouped by sub-frame, plus the extra data.
-  // This is the tool for deciding what the real screens show.
+  // Shows every field the API offers, live, by sub-frame and section, plus the structured data
+  // (DataView). The reference for curious players and for deciding what the real screens show.
   import { telemetry } from '../lib/telemetry.svelte';
   import { fieldLongLabel, t, value } from '../lib/i18n/index.svelte';
-  import type { FieldDef } from '../lib/types';
+  import { display } from '../lib/profile.svelte';
+  import { SECTIONS, sectionOf, type Group, type Section } from '../lib/sections';
+  import DataView from '../components/DataView.svelte';
+  import type { FieldDef, Reading } from '../lib/types';
 
-  type Tab = FieldDef['group'] | 'data';
+  type Tab = Exclude<Group, 'other'> | 'data';
   const TABS: Tab[] = ['vehicle', 'actor', 'weapons', 'turret', 'game', 'force_feedback', 'data'];
 
   let tab = $state<Tab>('vehicle');
   let onlyPresent = $state(false);
+  let query = $state('');
 
+  // On bar displays the categories become a list at the side, as in the settings.
+  const bar = $derived(display.layout === 'bar');
   const snap = $derived(telemetry.snap);
-  const defs = $derived((telemetry.hello?.catalog ?? []).filter((d) => d.group === tab));
-  const shown = $derived(onlyPresent ? defs.filter((d) => snap?.fields[d.id]) : defs);
+  const catalog = $derived(telemetry.hello?.catalog ?? []);
+
   const counts = $derived.by(() => {
     const c: Record<string, [number, number]> = {};
-    for (const d of telemetry.hello?.catalog ?? []) {
+    for (const d of catalog) {
       const e = (c[d.group] ??= [0, 0]);
       e[1]++;
       if (snap?.fields[d.id]) e[0]++;
     }
     return c;
   });
-  const dataJson = $derived(
-    snap ? JSON.stringify({ context: snap.context, sub: snap.sub, seq: snap.seq, data: snap.data }, null, 2) : '',
-  );
+
+  // With a filter, matches from every category; else the fields of the chosen one.
+  const needle = $derived(query.trim().toLowerCase());
+  const matches = (d: FieldDef) =>
+    !needle ||
+    d.id.includes(needle) ||
+    fieldLongLabel(d, d.id).toLowerCase().includes(needle) ||
+    d.label.toLowerCase().includes(needle);
+  const sections = $derived.by(() => {
+    const defs = catalog.filter(
+      (d) => (needle ? true : d.group === tab) && matches(d) && (!onlyPresent || snap?.fields[d.id]),
+    );
+    const order = needle
+      ? (Object.values(SECTIONS).flat() as Section[])
+      : ([...(SECTIONS[tab as Group] ?? [])] as Section[]);
+    return order
+      .map((id) => ({ id, defs: defs.filter((d) => sectionOf(d) === id) }))
+      .filter((s) => s.defs.length);
+  });
+
+  /** "5,094 m" → value "5,094", unit "m"; texts without a trailing unit stay whole. */
+  function split(r: Reading | undefined): [string, string] {
+    const text = value(r?.text) ?? '—';
+    const m = /^(.*\d.*?)\s+([^\d\s]+)$/.exec(text);
+    return m ? [m[1], m[2]] : [text, ''];
+  }
+
+  const PRESENT = ['vehicle', 'actor', 'weapons', 'turret', 'force_feedback', 'debug'] as const;
 </script>
 
-<div class="explorer">
-  <header>
-    <div class="ctx">
-      <span class="k">{t('explorer.context')}</span>
-      <b>{snap ? t(`context.${snap.context.kind}`) : '—'}</b>
-      {#if snap?.context.kind === 'pilot'}<span class="tag">{snap.context.vehicle}</span>{/if}
-      {#if snap?.sub.quantum}<span class="tag hot">QT {snap.sub.quantum}</span>{/if}
-      {#if snap?.sub.operator_mode}<span class="tag">{snap.sub.operator_mode}</span>{/if}
-      {#if snap?.sub.menu_open}<span class="tag">{t('explorer.menu_open')}</span>{/if}
-    </div>
-    <div class="present">
-      {#each Object.entries(snap?.data.present ?? {}) as [name, on] (name)}
-        <span class={["pf", { on }]}>{name}</span>
-      {/each}
-      <span class="seq muted">#{snap?.seq ?? 0}</span>
-    </div>
-  </header>
+{#snippet categories()}
+  {#each TABS as id (id)}
+    <button class={['cat', { active: tab === id && !needle }]} onclick={() => ((tab = id), (query = ''))}>
+      <span>{t(`explorer.tab.${id}`)}</span>
+      {#if id !== 'data'}<small>{counts[id]?.[0] ?? 0}/{counts[id]?.[1] ?? 0}</small>{/if}
+    </button>
+  {/each}
+{/snippet}
 
-  <nav>
-    {#each TABS as id (id)}
-      <button class={{ active: tab === id }} onclick={() => (tab = id)}>
-        {t(`explorer.tab.${id}`)}
-        {#if id !== 'data'}<small>{counts[id]?.[0] ?? 0}/{counts[id]?.[1] ?? 0}</small>{/if}
-      </button>
-    {/each}
-    <label class="toggle"><input type="checkbox" bind:checked={onlyPresent} /> {t('explorer.with_data')}</label>
-  </nav>
+{#snippet tools()}
+  <input class="filter" type="search" bind:value={query} placeholder={t('explorer.filter')} spellcheck="false" />
+  <label class="toggle"><input type="checkbox" bind:checked={onlyPresent} /> {t('explorer.with_data')}</label>
+{/snippet}
 
-  <div class="content">
-    {#if tab === 'data'}
-      <pre>{dataJson}</pre>
-    {:else}
-      <div class="grid">
-        {#each shown as d (d.id)}
-          {const r = $derived(snap?.fields[d.id])}
-          <div class={["cell", r?.level, { empty: !r }]} title={d.source}>
-            <div class="top"><span class="label">{fieldLongLabel(d, d.id)}</span><span class="kind">{d.kind}</span></div>
-            <div class="val">{value(r?.text) ?? '—'}</div>
-            <div class="id">{d.id}{#if r?.state}<span class="state"> · {r.state}</span>{/if}{#if d.toggle_action}<span class="act"> · ⚡{d.toggle_action}</span>{/if}</div>
-          </div>
-        {/each}
+<div class={['explorer', { bar }]}>
+  {#if bar}
+    <nav class="side">
+      {@render categories()}
+      <div class="side-tools">{@render tools()}</div>
+    </nav>
+  {/if}
+
+  <div class="main">
+    <header>
+      <div class="ctx">
+        <span class="k">{t('explorer.context')}:</span>
+        <b>{snap ? t(`context.${snap.context.kind}`) : '—'}</b>
+        {#if snap?.context.kind === 'pilot'}<span class="tag">{snap.context.vehicle}</span>{/if}
+        {#if snap?.sub.operator_mode}<span class="tag info">{value(snap.sub.operator_mode)}</span>{/if}
+        {#if snap?.sub.quantum}<span class="tag hot">QT {snap.sub.quantum}</span>{/if}
+        {#if snap?.sub.menu_open}<span class="tag">{t('explorer.menu_open')}</span>{/if}
       </div>
+      <div class="present">
+        <span class="k">{t('explorer.frames')}:</span>
+        {#each PRESENT as name (name)}
+          <span class={['pf', { on: snap?.data.present[name] }]}>{name}</span>
+        {/each}
+        <span class="seq">#{(snap?.seq ?? 0).toLocaleString()}</span>
+      </div>
+    </header>
+
+    {#if !bar}
+      <nav class="tabs">
+        {@render categories()}
+        <div class="tools">{@render tools()}</div>
+      </nav>
     {/if}
+
+    <div class="content">
+      {#if tab === 'data' && !needle}
+        <DataView />
+      {:else if !sections.length}
+        <p class="empty-note">{t('explorer.no_results')}</p>
+      {:else}
+        {#each sections as s (s.id)}
+          <section>
+            <h3><span>{t(`section.${s.id}`)}</span><small>{t('explorer.fields', { n: s.defs.length })}</small></h3>
+            <div class="grid">
+              {#each s.defs as d (d.id)}
+                {const r = $derived(snap?.fields[d.id])}
+                {const [v, unit] = $derived(split(r))}
+                <div class={['cell', r?.level, { empty: !r, on: r?.on === true, off: r?.on === false }]}>
+                  <div class="top"><span class="label" title={fieldLongLabel(d, d.id)}>{fieldLongLabel(d, d.id)}</span><span class="kind">{d.kind}</span></div>
+                  <div class="val">{v}{#if unit}<small>{unit}</small>{/if}</div>
+                  <div class="foot">
+                    <span class="id" title={d.source}>{d.id}{#if r?.state}<span class="state"> · {value(r.state)}</span>{/if}</span>
+                    {#if d.toggle_action}
+                      <svg class="act" viewBox="0 0 24 24" aria-label={d.toggle_action}><title>{d.toggle_action}</title><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>
+                    {/if}
+                  </div>
+                </div>
+              {/each}
+            </div>
+          </section>
+        {/each}
+      {/if}
+    </div>
   </div>
 </div>
 
 <style>
-  .explorer { height: 100%; display: flex; flex-direction: column; gap: var(--u); min-height: 0; }
+  .explorer { height: 100%; min-height: 0; display: flex; gap: var(--gap); }
+  .main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
+
+  /* Context line */
   header { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 2); flex-wrap: wrap; }
-  .ctx { display: flex; align-items: baseline; gap: var(--u); font-size: var(--fs-m); }
-  .k { color: var(--muted); font-size: var(--fs-xs); letter-spacing: 0.1em; text-transform: uppercase; }
-  .tag { font-size: var(--fs-xs); padding: 0.1em 0.5em; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); text-transform: uppercase; }
-  .hot { color: var(--accent); border-color: var(--accent); }
-  .present { display: flex; gap: calc(var(--u) * 0.6); align-items: center; flex-wrap: wrap; }
-  .pf { font-size: var(--fs-xs); padding: 0.1em 0.5em; border-radius: calc(var(--radius) * 0.5); background: var(--track); color: var(--dim); }
-  .pf.on { color: var(--bg); background: var(--ok); }
-  .seq { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-  nav { display: flex; gap: calc(var(--u) * 0.6); align-items: center; flex-wrap: wrap; }
-  nav button {
-    min-height: calc(var(--hit) * 0.8);
-    padding: 0 calc(var(--u) * 1.8);
+  .ctx, .present { display: flex; align-items: center; gap: calc(var(--u) * 0.7); flex-wrap: wrap; }
+  .k { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .ctx b { font-family: var(--font-display); font-size: var(--fs-m); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-right: calc(var(--u) * 0.5); }
+  .tag, .pf {
+    font-family: var(--font-display);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.2em 0.6em;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.4);
+    color: var(--muted);
+    background: var(--raised);
+  }
+  .tag.info { color: var(--info); border-color: color-mix(in srgb, var(--info) 45%, var(--line)); }
+  .tag.hot { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+  .pf { text-transform: none; font-family: ui-monospace, 'Cascadia Mono', monospace; font-weight: 500; color: var(--dim); background: none; }
+  .pf.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+  .seq { font-family: ui-monospace, 'Cascadia Mono', monospace; font-size: var(--fs-xs); color: var(--dim); font-variant-numeric: tabular-nums; margin-left: calc(var(--u) * 0.5); }
+
+  /* Categories: tabs on top, or a list at the side on bar displays */
+  .tabs { display: flex; align-items: center; gap: calc(var(--u) * 0.6); flex-wrap: wrap; padding-bottom: calc(var(--u) * 1.2); border-bottom: 1px solid var(--line); }
+  .cat {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--u) * 0.8);
+    min-height: var(--hit);
+    padding: 0 calc(var(--u) * 1.6);
+    font-family: var(--font-display);
+    font-size: var(--fs-m);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.5);
+    cursor: pointer;
+  }
+  .cat small { font-family: ui-monospace, 'Cascadia Mono', monospace; font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0; color: var(--dim); }
+  .cat.active { color: var(--text); border-color: var(--accent); background: var(--raised); }
+  .cat.active small { color: var(--accent-text); }
+  .tools { margin-left: auto; display: flex; align-items: center; gap: calc(var(--u) * 1.6); }
+  .side {
+    flex: 0 0 calc(var(--fs) * 15);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 0.5);
+    padding: var(--u);
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    color: var(--muted);
-    cursor: pointer;
+    min-height: 0;
+    overflow-y: auto;
   }
-  nav button small { margin-left: 0.4em; color: var(--dim); }
-  nav button.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
-  nav button.active small { color: color-mix(in srgb, var(--bg) 70%, transparent); }
-  .toggle { margin-left: auto; font-size: var(--fs-s); color: var(--muted); display: flex; gap: 0.4em; align-items: center; }
-  .toggle input { width: 1.2em; height: 1.2em; accent-color: var(--accent); }
-  .content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--fs) * 13), 1fr)); gap: calc(var(--u) * 0.8); }
-  .cell { background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.7); padding: calc(var(--u) * 1) calc(var(--u) * 1.4); min-width: 0; }
-  .top { display: flex; justify-content: space-between; gap: var(--u); }
-  .label { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kind { font-size: var(--fs-xs); color: var(--dim); }
-  .val { font-size: var(--fs-l); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .id { font-size: var(--fs-xs); color: var(--dim); font-family: ui-monospace, 'Cascadia Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .state { color: var(--muted); }
-  .act { color: var(--accent); opacity: 0.7; }
-  .empty .val { color: var(--dim); }
-  .empty { opacity: 0.6; }
+  .side .cat { justify-content: space-between; min-height: calc(var(--hit) * 0.85); background: none; border-color: transparent; }
+  .side .cat.active { border-color: var(--accent); background: var(--raised); }
+  .side-tools { margin-top: auto; display: flex; flex-direction: column; gap: var(--u); padding-top: var(--u); border-top: 1px solid var(--line); }
+  .filter {
+    min-height: calc(var(--hit) * 0.85);
+    width: calc(var(--fs) * 16);
+    max-width: 100%;
+    padding: 0 calc(var(--u) * 1.4);
+    background: var(--track);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.5);
+    font-family: var(--font-body);
+    font-size: var(--fs-m);
+    color: var(--text);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .side .filter { width: 100%; }
+  .filter:focus { outline: 1px solid var(--accent); }
+  .toggle { display: flex; gap: calc(var(--u) * 0.8); align-items: center; font-family: var(--font-display); font-size: var(--fs-s); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; cursor: pointer; }
+  .toggle input { width: 1.25em; height: 1.25em; accent-color: var(--accent); }
+
+  /* Fields */
+  .content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: calc(var(--gap) * 1.4); }
+  h3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 var(--u);
+    padding-bottom: calc(var(--u) * 0.8);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-display);
+    font-size: var(--fs-m);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h3 small { font-family: ui-monospace, 'Cascadia Mono', monospace; font-size: var(--fs-xs); font-weight: 400; letter-spacing: 0; color: var(--dim); text-transform: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--fs) * 14), 1fr)); gap: calc(var(--u) * 0.9); }
+  .cell {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 0.3);
+    min-width: 0;
+    padding: calc(var(--u) * 1.1) calc(var(--u) * 1.4) calc(var(--u) * 0.9);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.6);
+  }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--u); }
+  .label { font-size: var(--fs-s); font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kind { flex: none; font-family: ui-monospace, 'Cascadia Mono', monospace; font-size: var(--fs-xs); color: var(--dim); }
+  .val {
+    font-family: var(--font-display);
+    font-size: var(--fs-xl);
+    font-weight: 600;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .val small { margin-left: 0.25em; font-size: 0.55em; font-weight: 600; color: var(--muted); }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--u); padding-top: calc(var(--u) * 0.6); border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+  .id { font-family: ui-monospace, 'Cascadia Mono', monospace; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .state { color: var(--text); }
+  .act { flex: none; width: 1.1em; height: 1.1em; fill: var(--accent); opacity: 0.85; }
+  .on .val { color: var(--ok); }
+  .off .val { color: var(--muted); }
   .warning .val { color: var(--warn); }
-  .danger .val, .critical .val { color: var(--danger); }
-  pre { margin: 0; font-size: var(--fs-s); color: var(--muted); font-family: ui-monospace, 'Cascadia Mono', monospace; user-select: text; -webkit-user-select: text; }
+  .danger .val, .critical .val { color: var(--crit); }
+  .empty { opacity: 0.55; }
+  .empty .val { color: var(--dim); }
+  .empty-note { margin: 0; color: var(--muted); font-size: var(--fs-m); }
+
+  /* Bar displays: less height for the context line, more for the fields */
+  .bar .main { gap: var(--u); }
+  .bar .grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--fs) * 13), 1fr)); }
 </style>

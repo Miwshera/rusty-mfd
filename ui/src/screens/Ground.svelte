@@ -18,6 +18,7 @@
   import { display } from '../lib/profile.svelte';
   import { hasWeapons as armed } from '../lib/format';
   import { t } from '../lib/i18n/index.svelte';
+  import { SWITCHES } from '../lib/actionlists';
 
   const snap = $derived(telemetry.snap);
   const vehicle = $derived(snap?.data.vehicle);
@@ -82,7 +83,7 @@
       {#snippet aside()}
         {#if systemsOn.total}<span class="tag warn">{t('head.systems_on', systemsOn)}</span>{/if}
       {/snippet}
-      <Flags ids={SYSTEMS} columns={3} stretch />
+      <Flags ids={SYSTEMS} columns={3} stretch actions={SWITCHES} />
     </Panel>
   {:else if id === 'vehicle'}
     <Panel title={vehicle?.name || t('panel.vehicle')} stretch>

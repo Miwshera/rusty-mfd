@@ -23,7 +23,7 @@ use sc_telemetry_proto::v1::{
 /// Frames per second of the generated scenarios; the game's default is 20.
 pub const FPS: u32 = 20;
 /// Names accepted by [`scenario`].
-pub const SCENARIOS: &[&str] = &["tour", "quantum", "on-foot", "turret", "no-helmet"];
+pub const SCENARIOS: &[&str] = &["tour", "quantum", "on-foot", "turret", "crew", "no-helmet"];
 
 /// Builds one frame step by step. Each step adds the sub-frames of a situation.
 #[derive(Clone, Debug, Default)]
@@ -518,6 +518,7 @@ pub fn scenario(name: &str) -> Option<Vec<TelemetryStreamResponse>> {
         "on-foot" => g.phase(600.0, |_, b| b.on_foot()),
         "no-helmet" => g.no_helmet(),
         "turret" => g.phase(600.0, |_, b| b.turret()),
+        "crew" => g.phase(600.0, |_, b| b.crew(ActorOperatorMode::Salvage)),
         _ => return None,
     }
     Some(g.frames)

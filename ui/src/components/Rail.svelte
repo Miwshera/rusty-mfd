@@ -8,6 +8,7 @@
   import type { MessageKey } from '../lib/i18n/en';
   import type { RailPosition } from '../lib/rail.svelte';
   import { layout } from '../lib/layout.svelte';
+  import { actions } from '../lib/actions.svelte';
 
   let {
     position,
@@ -47,6 +48,10 @@
       <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4M14 6l4 4" /></svg>
       <span class="sub">{t('layout.edit')}</span>
     </button>
+  {/if}
+  {#if actions.on}
+    <!-- Taps on this display reach the game. -->
+    <span class="actions-on" title={t('actions.on.hint')}><span class="pip"></span>{t('actions.on')}</span>
   {/if}
   {#if onabout}
     <button class="about" onclick={onabout} title={t('about.open')} aria-label={t('about.open')}>
@@ -115,6 +120,25 @@
   /* About: an icon only, a small square beside the screens. */
   .about { flex: none; color: var(--muted); }
   .horizontal .about { width: calc(var(--rail-h) - 2 * var(--u)); padding: 0; justify-content: center; }
+  /* Game actions are on: a small amber tag, at the far end of a horizontal rail. */
+  .actions-on {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    padding: calc(var(--u) * 0.4) calc(var(--u) * 0.8);
+    font-family: var(--font-display);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--accent-text);
+    border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--line));
+    border-radius: calc(var(--radius) * 0.6);
+  }
+  .horizontal .actions-on { margin-left: auto; align-self: center; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-s); white-space: nowrap; }
+  .pip { width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--accent); flex: none; }
   button.active { border-color: var(--line); background: var(--track); color: var(--text); }
   .auto.active { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
   .lbl { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

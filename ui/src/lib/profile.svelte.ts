@@ -49,10 +49,11 @@ export function canvasFor(p: DisplayProfile): Canvas {
 }
 
 /** The layout in use, for screens that arrange panels differently per layout. */
-export const display = $state<{ layout: Layout }>({ layout: 'wide' });
+export const display = $state<{ layout: Layout; height: number }>({ layout: 'wide', height: 1080 });
 
 export function applyProfile(p: DisplayProfile, c: Canvas): void {
   display.layout = c.layout;
+  display.height = c.height;
   const root = document.documentElement;
   root.style.setProperty('--w', `${c.width}px`);
   root.style.setProperty('--h', `${c.height}px`);

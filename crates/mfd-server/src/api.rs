@@ -405,3 +405,124 @@ pub async fn delete_layout(
     });
     StatusCode::NO_CONTENT.into_response()
 }
+
+// ---------------------------------------------------------------------------------------------
+// Game actions
+
+#[derive(Serialize)]
+pub struct ActionsInfo {
+    /// Switched on in the settings.
+    enabled: bool,
+    /// This request may switch them (it comes from the computer that runs RustyMFD).
+    can_enable: bool,
+    /// The game offers actions at all ("Game Telemetry Actions" is on and the game is connected).
+    game: bool,
+    /// The actions RustyMFD offers that the game accepts now.
+    available: Vec<ActionDto>,
+}
+
+#[derive(Serialize)]
+pub struct ActionDto {
+    name: String,
+    holdable: bool,
+}
+
+pub async fn get_actions(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Json<ActionsInfo> {
+    let game = state.hub.actions();
+    let available = game
+        .as_deref()
+        .map(|g| {
+            mfd_core::actions::offered(g)
+                .into_iter()
+                .map(|a| ActionDto {
+                    name: a.action_name.clone(),
+                    holdable: a.holdable,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Json(ActionsInfo {
+        enabled: state.config().actions.enabled,
+        can_enable: crate::auth::is_local_request(peer, &headers),
+        game: game.is_some_and(|g| !g.is_empty()),
+        available,
+    })
+}
+
+#[derive(Deserialize)]
+pub struct ActionsSwitch {
+    enabled: bool,
+}
+
+/// Switches game actions on or off. Only from this computer: once on, every device with the
+/// token can trigger actions, so another device must not be able to switch that on.
+pub async fn put_actions(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Result<Json<ActionsSwitch>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    // Who asks comes first: another device learns nothing from a malformed body.
+    if !crate::auth::is_local_request(peer, &headers) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "game actions can only be switched on the computer that runs RustyMFD",
+        );
+    }
+    let body = match body {
+        Ok(Json(b)) => b,
+        Err(e) => return error(StatusCode::BAD_REQUEST, e.body_text()),
+    };
+    state.update_config(|c| c.actions.enabled = body.enabled);
+    tracing::info!(enabled = body.enabled, "game actions");
+    StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct TriggerBody {
+    hold_ms: Option<u32>,
+}
+
+/// Triggers one game action the player pressed. Only allowed actions the game offers, only while
+/// actions are switched on.
+pub async fn trigger_action(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    Path(name): Path<String>,
+    body: Option<Json<TriggerBody>>,
+) -> Response {
+    if !state.config().actions.enabled {
+        return error(StatusCode::FORBIDDEN, "game actions are switched off");
+    }
+    let offered = state.hub.actions().and_then(|g| {
+        mfd_core::actions::offered(&g)
+            .into_iter()
+            .find(|a| a.action_name == name)
+            .cloned()
+    });
+    let Some(action) = offered else {
+        return error(
+            StatusCode::NOT_FOUND,
+            format!("the action `{name}` is not available"),
+        );
+    };
+    let Some(link) = state.hub.link() else {
+        return error(StatusCode::CONFLICT, "not connected to the game");
+    };
+    let hold_ms = body
+        .and_then(|Json(b)| b.hold_ms)
+        .filter(|ms| *ms > 0 && action.holdable)
+        .map(|ms| ms.min(mfd_core::actions::MAX_HOLD_MS));
+    tracing::info!(action = %name, ?hold_ms, %peer, "game action");
+    match mfd_core::actions::trigger(&link, &name, hold_ms).await {
+        Ok(status) => {
+            Json(json!({ "status": mfd_core::actions::status_word(status) })).into_response()
+        }
+        Err(e) => error(StatusCode::BAD_GATEWAY, e.to_string()),
+    }
+}

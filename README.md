@@ -26,6 +26,10 @@ EVA, flying, driving, in a turret or at a crew station.
   profiles for dedicated displays: Lian Li 8.8" (1920×480), Corsair Xeneon Edge (2560×720,
   touch), 1080p, 7" 800×480, tablet portrait. Add your own or define a custom one in the
   settings.
+- **Touch controls (game actions)**, off until you switch them on: lamps such as shields,
+  decoupled or lights become switches, and buttons appear for radar ping, scan, landing request,
+  helmet, flashlight, the station modes of crew seats (salvage, mining, scan), and 34 emotes.
+  See [Game actions](#game-actions).
 - **Data explorer**: every field the game sends, live, grouped by sub-frame. Use it to see what
   the API offers in each situation.
 - **GUI or headless**: the app window, or only the integrated web server for browsers and other
@@ -98,6 +102,23 @@ headless run the one given with `--profile` (not saved; choosing a default in Se
 
 URL parameters: `profile=<id>`, `screen=explorer|settings|pilot|…` (pin a screen), `rate=<hz>`.
 
+### Game actions
+
+RustyMFD can trigger game actions from touch controls: lamps with a matching toggle become
+switches (a short bar on their bottom edge), other actions get buttons of their own, and the on-foot
+screen gets character actions and emotes. Off by default.
+
+1. In Star Citizen set **Game Telemetry Actions** to **Yes** (in the same options as *Game Telemetry*).
+2. In RustyMFD open **Setup › Game actions** and tick *Allow game actions*. This works only on
+   the computer that runs RustyMFD, not from another device.
+
+`rusty-mfd --list-actions` prints what the game currently allows. RustyMFD offers only a fixed
+selection of them, checked by its server: nothing that destroys, ejects or dumps cargo
+(self-destruct, eject, emergency exit, jettison) and no device settings (VR, head tracking, FOIP).
+A control acts when your finger comes up on it after a short moment, so brushing past it or
+sliding off does nothing; while panels are being arranged, nothing acts. While game actions are on,
+every device with the access token can trigger them: share RustyMFD only on a network you trust.
+
 ### Display profiles
 
 Put JSON files into `<config dir>/rusty-mfd/profiles/` (`%APPDATA%\rusty-mfd\profiles` on
@@ -166,7 +187,7 @@ cargo xwin build --release --target x86_64-pc-windows-msvc
 ## Development
 
 ```sh
-# Generated telemetry: tour, quantum, on-foot, turret, no-helmet
+# Generated telemetry: tour, quantum, on-foot, turret, crew, no-helmet
 cargo run -- --headless --mock tour
 
 # Record a real session (written to session-<date>_<time>.sccap, never over an older one),
@@ -262,8 +283,9 @@ What RustyMFD does with your data, so you know before you install it:
 - **Deleting**: remove the `rusty-mfd` folder in your config directory (`%APPDATA%` on Windows,
   `~/.config` on Linux), and *Forget* the passphrase in Setup (or delete the
   `rusty-mfd` entry in your keyring).
-- **Game actions**: none yet. When they come, only a button you press triggers one; telemetry
-  never does.
+- **Game actions**: off unless you switch them on, and only on this computer. Then only a
+  control you press triggers one; telemetry never does. Each triggered action is logged with the
+  address of the device that sent it.
 - **Limitations**: the game reports neither the helmet nor a cooldown timer; the breathing alerts
   and the cooldown display are derived from other values (see [Features](#features)). They are
   an aid, not a guarantee.

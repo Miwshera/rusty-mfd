@@ -29,6 +29,8 @@ pub struct Config {
     pub updates: crate::update::UpdateConfig,
     pub server: ServerConfig,
     pub window: WindowConfig,
+    /// Game actions from touch controls.
+    pub actions: ActionsConfig,
     /// Panel arrangements chosen by the user: profile id → screen → panel ids in slot order.
     /// A screen without an entry uses its designed order.
     pub layouts: BTreeMap<String, Layouts>,
@@ -81,6 +83,13 @@ pub struct ServerConfig {
     pub max_rate_hz: u32,
 }
 
+/// Game actions: off until the user switches them on, on the computer that runs RustyMFD.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ActionsConfig {
+    pub enabled: bool,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WindowConfig {
@@ -101,6 +110,7 @@ impl Default for Config {
             updates: crate::update::UpdateConfig::default(),
             server: ServerConfig::default(),
             window: WindowConfig::default(),
+            actions: ActionsConfig::default(),
             layouts: BTreeMap::new(),
         }
     }

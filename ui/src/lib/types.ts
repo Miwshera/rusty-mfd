@@ -206,3 +206,17 @@ export interface UpdateStatus {
     | { kind: 'downloading'; percent: number | null }
     | { kind: 'error'; message: string };
 }
+
+/** `/api/actions`: the game actions RustyMFD offers now. */
+export interface ActionsInfo {
+  /** Switched on in the settings. */
+  enabled: boolean;
+  /** This device may switch them (it is the computer that runs RustyMFD). */
+  can_enable: boolean;
+  /** The game offers actions at all. */
+  game: boolean;
+  available: { name: string; holdable: boolean }[];
+}
+
+/** The game's answer to a triggered action. */
+export type TriggerStatus = 'ok' | 'filtered' | 'rate_limited' | 'unknown' | 'inactive' | 'hold_not_allowed' | 'failed';

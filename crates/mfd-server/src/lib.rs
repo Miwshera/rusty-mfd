@@ -163,6 +163,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/update/check", post(api::update_check))
         .route("/api/update/install", post(api::update_install))
         .route("/api/window/profile", post(api::window_profile))
+        .route("/api/actions", get(api::get_actions).put(api::put_actions))
+        .route("/api/actions/{name}", post(api::trigger_action))
         .route("/api/layouts/{profile}", get(api::get_layouts))
         .route(
             "/api/layouts/{profile}/{screen}",

@@ -10,6 +10,7 @@
   import { display } from '../lib/profile.svelte';
   import { debugBar, DEBUG_SETTINGS, type DebugSetting } from '../lib/debugbar.svelte';
   import { updates } from '../lib/update.svelte';
+  import { actions } from '../lib/actions.svelte';
   import type { Density, DisplayProfile, Info, Layout, ProfileEntry, Units } from '../lib/types';
 
   let info = $state<Info | null>(null);
@@ -107,7 +108,7 @@
 
   // Three columns on monitors, a category list with one group at a time on bar displays,
   // one scrolling column on small and portrait screens.
-  type Group = 'connection' | 'display' | 'device' | 'alerts' | 'updates';
+  type Group = 'connection' | 'display' | 'device' | 'alerts' | 'actions' | 'updates';
   const shape = $derived(display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
   let group = $state<Group>('connection');
   // The custom display folds into the profile panel; open while it is the profile in use.
@@ -128,6 +129,7 @@
     { id: 'display', title: t('settings.group.display'), summary: current ? `${current.name}${current.fill ? '' : ` · ${current.width}×${current.height}`}` : '' },
     { id: 'device', title: t('settings.group.device'), summary: `${i18n.locale.name} · ${speedUnit} · ${tempUnit}` },
     { id: 'alerts', title: t('settings.group.alerts'), summary: `${t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')} · ${t(shared ? 'settings.devices.shared' : 'settings.devices.local_only')}` },
+    { id: 'actions', title: t('settings.actions.title'), summary: t(actions.info?.enabled ? 'settings.actions.on' : 'settings.actions.off') },
     { id: 'updates', title: t('settings.updates.title'), summary: `${t('settings.updates.version')} ${upd?.current ?? info?.version ?? ''}${updState ? ` · ${updState.text}` : ''}` },
   ]);
 
@@ -311,6 +313,34 @@
   </Panel>
 {/snippet}
 
+{#snippet actionsPanel()}
+  {const a = $derived(actions.info)}
+  <Panel title={t('settings.actions.title')}>
+    {#snippet aside()}<span class={['state', { on: a?.enabled }]}>{t(a?.enabled ? 'settings.actions.on' : 'settings.actions.off')}</span>{/snippet}
+    <p>{t('settings.actions.what')}</p>
+    {#if a?.can_enable}
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={a.enabled}
+          onchange={(e) => run(() => actions.setEnabled(e.currentTarget.checked), t('settings.msg.saved'))}
+        />
+        {t('settings.actions.enable')}
+      </label>
+    {:else if a}
+      <p class="hint">{t('settings.actions.local_only')}</p>
+    {/if}
+    {#if a?.enabled}
+      <p class={['hint', { warn: !a.game }]}>
+        {a.game ? t('settings.actions.offered', { n: a.available.length }) : t('settings.actions.game_off')}
+      </p>
+    {:else}
+      <p class="hint">{t('settings.actions.game_setting')}</p>
+    {/if}
+    <p class="hint warn">{t('settings.actions.trust')}</p>
+  </Panel>
+{/snippet}
+
 {#snippet updatesPanel()}
   <Panel title={t('settings.updates.title')}>
     {#snippet aside()}<span class="version">{t('settings.updates.version')} {upd?.current ?? info?.version ?? ''}</span>{/snippet}
@@ -353,19 +383,21 @@
       {:else if group === 'display'}{@render displayPanel()}
       {:else if group === 'device'}{@render devicePanel()}{@render unitsPanel()}
       {:else if group === 'alerts'}{@render alertsPanel()}{@render devicesPanel()}
+      {:else if group === 'actions'}{@render actionsPanel()}
       {:else}{@render updatesPanel()}
       {/if}
     </div>
   </div>
 {:else if shape === 'columns'}
   <div class="settings columns">
-    <div class="col">{@render connectionPanel()}{@render devicesPanel()}</div>
+    <div class="col">{@render connectionPanel()}{@render actionsPanel()}{@render devicesPanel()}</div>
     <div class="col">{@render displayPanel()}{@render devicePanel()}</div>
     <div class="col">{@render unitsPanel()}{@render alertsPanel()}{@render updatesPanel()}</div>
   </div>
 {:else}
   <div class="settings column">
     {@render connectionPanel()}
+    {@render actionsPanel()}
     {@render displayPanel()}
     {@render devicePanel()}
     {@render unitsPanel()}
@@ -434,6 +466,9 @@
   p { margin: 0; font-size: var(--fs-m); line-height: 1.45; }
   .muted { color: var(--muted); }
   .hint { font-size: var(--fs-s); font-weight: 500; color: var(--muted); line-height: 1.45; }
+  .hint.warn { color: var(--accent-text); }
+  .state { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .state.on { color: var(--accent-text); }
   label, .lbl {
     display: flex;
     flex-direction: column;

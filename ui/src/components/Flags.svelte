@@ -1,16 +1,21 @@
 <script lang="ts">
   // A grid of on/off fields (power, IFCS settings, ...). Lit when on, struck when not installed.
   import { telemetry } from '../lib/telemetry.svelte';
+  import { actions as game } from '../lib/actions.svelte';
+  import { press } from '../lib/press';
   import { fieldLabel, fieldLongLabel, value } from '../lib/i18n/index.svelte';
 
   // `fill`: the tiles share the panel's height (up to a limit) instead of staying compact.
   // `stretch`: the tiles share all of it, as large touch-sized tiles.
+  // `actions`: field id → game action. While game actions are on, those lamps are switches
+  // (a bar along the bottom edge tells them from lamps that only show).
   let {
     ids,
     columns = 3,
     fill = false,
     stretch = false,
-  }: { ids: string[]; columns?: number; fill?: boolean; stretch?: boolean } = $props();
+    actions = {},
+  }: { ids: string[]; columns?: number; fill?: boolean; stretch?: boolean; actions?: Record<string, string> } = $props();
 
   // Enum fields (gear, doors) light up in their "active" states and show the state as text.
   const ACTIVE_STATES = new Set(['DEPLOYED', 'DEPLOYING', 'OPENED', 'LOCKED']);
@@ -22,12 +27,24 @@
     {const def = $derived(telemetry.def(id))}
     {const on = $derived(r?.on ?? (r?.state !== undefined && ACTIVE_STATES.has(r.state)))}
     {const na = $derived(r !== undefined && r.on === undefined && r.state === undefined)}
-    <div
-      class={["flag", { on, na, empty: !r }]}
-      title={fieldLongLabel(def, id)}
-    >
-      {fieldLabel(def, id)}{#if r?.state && r.on === undefined}&nbsp;<small>{value(r.text)}</small>{/if}
-    </div>
+    {const act = $derived(actions[id] && game.has(actions[id]) ? actions[id] : null)}
+    {#if act}
+      <button
+        type="button"
+        class={['flag', 'switch', game.states[act], { on, empty: !r }]}
+        title={fieldLongLabel(def, id)}
+        {@attach press({ onpress: () => game.trigger(act, { watch: () => `${telemetry.field(id)?.on}|${telemetry.field(id)?.state}` }) })}
+      >
+        {fieldLabel(def, id)}{#if r?.state && r.on === undefined}&nbsp;<small>{value(r.text)}</small>{/if}
+      </button>
+    {:else}
+      <div
+        class={["flag", { on, na, empty: !r }]}
+        title={fieldLongLabel(def, id)}
+      >
+        {fieldLabel(def, id)}{#if r?.state && r.on === undefined}&nbsp;<small>{value(r.text)}</small>{/if}
+      </div>
+    {/if}
   {/each}
 </div>
 
@@ -79,6 +96,40 @@
     border-color: color-mix(in srgb, var(--accent) 55%, var(--panel));
   }
   small { font-size: 0.8em; font-weight: 500; opacity: 0.85; }
+  /* Switches: a short bar on the bottom edge, slate when off, amber when on. */
+  .switch {
+    position: relative;
+    font: inherit;
+    font-family: var(--font-display);
+    font-size: var(--fs-m);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--muted) 40%, var(--panel));
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: max(3px, 12%);
+    width: min(1.6em, 30%);
+    height: 3px;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    background: var(--muted);
+    opacity: 0.7;
+  }
+  .switch.on { color: var(--accent-text); border-color: var(--accent); }
+  .switch.on::after { background: var(--accent); opacity: 1; }
+  .switch:global([data-pressed]) { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); border-color: var(--accent-text); }
+  .switch.waiting { border-color: var(--info); box-shadow: inset 0 0 0 1px var(--info); }
+  .switch.waiting::after { background: var(--info); }
+  .switch.refused { border-color: var(--crit); background: color-mix(in srgb, var(--crit) 30%, var(--panel)); color: #fecaca; }
+  .switch.refused::after { background: var(--crit); }
   .na { text-decoration: line-through; color: var(--dim); background: transparent; }
   .empty { color: var(--dim); border-style: dashed; background: transparent; }
 </style>

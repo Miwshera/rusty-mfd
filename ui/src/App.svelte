@@ -16,6 +16,8 @@
   import { applyProfile, canvasFor } from './lib/profile.svelte';
   import Alerts from './components/Alerts.svelte';
   import UpdateBanner from './components/UpdateBanner.svelte';
+  import ActionHint from './components/ActionHint.svelte';
+  import { actions } from './lib/actions.svelte';
   import { display } from './lib/profile.svelte';
   import { rail, railPosition } from './lib/rail.svelte';
   import { arrangeable, layout, pilotVariant } from './lib/layout.svelte';
@@ -25,6 +27,7 @@
   import { debugBar } from './lib/debugbar.svelte';
 
   telemetry.start();
+  actions.start();
 
   const profile = $derived(telemetry.hello?.profile);
   const canvas = $derived(profile ? canvasFor(profile) : null);
@@ -86,6 +89,7 @@
           </div>
         {/key}
         <UpdateBanner />
+        <ActionHint />
         <Alerts />
       </main>
     </div>

@@ -208,6 +208,7 @@ async fn start(cli: &Cli) -> anyhow::Result<Started> {
             .frames(frames)
             .interval(Duration::from_millis(50))
             .end_stream()
+            .list_actions(mock::ListActions::Ok(mfd_core::actions::mock_list()))
             .start()
             .await;
         hub.connect(server.addr().to_string(), None);
@@ -224,6 +225,7 @@ async fn start(cli: &Cli) -> anyhow::Result<Started> {
         let server = mock::MockServer::builder()
             .frames(frames.into_iter().skip(skip))
             .interval(Duration::from_millis(50))
+            .list_actions(mock::ListActions::Ok(mfd_core::actions::mock_list()))
             .start()
             .await;
         hub.connect(server.addr().to_string(), None);

@@ -20,6 +20,10 @@
   import { display } from '../lib/profile.svelte';
   import { fieldLabel, t, value } from '../lib/i18n/index.svelte';
   import { hasWeapons as armed } from '../lib/format';
+  import Tap from '../components/Tap.svelte';
+  import ActionGrid from '../components/ActionGrid.svelte';
+  import { actions } from '../lib/actions.svelte';
+  import { SEATED, SHIP, SWITCHES } from '../lib/actionlists';
 
   const snap = $derived(telemetry.snap);
   const ship = $derived(snap?.context.kind === 'pilot' && snap.context.vehicle === 'ship');
@@ -32,11 +36,20 @@
   const scm = $derived(master?.text === 'SCM' && !quantum);
   // The bar has room for few panels: power and flight control share one there.
   const bar = $derived(display.layout === 'bar');
+  // Tall bars (Xeneon Edge, 720 px) have room for power and flight control as two panels.
+  const shortBar = $derived(bar && display.height < 600);
   // Small screens (800×480, tablets) keep the flowing panels: the grid would cramp them.
   const grid = $derived(display.layout === 'wide');
   const POWER = ['pwr_plants', 'pwr_engines', 'pwr_shields', 'pwr_weapons', 'pwr_coolers', 'pwr_life_support', 'pwr_sensors', 'pwr_shield_emitters', 'pwr_gravity_gen'];
   const IFCS = ['ifcs_coupled', 'ifcs_g_safe', 'ifcs_esp', 'ifcs_cruise', 'ifcs_speed_limiter', 'ifcs_prox_assist', 'ifcs_gravity_comp', 'lights', 'doors_lock'];
   const mode = $derived(value(snap?.sub.operator_mode?.replaceAll('_', ' ')));
+  const WEAPON_SETTINGS = ['wpn_gimbal', 'wpn_stagger', 'wpn_prec_lines', 'wpn_pip_fade', 'wpn_single_pip', 'wpn_lag_pip'];
+  // Game actions on: buttons join the panels (off, the screen is exactly as before).
+  const tr = (list: typeof SHIP) => list.map((a) => ({ ...a, label: t(a.label) }));
+  const shipActions = $derived(tr(ship ? [...SHIP, ...SEATED] : SEATED));
+  // The bar has room for four.
+  const barActions = $derived(tr(SHIP.filter((a) => ['v_flightready', 'v_invoke_ping', 'v_scanning_trigger_scan', 'v_atc_request'].includes(a.name))));
+  const weaponSettings = $derived(WEAPON_SETTINGS.some((id) => actions.has(SWITCHES[id])));
 
   // Slots in their designed order; the bar has its own set (power and flight control share one,
   // weapons and contract stack in `side`).
@@ -65,8 +78,8 @@
   {#if id === 'nav'}
     <Panel title={t('panel.navigation')} span={2} accent stretch>
       {#snippet aside()}
-        {#if master}<span class="master">{fieldLabel(telemetry.def('master_mode'), 'master_mode')}: <b>{value(master.text)}</b></span>{/if}
-        {#if mode}<span class="mode" title={t('pilot.seat_mode')}>{mode}</span>{/if}
+        {#if master}<Tap name="v_master_mode_cycle" watch={() => telemetry.field('master_mode')?.text}><span class="master">{fieldLabel(telemetry.def('master_mode'), 'master_mode')}: <b>{value(master.text)}</b></span></Tap>{/if}
+        {#if mode}<Tap name="v_operator_mode_cycle_forward" watch={() => telemetry.snap?.sub.operator_mode}><span class="mode" title={t('pilot.seat_mode')}>{mode}</span></Tap>{/if}
       {/snippet}
       <div class="navc">
       <div class="flight">
@@ -74,20 +87,20 @@
         <div class="cols" style:--n={3}>
           <Readout id="radar_alt" size="l" />
           <VerticalSpeed />
-          <Readout id="g_current" size="l" />
+          <Tap name="v_ifcs_reset_gmeter_max"><Readout id="g_current" size="l" /></Tap>
         </div>
       </div>
       <Compass />
       <div class="fuel">
         {#if ship && !scm}
-          <QuantumBar />
+          <Tap name="v_toggle_qdrive_engagement" block watch={() => telemetry.snap?.sub.quantum}><QuantumBar /></Tap>
         {:else}
           <div class="box"><Meter id="h2_fuel" size="l" /></div>
         {/if}
         <div class="fuel-row">
           {#if ship && scm}<Meter id="qt_fuel" tone="info" />{:else if ship}<Meter id="h2_fuel" />{/if}
           <Meter id="boost_reserves" />
-          <Flags ids={['boost_engaged', 'is_landed', 'gear']} columns={3} stretch />
+          <Flags ids={['boost_engaged', 'is_landed', 'gear']} columns={3} stretch actions={SWITCHES} />
         </div>
       </div>
       <div class="foot"><Location inline /></div>
@@ -95,38 +108,60 @@
     </Panel>
   {:else if id === 'ship'}
     <Panel title={vehicle?.name || t('panel.vehicle')} stretch>
-      {#if ship}<ShieldFaces />{/if}
-      <Meter id="hull" />
-      {#if ship}<Meter id="shields" tone="info" />{/if}
-      <Annunciators columns={5} />
+      {#if actions.on && !bar}
+        <!-- Room for the buttons: the ring beside hull and shields. -->
+        <div class="shiprow">
+          {#if ship}<ShieldFaces />{/if}
+          <div class="meters">
+            <Meter id="hull" />
+            {#if ship}<Meter id="shields" tone="info" />{/if}
+          </div>
+        </div>
+        <Annunciators columns={5} />
+        <ActionGrid items={shipActions} columns={4} />
+      {:else}
+        {#if ship}<ShieldFaces />{/if}
+        <Meter id="hull" />
+        {#if ship}<Meter id="shields" tone="info" />{/if}
+        <Annunciators columns={5} />
+        {#if bar && ship}<ActionGrid items={barActions} columns={2} />{/if}
+      {/if}
     </Panel>
-  {:else if id === 'systems' && bar}
+  {:else if id === 'systems' && shortBar}
     <Panel title={t('panel.systems')} stretch>
-      <Flags ids={[...POWER.slice(0, 6), ...IFCS.slice(0, 6)]} columns={3} fill />
+      <Flags ids={[...POWER.slice(0, 6), ...IFCS.slice(0, 6)]} columns={3} fill actions={SWITCHES} />
     </Panel>
   {:else if id === 'systems'}
     <Panel title={t('panel.power')} stretch>
-      <Flags ids={POWER} columns={3} fill />
+      <Flags ids={POWER} columns={3} fill actions={SWITCHES} />
     </Panel>
     <Panel title={t('panel.flight_control')} stretch>
-      <Flags ids={IFCS} columns={3} fill />
+      <Flags ids={IFCS} columns={3} fill actions={SWITCHES} />
     </Panel>
   {:else if id === 'side'}
     {#if hasWeapons}
       <Panel title={t('panel.weapons')} stretch>
-        <Weapons max={3} />
+        <Weapons max={actions.on ? 2 : 3} />
       </Panel>
     {/if}
-    <Panel title={t('panel.contract')}>
-      <Contract />
-    </Panel>
+    {#if actions.on}
+      <!-- Actions on: the rest of the ship's buttons take the contract's place on the bar. -->
+      <Panel title={t('panel.actions')}>
+        <ActionGrid items={tr([...(ship ? SHIP.filter((a) => !barActions.some((b) => b.name === a.name)) : []), ...SEATED])} columns={2} />
+      </Panel>
+    {:else}
+      <Panel title={t('panel.contract')}>
+        <Contract />
+      </Panel>
+    {/if}
   {:else if id === 'contract'}
     <Panel title={t('panel.contract')} stretch>
       <Contract full />
     </Panel>
   {:else if id === 'weapons'}
     <Panel title={t('panel.weapons')} stretch>
-      <Weapons max={8} />
+      <Weapons max={weaponSettings ? 5 : 8} />
+      {#if weaponSettings}<Flags ids={WEAPON_SETTINGS} columns={3} actions={SWITCHES} />{/if}
     </Panel>
   {/if}
 {/snippet}
@@ -183,6 +218,9 @@
   .fuel-row { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: var(--u) calc(var(--u) * 2); align-items: center; }
   .box { padding: calc(var(--u) * 1.4) calc(var(--u) * 2); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.6); background: var(--raised); }
   .foot { margin-top: auto; padding-top: var(--u); }
+  .shiprow { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: calc(var(--u) * 2); }
+  .shiprow :global(.shields svg) { max-height: calc(var(--fs) * 9); }
+  .meters { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); }
   @container (max-width: 62em) {
     .fuel-row { grid-template-columns: 1fr 1fr; }
     .fuel-row :global(.flags) { grid-column: 1 / -1; }

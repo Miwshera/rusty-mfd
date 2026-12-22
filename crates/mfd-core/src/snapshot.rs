@@ -226,6 +226,12 @@ pub fn readings(frame: &TelemetryStreamResponse) -> BTreeMap<&'static str, Readi
             if AS_PERCENT.contains(&def.id) {
                 as_percent(&mut r);
             }
+            if def.id.starts_with("ifcs_") {
+                not_installed_as_off(&mut r);
+            }
+            if def.id == "ifcs_coupled" {
+                as_decoupled(&mut r);
+            }
             Some((def.id, r))
         })
         .collect()
@@ -239,6 +245,27 @@ fn as_percent(r: &mut Reading) {
     if let Some(v) = r.value {
         r.text = format!("{:.0}%", v * 100.0);
     }
+}
+
+/// The flight settings are switched off as `enabled: false, active: false`, which the catalog
+/// renders as "not installed" (seen 2026-12-22 in an Anvil Arrow: the speed limiter toggles
+/// ON ↔ N/I, so does coupled flight). An IFCS setting that reads N/I is off.
+fn not_installed_as_off(r: &mut Reading) {
+    if r.text == "N/I" && r.on.is_none() && r.state.is_none() && r.value.is_none() {
+        r.on = Some(false);
+        r.text = "OFF".to_owned();
+    }
+}
+
+/// `ifcs_coupled` is labelled DECOUPLE (its action toggles decoupling), so the lamp is lit while
+/// the ship flies decoupled: the game's "coupled" inverted.
+fn as_decoupled(r: &mut Reading) {
+    if r.state.is_some() || r.value.is_some() {
+        return;
+    }
+    let decoupled = r.on != Some(true);
+    r.on = Some(decoupled);
+    r.text = if decoupled { "ON" } else { "OFF" }.to_owned();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -940,6 +967,27 @@ mod tests {
         };
         as_percent(&mut r);
         assert_eq!((r.text.as_str(), r.value), ("92%", Some(0.92)));
+    }
+
+    #[test]
+    fn the_decouple_lamp_is_lit_while_decoupled() {
+        let reading = |text: &str, on: Option<bool>| Reading {
+            text: text.into(),
+            value: None,
+            max: None,
+            level: None,
+            on,
+            state: None,
+        };
+        // Coupled: the game's ON, the lamp off.
+        let mut r = reading("ON", Some(true));
+        as_decoupled(&mut r);
+        assert_eq!((r.text.as_str(), r.on), ("OFF", Some(false)));
+        // Decoupled: the game says "not installed"; the lamp is lit.
+        let mut r = reading("N/I", None);
+        not_installed_as_off(&mut r);
+        as_decoupled(&mut r);
+        assert_eq!((r.text.as_str(), r.on), ("ON", Some(true)));
     }
 
     #[test]

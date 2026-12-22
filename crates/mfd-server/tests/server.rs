@@ -427,3 +427,92 @@ async fn a_headless_profile_is_the_default_until_the_settings_choose_one() {
     assert_eq!(code, 204);
     assert_eq!(state.profile_or_default(None).id, "tablet-portrait");
 }
+
+#[tokio::test]
+async fn game_actions_only_when_on_and_allowed() {
+    // The game offers one allowed action, one holdable and one RustyMFD never triggers.
+    let mock = mfd_core::mock::MockServer::builder()
+        .frames(scenario("quantum").unwrap())
+        .interval(Duration::from_millis(5))
+        .list_actions(mfd_core::mock::ListActions::Ok(
+            [
+                ("v_power_toggle_shields", false),
+                ("v_invoke_ping", true),
+                ("v_self_destruct", false),
+            ]
+            .into_iter()
+            .map(|(name, holdable)| mfd_core::actions::TriggerableAction {
+                action_name: name.into(),
+                category: "test".into(),
+                holdable,
+            })
+            .collect(),
+        ))
+        .start()
+        .await;
+    let hub = Hub::new(None);
+    hub.connect(mock.addr().to_string(), None);
+    let config = Config {
+        server: mfd_core::config::ServerConfig {
+            token: "test-token-123".into(),
+            ..Default::default()
+        },
+        ..Config::default()
+    };
+    let state = Arc::new(AppState::new(hub.clone(), Mode::Live, config, None));
+    let addr = mfd_server::start(state.clone(), "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap()
+        .addr;
+    // The SDK fetches the game's list after connecting.
+    for _ in 0..100 {
+        if hub.actions().is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    let (_, info) = send(addr, "GET", "/api/actions", "", "").await;
+    assert!(info.contains(r#""enabled":false"#), "{info}");
+    assert!(info.contains("v_power_toggle_shields"), "{info}");
+    assert!(!info.contains("v_self_destruct"), "never offered: {info}");
+
+    let shields = "/api/actions/v_power_toggle_shields";
+    assert_eq!(send(addr, "POST", shields, "", "{}").await.0, 403, "off");
+
+    // Another device cannot switch actions on, even with the token.
+    let bearer = "Authorization: Bearer test-token-123\r\n";
+    assert_eq!(
+        request(addr, "PUT", "/api/actions", "pc.lan", bearer)
+            .await
+            .0,
+        403
+    );
+    assert!(!state.config().actions.enabled);
+
+    let (code, _) = send(addr, "PUT", "/api/actions", "", r#"{"enabled":true}"#).await;
+    assert_eq!(code, 204);
+    let (code, body) = send(addr, "POST", shields, "", "{}").await;
+    assert_eq!((code, body.as_str()), (200, r#"{"status":"ok"}"#));
+    assert_eq!(
+        send(addr, "POST", "/api/actions/v_self_destruct", "", "{}")
+            .await
+            .0,
+        404,
+        "the game offers it, RustyMFD does not"
+    );
+    assert_eq!(
+        send(addr, "POST", "/api/actions/emote_wave", "", "{}")
+            .await
+            .0,
+        404,
+        "allowed, but not offered by the game"
+    );
+    let ping = "/api/actions/v_invoke_ping";
+    assert_eq!(
+        send(addr, "POST", ping, "", r#"{"hold_ms":1500}"#).await.0,
+        200
+    );
+    let calls = mock.wait_for_trigger_calls(2, Duration::from_secs(2)).await;
+    assert_eq!(calls, ["v_power_toggle_shields", "v_invoke_ping"]);
+}

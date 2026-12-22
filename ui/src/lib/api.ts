@@ -1,5 +1,5 @@
 import { token } from './params';
-import type { DisplayProfile, Info, ProfileEntry, Units, UpdateStatus } from './types';
+import type { ActionsInfo, DisplayProfile, Info, ProfileEntry, TriggerStatus, Units, UpdateStatus } from './types';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
@@ -42,4 +42,8 @@ export const api = {
   deleteLayout: (profile: string, screen: string) =>
     call<void>('DELETE', `/api/layouts/${encodeURIComponent(profile)}/${screen}`),
   windowProfile: (profile: string) => call<void>('POST', '/api/window/profile', { profile }),
+  actions: () => call<ActionsInfo>('GET', '/api/actions'),
+  setActions: (enabled: boolean) => call<void>('PUT', '/api/actions', { enabled }),
+  trigger: (name: string, holdMs?: number) =>
+    call<{ status: TriggerStatus }>('POST', `/api/actions/${encodeURIComponent(name)}`, holdMs ? { hold_ms: holdMs } : {}),
 };

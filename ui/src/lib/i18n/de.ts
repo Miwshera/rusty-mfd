@@ -123,6 +123,8 @@ export const de: Locale = {
     'alert.unbreathable.detail': 'Hast du den Helm auf?',
     'alert.oxygen_low.title': 'Sauerstoff {pct} %',
     'alert.oxygen_low.detail': 'Luft nicht atembar. Helm und Anzugversorgung prüfen!',
+    'alert.thin_air.title': 'Dünne Luft',
+    'alert.thin_air.detail': 'Ohne Helm verlierst du hier Gesundheit. Hast du den Helm auf?',
 
     'explorer.context': 'Kontext',
     'explorer.menu_open': 'MENÜ OFFEN',

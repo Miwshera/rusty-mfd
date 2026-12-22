@@ -5,12 +5,15 @@
 //! - `unbreathable`: the air outside the suit cannot be breathed. Harmless with a helmet, so a
 //!   warning: "is your helmet on?".
 //! - `oxygen_low`: the oxygen gauge is low while the air is not breathable: critical.
+//! - `thin_air`: the game calls the air breathable, but the pressure is so low that a character
+//!   without a helmet loses health (Yela, 0.11 atm). Also a warning: "is your helmet on?".
 //!
 //! The proto calls the gauge "blood oxygen", but in Star Citizen 5.0 it does not behave like one:
 //! it jumps from 1.0 to a lower value at once and stays there, also in breathable air (seen
 //! with 0.55..0.65 for minutes on a planet), and back to 1.0 when the helmet comes off. It looks
 //! more like the suit supply. A low value alone is therefore no emergency; only together with
-//! unbreathable air.
+//! unbreathable air. (On Yela without a helmet it read 55% too, with health falling: the gauge
+//! cannot tell the two apart, the pressure can at least say the air is thin.)
 //!
 //! Each condition must hold for a moment before it alerts, so a single odd frame (the game
 //! sometimes sends one with oxygen 0) does not sound an alarm.
@@ -47,6 +50,10 @@ pub struct Alert {
 const OXYGEN_LOW: f32 = 0.95;
 const UNBREATHABLE_HOLD: Duration = Duration::from_millis(500);
 const OXYGEN_HOLD: Duration = Duration::from_millis(1000);
+/// Below this pressure (atm) the game may still call the air breathable, but without a helmet the
+/// character loses health (Yela, 0.11 atm). Inhabited planets measure 0.8..1.0 atm.
+const THIN_AIR_ATM: f32 = 0.5;
+const THIN_AIR_HOLD: Duration = Duration::from_millis(1000);
 
 #[derive(Debug, Default)]
 pub struct AlertTracker {
@@ -74,6 +81,11 @@ impl AlertTracker {
         let unbreathable = actor
             .and_then(|a| a.environment.as_ref())
             .is_some_and(|e| !e.breathable_atmosphere);
+        // In atm; 0 is open space, which the game reports as not breathable anyway.
+        let pressure = actor
+            .and_then(|a| a.vitals.as_ref())
+            .map(|v| v.pressure)
+            .filter(|p| *p > 0.0);
         let oxygen = actor
             .and_then(|a| a.vitals.as_ref())
             .and_then(|v| v.oxygen.as_ref())
@@ -99,6 +111,20 @@ impl AlertTracker {
                 title: format!("Oxygen {pct}%"),
                 detail: "Air not breathable. Check helmet and suit supply!".to_owned(),
                 params: BTreeMap::from([("pct", f64::from(pct))]),
+            });
+        }
+        if self.held(
+            "thin_air",
+            !unbreathable && pressure.is_some_and(|p| p < THIN_AIR_ATM),
+            THIN_AIR_HOLD,
+            now,
+        ) {
+            alerts.push(Alert {
+                id: "thin_air",
+                level: AlertLevel::Warning,
+                title: "Thin air".to_owned(),
+                detail: "Without a helmet you lose health here. Is your helmet on?".to_owned(),
+                params: BTreeMap::new(),
             });
         }
         if self.held("unbreathable", unbreathable, UNBREATHABLE_HOLD, now) {
@@ -178,7 +204,8 @@ mod tests {
 
     #[test]
     fn low_oxygen_in_breathable_air_is_no_alarm() {
-        // Seen on a planet: the gauge sits at ~0.6 for minutes while the air is breathable.
+        // Seen on a planet with a helmet: the gauge sits at ~0.6 for minutes while the air is
+        // breathable (and at normal pressure).
         let mut t = AlertTracker::default();
         let now = Instant::now();
         let frame = FrameBuilder::new().on_foot().air(true, 0.6).build();
@@ -187,6 +214,26 @@ mod tests {
             t.update(Some(&frame), Context::OnFoot, now + Duration::from_secs(5))
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn thin_air_warns() {
+        // Yela: "breathable", 0.11 atm, health falling without a helmet.
+        let mut t = AlertTracker::default();
+        let now = Instant::now();
+        let mut frame = FrameBuilder::new().on_foot().air(true, 0.55).build();
+        frame
+            .actor
+            .as_mut()
+            .unwrap()
+            .vitals
+            .as_mut()
+            .unwrap()
+            .pressure = 0.11;
+        assert!(t.update(Some(&frame), Context::OnFoot, now).is_empty());
+        let alerts = t.update(Some(&frame), Context::OnFoot, now + Duration::from_secs(2));
+        assert_eq!(ids(&alerts), ["thin_air"]);
+        assert_eq!(alerts[0].level, AlertLevel::Warning);
     }
 
     #[test]

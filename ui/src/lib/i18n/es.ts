@@ -123,6 +123,8 @@ export const es: Locale = {
     'alert.unbreathable.detail': '¿Llevas el casco puesto?',
     'alert.oxygen_low.title': 'Oxígeno {pct} %',
     'alert.oxygen_low.detail': 'Aire no respirable. ¡Revisa el casco y el suministro del traje!',
+    'alert.thin_air.title': 'Aire enrarecido',
+    'alert.thin_air.detail': 'Sin casco pierdes salud aquí. ¿Llevas el casco puesto?',
 
     'explorer.context': 'Contexto',
     'explorer.menu_open': 'MENÚ ABIERTO',

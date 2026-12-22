@@ -121,6 +121,8 @@ export const en = {
   'alert.unbreathable.detail': 'Is your helmet on?',
   'alert.oxygen_low.title': 'Oxygen {pct}%',
   'alert.oxygen_low.detail': 'Air not breathable. Check helmet and suit supply!',
+  'alert.thin_air.title': 'Thin air',
+  'alert.thin_air.detail': 'Without a helmet you lose health here. Is your helmet on?',
 
   'explorer.context': 'Context',
   'explorer.menu_open': 'MENU OPEN',

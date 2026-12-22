@@ -125,6 +125,8 @@ export const pl: Locale = {
     'alert.unbreathable.detail': 'Masz założony hełm?',
     'alert.oxygen_low.title': 'Tlen {pct} %',
     'alert.oxygen_low.detail': 'Powietrze nie nadaje się do oddychania. Sprawdź hełm i zasilanie skafandra!',
+    'alert.thin_air.title': 'Rozrzedzone powietrze',
+    'alert.thin_air.detail': 'Bez hełmu tracisz tu zdrowie. Czy masz założony hełm?',
 
     'explorer.context': 'Kontekst',
     'explorer.menu_open': 'MENU OTWARTE',

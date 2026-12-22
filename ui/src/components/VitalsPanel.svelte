@@ -12,14 +12,15 @@
   // The head says what the oxygen alerts say (lib alerts.rs): breathing from the suit, or low.
   const alerts = $derived(telemetry.snap?.alerts ?? []);
   const o2 = $derived(
-    alerts.some((a) => a.id === 'oxygen_low') ? 'crit' : alerts.some((a) => a.id === 'unbreathable') ? 'warn' : null,
+    alerts.some((a) => a.id === 'oxygen_low') ? 'crit' : alerts.some((a) => a.id === 'unbreathable') ? 'warn' : alerts.some((a) => a.id === 'thin_air') ? 'thin' : null,
   );
 </script>
 
 <Panel {title} {accent} stretch center>
   {#snippet aside()}
     {#if o2 === 'crit'}<span class="tag crit">{t('head.o2_critical')}</span>
-    {:else if o2 === 'warn'}<span class="tag warn">{t('head.suit_supply')}</span>{/if}
+    {:else if o2 === 'warn'}<span class="tag warn">{t('head.suit_supply')}</span>
+    {:else if o2 === 'thin'}<span class="tag warn">{t('alert.thin_air.title')}</span>{/if}
   {/snippet}
   {#if full}
     <div class="cols bars">

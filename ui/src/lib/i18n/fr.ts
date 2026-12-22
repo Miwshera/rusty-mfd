@@ -123,6 +123,8 @@ export const fr: Locale = {
     'alert.unbreathable.detail': 'Avez-vous votre casque ?',
     'alert.oxygen_low.title': 'Oxygène {pct} %',
     'alert.oxygen_low.detail': 'Air irrespirable. Vérifiez le casque et la réserve de la combinaison !',
+    'alert.thin_air.title': 'Air raréfié',
+    'alert.thin_air.detail': 'Sans casque, vous perdez de la santé ici. Avez-vous mis votre casque ?',
 
     'explorer.context': 'Contexte',
     'explorer.menu_open': 'MENU OUVERT',

@@ -26,7 +26,8 @@
   /* normal density */
   --fs: 15px;
   --u: 6px;
-  --hit: 40px;
+  --hit-base: 40px;
+  --hit: var(--hit-base);
 
   --fs-xs: calc(var(--fs) * 0.78);
   --fs-s: calc(var(--fs) * 0.9);
@@ -47,10 +48,11 @@
   font-family: var(--font-body);
 }
 
-[data-density='compact'] { --fs: 13px; --u: 5px; --hit: 34px; }
-[data-density='comfortable'] { --fs: 18px; --u: 8px; --hit: 48px; }
-/* Fingers need room, whatever the density. */
-[data-touch='true'] { --hit: max(var(--hit), 52px); }
+[data-density='compact'] { --fs: 13px; --u: 5px; --hit-base: 34px; }
+[data-density='comfortable'] { --fs: 18px; --u: 8px; --hit-base: 48px; }
+/* Fingers need room, whatever the density. (Not `--hit: max(var(--hit), …)`: a variable that
+   refers to itself is invalid, and everything sized by it would lose its size.) */
+[data-touch='true'] { --hit: max(var(--hit-base), 52px); }
 
 * { box-sizing: border-box; }
 

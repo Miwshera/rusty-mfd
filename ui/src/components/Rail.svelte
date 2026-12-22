@@ -64,7 +64,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--u);
+    /* A fixed width: the status text ("Offline", "Connecting" …) must not move the layout. */
     width: var(--rail-w);
+    max-width: var(--rail-w);
+    overflow: hidden;
     padding: var(--u);
     background: var(--panel);
     min-width: 0;
@@ -79,6 +82,7 @@
     flex-direction: row;
     align-items: stretch;
     width: auto;
+    max-width: none;
     height: var(--rail-h);
   }
 
@@ -107,7 +111,9 @@
     min-height: 0;
     padding: 0 calc(var(--u) * 2);
   }
-  .horizontal .auto { min-width: calc(var(--fs) * 9); justify-content: flex-start; }
+  /* Fixed, wide enough for the longest status in any language; a longer one is cut. */
+  .horizontal .auto { width: calc(var(--fs) * 13); justify-content: flex-start; }
+  .horizontal .auto .lbl { flex: 1; min-width: 0; text-align: left; }
   button.active { border-color: var(--line); background: var(--track); color: var(--text); }
   .auto.active { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
   .lbl { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

@@ -57,7 +57,7 @@
 </script>
 
 <div class="viewport">
-  <div class="stage" style:transform="scale({scale})">
+  <div class="stage" style:transform="translate(-50%, -50%) scale({scale})">
     {#if debugBar.setting === 'top'}<DebugStrip />{/if}
     <div class="frame rail-{railAt}">
       <Rail position={railAt} canArrange={!!canArrange} onabout={() => (aboutOpen = true)} />
@@ -98,14 +98,16 @@
   .viewport {
     position: fixed;
     inset: 0;
-    display: grid;
-    place-items: center;
     overflow: hidden;
   }
+  /* Centred on the window, then scaled about its own middle: a fixed profile larger than the
+     window (2560×720 in a laptop's browser) shrinks into view instead of sliding off the right. */
   .stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
     width: var(--w, 100vw);
     height: var(--h, 100vh);
-    flex: none;
     display: flex;
     flex-direction: column;
     background: var(--bg);

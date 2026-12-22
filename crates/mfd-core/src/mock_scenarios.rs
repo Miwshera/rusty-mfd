@@ -9,13 +9,14 @@ use std::f32::consts::TAU;
 use sc_telemetry_proto::v1::{
     ActorContract, ActorCrewRole, ActorEnvironment, ActorFrame, ActorLocation,
     ActorLocomotionState, ActorOperatorMode, ActorState, ActorVitals, Availability,
-    ContractDetails, ContractObjective, Countermeasures, EventsFrame, FrameHeader, GameEvent,
-    GameFrame, GameState, Gauge, LocationName, QuantumTravelState, TelemetryStreamResponse,
-    TurretFrame, VehicleAnnunciator, VehicleComponentDeploymentState, VehicleFlight,
-    VehicleFlightInstruments, VehicleFlightSettings, VehicleFlightState, VehicleFrame,
-    VehicleMasterMode, VehicleMasterModeState, VehiclePowerState, VehicleQuantumTravel,
-    VehicleShields, VehicleState, VehicleThrusterBoost, VehicleType, WeaponState, WeaponsFrame,
-    WeaponsSettings, countermeasures::CountermeasureType, game_event::GameEventType,
+    ContractDetails, ContractObjective, Countermeasures, EventsFrame, FrameHeader, GameDebugInfo,
+    GameEvent, GameFrame, GameState, Gauge, LocationName, NetworkStats, QuantumTravelState,
+    ServerPerformance, TelemetryStreamResponse, TurretFrame, VehicleAnnunciator,
+    VehicleComponentDeploymentState, VehicleFlight, VehicleFlightInstruments,
+    VehicleFlightSettings, VehicleFlightState, VehicleFrame, VehicleMasterMode,
+    VehicleMasterModeState, VehiclePowerState, VehicleQuantumTravel, VehicleShields, VehicleState,
+    VehicleThrusterBoost, VehicleType, VideoMemory, WeaponState, WeaponsFrame, WeaponsSettings,
+    countermeasures::CountermeasureType, game_event::GameEventType,
     vehicle_annunciator::AnnunciatorState,
 };
 
@@ -84,6 +85,41 @@ impl FrameBuilder {
     #[must_use]
     pub fn loading(self) -> Self {
         self.game_state(GameState::Loading)
+    }
+
+    /// Debug statistics as the game sends them with its debug display info on; they drift with
+    /// `seq` so the numbers move.
+    #[must_use]
+    pub fn debug_stats(mut self, seq: u64) -> Self {
+        let w = (seq as f32 * 0.07).sin();
+        let fps = 72.0 + 14.0 * w;
+        self.frame.game.get_or_insert_with(GameFrame::default).debug = Some(GameDebugInfo {
+            fps,
+            frame_time_ms: 1000.0 / fps,
+            main_thread_ms: 9.5 + 2.0 * w,
+            render_thread_ms: 7.8 + 1.5 * w,
+            gpu_ms: Some(11.2 + 2.5 * w),
+            vram: Some(VideoMemory {
+                used_mb: 9_420,
+                budget_mb: 15_830,
+            }),
+            network: Some(NetworkStats {
+                ping_ms: 38.0 + 6.0 * w,
+                packet_loss_percent: 0.0,
+                bits_per_second_in: 412_000,
+                bits_per_second_out: 96_000,
+            }),
+            server: Some(ServerPerformance {
+                fps: 24.0 + 4.0 * w,
+                min_frame_time_ms: 31.0,
+                max_frame_time_ms: 96.0,
+                hitch_count: 3,
+            }),
+            universe_time_unix_ms: 2_955_000_000_000 + seq as i64 * 50,
+            shard_id: Some("pub_euw1b_11295536_100".into()),
+            shard_name: Some("EUW1B 100".into()),
+        });
+        self
     }
 
     /// Sets the game mode ("SC_Default", "SC_Frontend", "" while the game has not named it).
@@ -512,7 +548,8 @@ impl Gen {
         for i in 0..count {
             let t = i as f32 / count as f32;
             let builder = FrameBuilder::new().header(self.seq, self.time_ms);
-            self.frames.push(make(t, builder).build());
+            self.frames
+                .push(make(t, builder).debug_stats(self.seq).build());
             self.seq += 1;
             self.time_ms += i64::from(1000 / FPS);
         }

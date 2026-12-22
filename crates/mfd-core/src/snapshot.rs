@@ -244,6 +244,40 @@ pub struct Data {
     pub contract: Option<ContractData>,
     /// The newest game events first, at most [`EVENT_HISTORY`].
     pub events: Vec<EventData>,
+    /// The game session: mode, menu, and the debug statistics the catalog has no field for.
+    pub game: GameData,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct GameData {
+    /// The game's mode id, such as `SC_Default` or `SC_Frontend`; empty when unknown.
+    pub game_mode: String,
+    pub menu_open: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub debug: Option<DebugData>,
+}
+
+/// Debug statistics beyond the catalog's (fps, frame and thread times, VRAM in use, ping,
+/// packet loss, server fps). Sent while the game's debug display info is on.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct DebugData {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vram_budget_mb: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub net_in_bps: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub net_out_bps: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_min_frame_ms: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_max_frame_ms: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_hitches: Option<u32>,
+    pub universe_time_ms: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shard_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shard_name: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize)]
@@ -313,6 +347,8 @@ pub struct WeaponsData {
     pub weapons: Vec<WeaponData>,
     pub groups: Vec<WeaponGroup>,
     pub countermeasures: Vec<CountermeasureData>,
+    /// Weapons converge at a fallback distance while no target is locked.
+    pub fallback_convergence: bool,
 }
 
 /// Identical weapons together, in the order the game lists them: "5× Laser Repeater, 3 ready".
@@ -485,6 +521,9 @@ pub struct Snapshotter {
     alerts: AlertTracker,
     events: VecDeque<EventData>,
     last_seq: u64,
+    /// The last shard name the game sent, with its shard id: the game sends the id in every
+    /// debug frame but the name only now and then.
+    shard_name: Option<(String, String)>,
 }
 
 impl Snapshotter {
@@ -546,6 +585,7 @@ impl Snapshotter {
             weapons: weapons_data(frame),
             contract: contract.and_then(contract_data),
             events: self.events.iter().cloned().collect(),
+            game: self.game_data(frame),
         };
 
         Snapshot {
@@ -691,6 +731,48 @@ fn actor_data(frame: &TelemetryStreamResponse) -> Option<ActorData> {
     })
 }
 
+impl Snapshotter {
+    /// The game data, with the shard name kept while the shard stays the same.
+    fn game_data(&mut self, frame: &TelemetryStreamResponse) -> GameData {
+        let mut data = game_data(frame);
+        if let Some(debug) = data.debug.as_mut() {
+            match (&debug.shard_id, &debug.shard_name) {
+                (Some(id), Some(name)) => self.shard_name = Some((id.clone(), name.clone())),
+                (Some(id), None) => {
+                    debug.shard_name = self
+                        .shard_name
+                        .as_ref()
+                        .filter(|(known, _)| known == id)
+                        .map(|(_, name)| name.clone());
+                }
+                (None, _) => {}
+            }
+        }
+        data
+    }
+}
+
+fn game_data(frame: &TelemetryStreamResponse) -> GameData {
+    let Some(game) = &frame.game else {
+        return GameData::default();
+    };
+    GameData {
+        game_mode: game.game_mode.clone(),
+        menu_open: game.menu_open,
+        debug: game.debug.as_ref().map(|d| DebugData {
+            vram_budget_mb: d.vram.map(|v| v.budget_mb),
+            net_in_bps: d.network.map(|n| n.bits_per_second_in),
+            net_out_bps: d.network.map(|n| n.bits_per_second_out),
+            server_min_frame_ms: d.server.map(|s| s.min_frame_time_ms),
+            server_max_frame_ms: d.server.map(|s| s.max_frame_time_ms),
+            server_hitches: d.server.map(|s| s.hitch_count),
+            universe_time_ms: d.universe_time_unix_ms,
+            shard_id: d.shard_id.clone(),
+            shard_name: d.shard_name.clone(),
+        }),
+    }
+}
+
 fn weapons_data(frame: &TelemetryStreamResponse) -> Option<WeaponsData> {
     let w = frame.weapons.as_ref()?;
     let mut groups: Vec<WeaponGroup> = Vec::new();
@@ -718,6 +800,10 @@ fn weapons_data(frame: &TelemetryStreamResponse) -> Option<WeaponsData> {
     }
     Some(WeaponsData {
         groups,
+        fallback_convergence: w
+            .settings
+            .as_ref()
+            .is_some_and(|s| s.fallback_convergence_distance),
         preset_index: w.preset_index,
         preset_name: w.preset_name.clone(),
         weapons: w
@@ -829,6 +915,37 @@ mod tests {
     #[test]
     fn empty_frame_has_no_fields() {
         assert!(readings(&TelemetryStreamResponse::default()).is_empty());
+    }
+
+    #[test]
+    fn the_shard_name_stays_while_the_shard_does() {
+        // The game sends the shard id in every debug frame, the name only now and then.
+        let frame = |seq: u64, id: &str, name: Option<&str>| {
+            let mut f = FrameBuilder::new()
+                .header(seq, 1000)
+                .debug_stats(seq)
+                .build();
+            let d = f.game.as_mut().unwrap().debug.as_mut().unwrap();
+            d.shard_id = Some(id.into());
+            d.shard_name = name.map(Into::into);
+            f
+        };
+        let mut s = Snapshotter::new();
+        let mut name = |f: TelemetryStreamResponse| {
+            let snap = s.build(&ConnectionStatus::Connected, Some(&f), None, Instant::now());
+            snap.data.game.debug.unwrap().shard_name
+        };
+        assert_eq!(name(frame(1, "pub_a_1", None)), None);
+        assert_eq!(
+            name(frame(2, "pub_a_1", Some("punctual_landing"))).as_deref(),
+            Some("punctual_landing")
+        );
+        assert_eq!(
+            name(frame(3, "pub_a_1", None)).as_deref(),
+            Some("punctual_landing")
+        );
+        // Another shard: the old name no longer applies.
+        assert_eq!(name(frame(4, "pub_b_2", None)), None);
     }
 
     #[test]

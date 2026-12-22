@@ -1,10 +1,10 @@
 <script lang="ts">
   // Navigation: AUTO follows the game; the other buttons pin a screen until AUTO is pressed.
-  // Horizontal (top or bottom) it spans the width, with icon and text in a row and a status
-  // strip (health, money, frame rates); at the side it stacks, with a shorter status.
+  // Horizontal (top or bottom) it spans the width, with icon and text in a row; at the side it
+  // stacks. Debug statistics have their own strip (DebugStrip).
   import { nav, type ScreenId } from '../lib/nav.svelte';
   import { telemetry } from '../lib/telemetry.svelte';
-  import { fieldLabel, t } from '../lib/i18n/index.svelte';
+  import { t } from '../lib/i18n/index.svelte';
   import type { MessageKey } from '../lib/i18n/en';
   import type { RailPosition } from '../lib/rail.svelte';
   import { layout } from '../lib/layout.svelte';
@@ -27,15 +27,6 @@
     { id: 'settings', label: 'rail.setup', icon: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2' },
   ];
 
-  // Shown while the game sends them, in this order of importance. A horizontal bar drops from
-  // the end what does not fit; the side has room for two short ones.
-  const WIDE = ['health', 'uec', 'fps', 'server_fps', 'ping'];
-  const SIDE = ['health', 'fps'];
-  const status = $derived(
-    (horizontal ? WIDE : SIDE)
-      .map((id) => ({ id, r: telemetry.field(id) }))
-      .filter((s) => s.r !== undefined),
-  );
 </script>
 
 <nav class={['rail', position, { horizontal }]}>
@@ -63,16 +54,6 @@
     </button>
   {/if}
 
-  {#if status.length}
-    <div class="status">
-      {#each status as s (s.id)}
-        <div class={['stat', s.r?.level]} title={telemetry.def(s.id)?.long_label}>
-          <span class="k">{fieldLabel(telemetry.def(s.id), s.id)}</span>
-          <span class="v">{s.r?.text}</span>
-        </div>
-      {/each}
-    </div>
-  {/if}
 </nav>
 
 <style>
@@ -147,33 +128,4 @@
   .ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
   .wait { background: var(--warn); animation: blink 1s steps(2) infinite; }
   .bad { background: var(--crit); }
-
-  .status {
-    margin-top: auto;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 0.5);
-    font-variant-numeric: tabular-nums;
-    min-width: 0;
-  }
-  /* Items that do not fit wrap into a second line, which is cut off: they simply drop out. */
-  .horizontal .status {
-    flex: 1;
-    margin: 0;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    column-gap: calc(var(--u) * 3);
-    padding-right: var(--u);
-    height: 100%;
-    overflow: hidden;
-  }
-  .horizontal .stat { flex: none; height: 100%; align-items: center; }
-  .stat { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-  .horizontal .stat { flex-direction: row; gap: calc(var(--u) * 0.8); }
-  .k { white-space: nowrap; font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
-  .v { font-family: var(--font-display); font-size: var(--fs-l); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-
-  .stat.warning .v, .stat.danger .v { color: var(--warn); }
-  .stat.critical .v { color: var(--crit); }
 </style>

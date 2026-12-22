@@ -116,6 +116,7 @@ export interface Data {
       in_preset: number;
     }[];
     countermeasures: { kind: string; amount: number }[];
+    fallback_convergence: boolean;
   };
   contract?: {
     title: string;
@@ -126,6 +127,22 @@ export interface Data {
     ends_at_unix_ms?: number;
   };
   events: { kind: string; sequence: number; game_time_ms: number }[];
+  game: {
+    game_mode: string;
+    menu_open: boolean;
+    /** Debug statistics the catalog has no field for; while the game sends debug info. */
+    debug?: {
+      vram_budget_mb?: number;
+      net_in_bps?: number;
+      net_out_bps?: number;
+      server_min_frame_ms?: number;
+      server_max_frame_ms?: number;
+      server_hitches?: number;
+      universe_time_ms: number;
+      shard_id?: string;
+      shard_name?: string;
+    };
+  };
 }
 
 export interface Snapshot {

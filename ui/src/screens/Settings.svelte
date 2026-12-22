@@ -8,6 +8,7 @@
   import { i18n, LOCALES, t } from '../lib/i18n/index.svelte';
   import { rail, RAIL_SETTINGS, type RailSetting } from '../lib/rail.svelte';
   import { display } from '../lib/profile.svelte';
+  import { debugBar, DEBUG_SETTINGS, type DebugSetting } from '../lib/debugbar.svelte';
   import { updates } from '../lib/update.svelte';
   import type { Density, DisplayProfile, Info, Layout, ProfileEntry, Units } from '../lib/types';
 
@@ -236,6 +237,12 @@
     </div>
     <p class="hint">{t('settings.language.hint')}</p>
     <p class="hint">{t('settings.rail.hint')}</p>
+    <label>{t('settings.debug')}
+      <select value={debugBar.setting} onchange={(e) => debugBar.set(e.currentTarget.value as DebugSetting)}>
+        {#each DEBUG_SETTINGS as d (d)}<option value={d}>{t(`settings.debug.${d}`)}</option>{/each}
+      </select>
+    </label>
+    <p class="hint">{t('settings.debug.hint')}</p>
   </Panel>
 {/snippet}
 

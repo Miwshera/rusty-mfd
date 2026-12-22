@@ -19,6 +19,8 @@
   import { arrangeable, layout } from './lib/layout.svelte';
   import { t } from './lib/i18n/index.svelte';
   import About from './components/About.svelte';
+  import DebugStrip from './components/DebugStrip.svelte';
+  import { debugBar } from './lib/debugbar.svelte';
 
   telemetry.start();
 
@@ -50,33 +52,37 @@
 </script>
 
 <div class="viewport">
-  <div class="stage rail-{railAt}" style:transform="scale({scale})">
-    <Rail position={railAt} canArrange={!!canArrange} onabout={() => (aboutOpen = true)} />
-    <main>
-      {#if layout.editing && canArrange}
-        <div class="editbar">
-          <span>{t('layout.hint')}</span>
-          <button onclick={() => layout.reset(canArrange)}>{t('layout.reset')}</button>
-          <button class="primary" onclick={() => layout.done()}>{t('layout.done')}</button>
-        </div>
-      {/if}
-      {#key screen}
-        <div class="screen" in:fade={{ duration: 120 }}>
-          {#if screen === 'offline'}<Offline />
-          {:else if screen === 'menu'}<Menu />
-          {:else if screen === 'on_foot'}<OnFoot />
-          {:else if screen === 'eva'}<OnFoot eva />
-          {:else if screen === 'pilot'}<Pilot />
-          {:else if screen === 'turret'}<Turret />
-          {:else if screen === 'crew'}<Crew />
-          {:else if screen === 'explorer'}<Explorer />
-          {:else if screen === 'settings'}<Settings />
-          {/if}
-        </div>
-      {/key}
-      <UpdateBanner />
-      <Alerts />
-    </main>
+  <div class="stage" style:transform="scale({scale})">
+    {#if debugBar.setting === 'top'}<DebugStrip />{/if}
+    <div class="frame rail-{railAt}">
+      <Rail position={railAt} canArrange={!!canArrange} onabout={() => (aboutOpen = true)} />
+      <main>
+        {#if layout.editing && canArrange}
+          <div class="editbar">
+            <span>{t('layout.hint')}</span>
+            <button onclick={() => layout.reset(canArrange)}>{t('layout.reset')}</button>
+            <button class="primary" onclick={() => layout.done()}>{t('layout.done')}</button>
+          </div>
+        {/if}
+        {#key screen}
+          <div class="screen" in:fade={{ duration: 120 }}>
+            {#if screen === 'offline'}<Offline />
+            {:else if screen === 'menu'}<Menu />
+            {:else if screen === 'on_foot'}<OnFoot />
+            {:else if screen === 'eva'}<OnFoot eva />
+            {:else if screen === 'pilot'}<Pilot />
+            {:else if screen === 'turret'}<Turret />
+            {:else if screen === 'crew'}<Crew />
+            {:else if screen === 'explorer'}<Explorer />
+            {:else if screen === 'settings'}<Settings />
+            {/if}
+          </div>
+        {/key}
+        <UpdateBanner />
+        <Alerts />
+      </main>
+    </div>
+    {#if debugBar.setting === 'bottom'}<DebugStrip />{/if}
   </div>
 </div>
 <About bind:open={aboutOpen} version={telemetry.hello?.version ?? ''} />
@@ -94,10 +100,15 @@
     height: var(--h, 100vh);
     flex: none;
     display: flex;
+    flex-direction: column;
     background: var(--bg);
     transform-origin: center;
     overflow: hidden;
   }
+  /* The rail and the screen; the debug strip, when on, runs across above or below both. */
+  .frame { flex: 1; min-height: 0; display: flex; }
+  .stage > :global(.strip:first-child) { border-bottom: 1px solid var(--line); }
+  .stage > :global(.strip:last-child) { border-top: 1px solid var(--line); }
   .rail-right { flex-direction: row-reverse; }
   .rail-top { flex-direction: column; }
   .rail-bottom { flex-direction: column-reverse; }

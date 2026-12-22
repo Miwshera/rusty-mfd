@@ -518,11 +518,15 @@ pub async fn trigger_action(
         .and_then(|Json(b)| b.hold_ms)
         .filter(|ms| *ms > 0 && action.holdable)
         .map(|ms| ms.min(mfd_core::actions::MAX_HOLD_MS));
-    tracing::info!(action = %name, ?hold_ms, %peer, "game action");
     match mfd_core::actions::trigger(&link, &name, hold_ms).await {
         Ok(status) => {
-            Json(json!({ "status": mfd_core::actions::status_word(status) })).into_response()
+            let answer = mfd_core::actions::status_word(status);
+            tracing::info!(action = %name, ?hold_ms, %peer, answer, "game action");
+            Json(json!({ "status": answer })).into_response()
         }
-        Err(e) => error(StatusCode::BAD_GATEWAY, e.to_string()),
+        Err(e) => {
+            tracing::warn!(action = %name, %peer, error = %e, "game action not sent");
+            error(StatusCode::BAD_GATEWAY, e.to_string())
+        }
     }
 }

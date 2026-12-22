@@ -24,7 +24,6 @@ pub const ALLOWED: &[&str] = &[
     "v_ifcs_toggle_gforce_safety",
     "v_ifcs_toggle_esp",
     "v_ifcs_speed_limiter_toggle",
-    "v_ifcs_proximity_assist_toggle",
     "v_ifcs_gravity_compensation_toggle",
     "v_lights",
     "v_toggle_all_doorlocks",

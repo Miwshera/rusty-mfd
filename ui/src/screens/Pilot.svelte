@@ -49,7 +49,7 @@
   const shipActions = $derived(tr(ship ? [...SHIP, ...SEATED] : SEATED));
   // The bar has room for four.
   const barActions = $derived(tr(SHIP.filter((a) => ['v_flightready', 'v_invoke_ping', 'v_scanning_trigger_scan', 'v_atc_request'].includes(a.name))));
-  const weaponSettings = $derived(WEAPON_SETTINGS.some((id) => actions.has(SWITCHES[id])));
+  const weaponSettings = $derived(WEAPON_SETTINGS.some((id) => { const s = SWITCHES[id]; return typeof s === 'string' && actions.has(s); }));
 
   // Slots in their designed order; the bar has its own set (power and flight control share one,
   // weapons and contract stack in `side`).

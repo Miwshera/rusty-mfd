@@ -3,6 +3,7 @@
   import { telemetry } from '../lib/telemetry.svelte';
   import { actions as game } from '../lib/actions.svelte';
   import { press } from '../lib/press';
+  import type { Switch } from '../lib/actionlists';
   import { fieldLabel, fieldLongLabel, value } from '../lib/i18n/index.svelte';
 
   // `fill`: the tiles share the panel's height (up to a limit) instead of staying compact.
@@ -15,7 +16,11 @@
     fill = false,
     stretch = false,
     actions = {},
-  }: { ids: string[]; columns?: number; fill?: boolean; stretch?: boolean; actions?: Record<string, string> } = $props();
+  }: { ids: string[]; columns?: number; fill?: boolean; stretch?: boolean; actions?: Record<string, Switch> } = $props();
+
+  // The action a press sends: a toggle, or the on or off action for the lamp's state.
+  const actionFor = (s: Switch | undefined, on: boolean): string | null =>
+    s === undefined ? null : typeof s === 'string' ? s : on ? s[1] : s[0];
 
   // Enum fields (gear, doors) light up in their "active" states and show the state as text.
   const ACTIVE_STATES = new Set(['DEPLOYED', 'DEPLOYING', 'OPENED', 'LOCKED']);
@@ -27,7 +32,8 @@
     {const def = $derived(telemetry.def(id))}
     {const on = $derived(r?.on ?? (r?.state !== undefined && ACTIVE_STATES.has(r.state)))}
     {const na = $derived(r !== undefined && r.on === undefined && r.state === undefined)}
-    {const act = $derived(actions[id] && game.has(actions[id]) ? actions[id] : null)}
+    {const wanted = $derived(actionFor(actions[id], on))}
+    {const act = $derived(wanted && game.has(wanted) ? wanted : null)}
     {#if act}
       <button
         type="button"

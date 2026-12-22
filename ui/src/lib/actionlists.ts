@@ -81,18 +81,23 @@ export const EMOTES = [
   'wait', 'wave', 'whistle',
 ];
 
-/** Lamps with a switch: field id → action. */
-export const POWER_SWITCHES: Record<string, string> = {
+/**
+ * Lamps with a switch: field id → action, or [turn on, turn off] for a switch whose toggle does
+ * not work. Proximity assist has no switch: the game ignores its toggle, on and off actions
+ * (2026-12-22, Anvil Arrow; the in-game MFD works).
+ */
+export type Switch = string | [on: string, off: string];
+
+export const POWER_SWITCHES: Record<string, Switch> = {
   pwr_engines: 'v_power_toggle_thrusters',
   pwr_shields: 'v_power_toggle_shields',
   pwr_weapons: 'v_power_toggle_weapons',
 };
-export const FLIGHT_SWITCHES: Record<string, string> = {
+export const FLIGHT_SWITCHES: Record<string, Switch> = {
   ifcs_coupled: 'v_ifcs_vector_decoupling_toggle',
   ifcs_g_safe: 'v_ifcs_toggle_gforce_safety',
   ifcs_esp: 'v_ifcs_toggle_esp',
   ifcs_speed_limiter: 'v_ifcs_speed_limiter_toggle',
-  ifcs_prox_assist: 'v_ifcs_proximity_assist_toggle',
   ifcs_gravity_comp: 'v_ifcs_gravity_compensation_toggle',
   lights: 'v_lights',
   doors_lock: 'v_toggle_all_doorlocks',
@@ -101,7 +106,7 @@ export const FLIGHT_SWITCHES: Record<string, string> = {
   gear: 'v_toggle_landing_system',
   vtol: 'v_vtol_toggle',
 };
-export const WEAPON_SWITCHES: Record<string, string> = {
+export const WEAPON_SWITCHES: Record<string, Switch> = {
   wpn_gimbal: 'v_weapon_gimbals_state_toggle',
   wpn_stagger: 'v_weapon_staggered_fire_toggle',
   wpn_prec_lines: 'v_weapon_pip_prec_line_toggle',

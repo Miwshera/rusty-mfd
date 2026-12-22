@@ -221,8 +221,24 @@ fn reading(def: &FieldDef, value: Value<'_>) -> Reading {
 pub fn readings(frame: &TelemetryStreamResponse) -> BTreeMap<&'static str, Reading> {
     FIELDS
         .iter()
-        .filter_map(|def| Some((def.id, reading(def, def.read(frame)?))))
+        .filter_map(|def| {
+            let mut r = reading(def, def.read(frame)?);
+            if AS_PERCENT.contains(&def.id) {
+                as_percent(&mut r);
+            }
+            Some((def.id, r))
+        })
         .collect()
+}
+
+/// Ratios the catalog writes as 0..1 ("0.92") while hydrogen and quantum fuel beside them read in
+/// percent: these read "92%" too. The value stays the ratio, so bars fill alike.
+const AS_PERCENT: [&str; 2] = ["boost_reserves", "boost_output"];
+
+fn as_percent(r: &mut Reading) {
+    if let Some(v) = r.value {
+        r.text = format!("{:.0}%", v * 100.0);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -910,6 +926,20 @@ mod tests {
                 def.id, def.source
             );
         }
+    }
+
+    #[test]
+    fn boost_reads_in_percent() {
+        let mut r = Reading {
+            text: "0.92".into(),
+            value: Some(0.92),
+            max: None,
+            level: None,
+            on: None,
+            state: None,
+        };
+        as_percent(&mut r);
+        assert_eq!((r.text.as_str(), r.value), ("92%", Some(0.92)));
     }
 
     #[test]

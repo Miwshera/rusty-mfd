@@ -3,6 +3,7 @@
   // read at a glance, so inside and outside look clearly different (filled green / amber outline).
   import { telemetry } from '../lib/telemetry.svelte';
   import { t } from '../lib/i18n/index.svelte';
+  import { arenaMode } from '../lib/format';
 
   // `inline`: path left, zone and jurisdiction right, in one row. `big`: a large path, for a panel
   // of its own. `jurisdiction`: false when the panel shows it elsewhere (in its head).
@@ -15,6 +16,8 @@
   const actor = $derived(telemetry.snap?.data.actor);
   const known = $derived(!!actor && actor.location.length > 0);
   const cs = $derived(telemetry.field('crime_stat'));
+  // Arena Commander and Star Marine have no location: their mode says where you are.
+  const arena = $derived(known ? null : arenaMode(telemetry.snap));
 </script>
 
 <div class={['loc', { inline, big }]}>
@@ -24,6 +27,8 @@
         {#if i > 0}<span class="sep">›</span>{/if}<span class={{ last: i === actor.location.length - 1 }}>{name}</span>
       {/each}
     </div>
+  {:else if arena}
+    <div class="path"><span class="last">{arena}</span></div>
   {:else}
     <div class="path dim">{t('location.unknown')}</div>
   {/if}

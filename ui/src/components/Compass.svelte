@@ -3,6 +3,7 @@
   // Ticks every 5°, longer every 10°, labels every 30° with the cardinal points as letters.
   import { telemetry, NO_DATA } from '../lib/telemetry.svelte';
   import { fieldLabel, fieldLongLabel, t } from '../lib/i18n/index.svelte';
+  import { planetBelow } from '../lib/format';
 
   /** Degrees visible on each side of the pointer. */
   const SPAN = 50;
@@ -10,7 +11,8 @@
 
   const reading = $derived(telemetry.field('heading'));
   const def = $derived(telemetry.def('heading'));
-  const heading = $derived(reading?.value);
+  // Without a planet below the game keeps the last heading: nothing to show.
+  const heading = $derived(planetBelow(telemetry.snap) ? reading?.value : undefined);
 
   const ticks = $derived.by(() => {
     if (heading === undefined || !Number.isFinite(heading)) return [];

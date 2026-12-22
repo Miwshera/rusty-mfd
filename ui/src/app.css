@@ -94,7 +94,9 @@ button, input, select { font: inherit; color: inherit; }
 [data-layout='portrait'] .panels { --col: calc(var(--fs) * 17); }
 
 /* On ordinary monitors the type grows with the window, so 1440p is as readable as 1080p. */
-[data-fill='true'] { --fs: max(15px, 1.3vh); --u: max(6px, 0.5vh); }
+/* 15px from about 1000px of height up (growing on tall screens); below that the type shrinks
+   with the height, so a laptop's 864 or 768 px still hold the pilot screen without scrolling. */
+[data-fill='true'] { --fs: max(11px, min(15px, 1.55vh), 1.3vh); --u: max(4px, min(6px, 0.62vh), 0.5vh); }
 [data-fill='true'][data-density='compact'] { --fs: max(13px, 1vh); --u: max(5px, 0.38vh); }
 [data-fill='true'][data-density='comfortable'] { --fs: max(18px, 1.45vh); --u: max(8px, 0.55vh); }
 

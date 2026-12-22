@@ -6,6 +6,20 @@ import type { Snapshot } from './types';
  * Whether there are weapons to show. Some vehicles send a weapons frame without any weapons
  * (the Argo CSV, the C.O. HoverQuad: "0/0 ready"); a panel for those says nothing.
  */
+/** A planet below: the game measures a radar altitude. Without one (open space, Arena Commander)
+ * the heading and the climb rate keep a stale value, so they are not shown. */
+export function planetBelow(snap: Snapshot | null | undefined): boolean {
+  const v = snap?.fields.radar_alt?.value;
+  return v !== undefined && Number.isFinite(v);
+}
+
+/** The game mode as words when the location is unknown, e.g. "EA_PirateSwarm" → "Pirate Swarm"
+ * (Arena Commander and Star Marine name their modes with `EA_`). */
+export function arenaMode(snap: Snapshot | null | undefined): string | null {
+  const m = /^EA_(.+)$/.exec(snap?.data.game?.game_mode ?? '');
+  return m ? m[1].replaceAll('_', ' ').replace(/([a-z])([A-Z])/g, '$1 $2') : null;
+}
+
 export function hasWeapons(snap: Snapshot | null | undefined): boolean {
   return !!snap?.data.present.weapons && (snap.data.weapons?.groups.length ?? 0) > 0;
 }

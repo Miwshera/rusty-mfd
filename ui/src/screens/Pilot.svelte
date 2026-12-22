@@ -19,11 +19,13 @@
   import { Arranger, layout } from '../lib/layout.svelte';
   import { display } from '../lib/profile.svelte';
   import { fieldLabel, t, value } from '../lib/i18n/index.svelte';
+  import { hasWeapons as armed } from '../lib/format';
 
   const snap = $derived(telemetry.snap);
   const ship = $derived(snap?.context.kind === 'pilot' && snap.context.vehicle === 'ship');
   const quantum = $derived(snap?.sub.quantum);
-  const hasWeapons = $derived(snap?.data.present.weapons ?? false);
+  // A weapons frame without weapons (Caterpillar pilot, CSV) gets no panel.
+  const hasWeapons = $derived(armed(snap));
   const vehicle = $derived(snap?.data.vehicle);
   const master = $derived(telemetry.field('master_mode'));
   // In SCM the quantum drive is offline: hydrogen takes its place in the lead box.
@@ -85,7 +87,7 @@
         <div class="fuel-row">
           {#if ship && scm}<Meter id="qt_fuel" tone="info" />{:else if ship}<Meter id="h2_fuel" />{/if}
           <Meter id="boost_reserves" />
-          <Flags ids={['boost_engaged', 'is_landed', 'gear']} columns={3} />
+          <Flags ids={['boost_engaged', 'is_landed', 'gear']} columns={3} stretch />
         </div>
       </div>
       <div class="foot"><Location inline /></div>

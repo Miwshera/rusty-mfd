@@ -4,6 +4,7 @@
   // 2 m/s landing descent shows as clearly as a 100 m/s climb out of atmosphere.
   import { telemetry, NO_DATA } from '../lib/telemetry.svelte';
   import { fieldLabel, fieldLongLabel, value } from '../lib/i18n/index.svelte';
+  import { planetBelow } from '../lib/format';
 
   let { size = 'l' }: { size?: 'm' | 'l' } = $props();
 
@@ -14,11 +15,13 @@
 
   const reading = $derived(telemetry.field('vsi'));
   const def = $derived(telemetry.def('vsi'));
-  const v = $derived(reading?.value !== undefined && Number.isFinite(reading.value) ? reading.value : undefined);
+  // Climbing needs a planet to climb from: in open space the game reports a stale 0.
+  const planet = $derived(planetBelow(telemetry.snap));
+  const v = $derived(planet && reading?.value !== undefined && Number.isFinite(reading.value) ? reading.value : undefined);
   const dir = $derived(v === undefined || Math.abs(v) < LEVEL ? 'level' : v > 0 ? 'up' : 'down');
   // Square root: small rates take visible room, large ones still fit.
   const fraction = $derived(v === undefined ? 0 : Math.min(1, Math.sqrt(Math.abs(v) / FULL)));
-  const text = $derived(value(reading?.text) ?? NO_DATA);
+  const text = $derived((planet ? value(reading?.text) : undefined) ?? NO_DATA);
   const parts = $derived(/^([-+−]?)([\d.,]+)\s+(\S.*)$/.exec(text));
 </script>
 

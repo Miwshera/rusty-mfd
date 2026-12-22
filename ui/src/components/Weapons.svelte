@@ -2,16 +2,23 @@
   import { telemetry } from '../lib/telemetry.svelte';
   import { t, value } from '../lib/i18n/index.svelte';
 
-  let { max = 8 }: { max?: number } = $props();
+  // `head`: false when the panel shows the preset and the ready count in its head (WeaponsHead).
+  // `boxed`: each group as a raised row; `columns`: groups side by side (wide panels).
+  let {
+    max = 8,
+    head = true,
+    boxed = false,
+    columns = 1,
+  }: { max?: number; head?: boolean; boxed?: boolean; columns?: number } = $props();
   const w = $derived(telemetry.snap?.data.weapons);
   const allReady = $derived(!!w && w.groups.length > 0 && w.groups.every((g) => g.ready === g.count));
 </script>
 
 {#if w}
-  <div class="weapons">
-    <div class="preset"><span>{w.preset_name || t('weapons.preset', { n: w.preset_index + 1 })}</span>
-      <span class={['count', { all: allReady }]}>{t('weapons.ready', { ready: telemetry.text('wpn_ready_count'), total: telemetry.text('wpn_total_count') })}</span></div>
-    <ul>
+  <div class={['weapons', { boxed }]}>
+    {#if head}<div class="preset"><span>{w.preset_name || t('weapons.preset', { n: w.preset_index + 1 })}</span>
+      <span class={['count', { all: allReady }]}>{t('weapons.ready', { ready: telemetry.text('wpn_ready_count'), total: telemetry.text('wpn_total_count') })}</span></div>{/if}
+    <ul style:--cols={columns}>
       {#each w.groups.slice(0, max) as g, i (i)}
         <li
           class={{
@@ -73,6 +80,15 @@
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
+  .boxed ul { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--u); }
+  .boxed li {
+    padding: calc(var(--u) * 1.2) calc(var(--u) * 1.8);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.6);
+    background: var(--raised);
+  }
+  .boxed .rdy { color: var(--ok); }
+  .boxed .partial .rdy { color: var(--warn); }
   /* The bar has room for few rows: the list keeps the smaller type there. */
   :global([data-layout='bar']) li { font-size: var(--fs-m); }
   .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--dim); flex: none; }

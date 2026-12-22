@@ -17,6 +17,7 @@ export const en = {
   'context.turret': 'Turret',
   'context.crew': 'Crew',
   'context.seated': 'Seated',
+  'context.ground': 'Driver',
 
   'rail.auto': 'AUTO',
   'rail.auto.hint': 'Follow the game',
@@ -39,6 +40,12 @@ export const en = {
   'panel.flight_control': 'Flight control',
   'panel.fire_control': 'Fire control',
   'panel.turret': 'Turret',
+  'panel.driving': 'Driving',
+  'head.vacuum': 'Vacuum',
+  'head.o2_critical': 'O₂ critical',
+  'head.suit_supply': 'Suit supply',
+  'head.systems_on': '{on}/{total} on',
+  'head.heading': 'HDG {deg}°',
   'panel.seat': 'Seat',
 
   'offline.token.title': 'Token required',
@@ -95,6 +102,7 @@ export const en = {
   'location.unknown': 'Location unknown',
   'location.armistice': 'ARMISTICE',
   'location.no_armistice': 'NO ARMISTICE',
+  'location.balance': 'Balance',
   'compass.n': 'N',
   'compass.e': 'E',
   'compass.s': 'S',

@@ -21,6 +21,7 @@ export const pl: Locale = {
     'context.turret': 'Wieżyczka',
     'context.crew': 'Załoga',
     'context.seated': 'Na miejscu',
+    'context.ground': 'Kierowca',
 
     'rail.auto': 'AUTO',
     'rail.auto.hint': 'Podążaj za grą',
@@ -42,6 +43,12 @@ export const pl: Locale = {
     'panel.flight_control': 'Sterowanie lotem',
     'panel.fire_control': 'Kierowanie ogniem',
     'panel.turret': 'Wieżyczka',
+    'panel.driving': 'Jazda',
+    'head.vacuum': 'Próżnia',
+    'head.o2_critical': 'O₂ krytyczny',
+    'head.suit_supply': 'Zasilanie skafandra',
+    'head.systems_on': '{on}/{total} wł.',
+    'head.heading': 'KURS {deg}°',
     'panel.seat': 'Stanowisko',
 
     'offline.token.title': 'Wymagany token',
@@ -98,6 +105,7 @@ export const pl: Locale = {
     'location.unknown': 'Lokalizacja nieznana',
     'location.armistice': 'ROZEJM',
     'location.no_armistice': 'BRAK ROZEJMU',
+    'location.balance': 'Saldo',
     // Kept as the international letters: Polish initials would put W (wschód) in the east.
     'compass.n': 'N',
     'compass.e': 'E',

@@ -5,13 +5,27 @@
 import { api } from './api';
 import { telemetry } from './telemetry.svelte';
 import type { ScreenId } from './nav.svelte';
+import type { Snapshot } from './types';
 
-/** The screens whose panels can be arranged; EVA shares the on-foot arrangement. */
-export type ArrangeableScreen = 'pilot' | 'on_foot' | 'turret' | 'crew';
+/**
+ * The screens whose panels can be arranged; EVA shares the on-foot arrangement. The pilot screen
+ * comes in three variants with arrangements of their own (see `pilotVariant`).
+ */
+export type ArrangeableScreen = 'pilot' | 'ground' | 'seat' | 'on_foot' | 'turret' | 'crew';
 
-export function arrangeable(screen: ScreenId): ArrangeableScreen | null {
+/** The pilot screen variants: flying, driving, or a seat without vehicle data. */
+export type PilotVariant = 'pilot' | 'ground' | 'seat';
+
+export function pilotVariant(snap: Snapshot | null | undefined): PilotVariant {
+  if (!snap?.data.present.vehicle) return 'seat';
+  const kind = snap.context.kind === 'pilot' ? snap.context.vehicle : null;
+  return kind === 'ground' || kind === 'gravlev' ? 'ground' : 'pilot';
+}
+
+export function arrangeable(screen: ScreenId, variant: PilotVariant = 'pilot'): ArrangeableScreen | null {
   switch (screen) {
     case 'pilot':
+      return variant;
     case 'on_foot':
     case 'turret':
     case 'crew':

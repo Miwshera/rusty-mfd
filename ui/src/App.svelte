@@ -7,6 +7,8 @@
   import Pilot from './screens/Pilot.svelte';
   import Turret from './screens/Turret.svelte';
   import Crew from './screens/Crew.svelte';
+  import Ground from './screens/Ground.svelte';
+  import Seat from './screens/Seat.svelte';
   import Explorer from './screens/Explorer.svelte';
   import Settings from './screens/Settings.svelte';
   import { telemetry } from './lib/telemetry.svelte';
@@ -16,7 +18,7 @@
   import UpdateBanner from './components/UpdateBanner.svelte';
   import { display } from './lib/profile.svelte';
   import { rail, railPosition } from './lib/rail.svelte';
-  import { arrangeable, layout } from './lib/layout.svelte';
+  import { arrangeable, layout, pilotVariant } from './lib/layout.svelte';
   import { t } from './lib/i18n/index.svelte';
   import About from './components/About.svelte';
   import DebugStrip from './components/DebugStrip.svelte';
@@ -36,8 +38,11 @@
   const screen = $derived(nav.pinned ?? auto);
   const scale = $derived(canvas?.scale ?? 1);
   const railAt = $derived(railPosition(rail.setting, display.layout));
+  // Which pilot screen: some vehicles send no vehicle data (Seat), ground and hover vehicles get
+  // their own (Ground), the rest fly (Pilot).
+  const pilotScreen = $derived(pilotVariant(telemetry.snap));
   // Panels can be arranged on the game screens; the arrangement belongs to the profile.
-  const canArrange = $derived(arrangeable(screen));
+  const canArrange = $derived(arrangeable(screen, pilotScreen));
   let aboutOpen = $state(false);
   $effect(() => {
     if (profile) layout.load(profile.id);
@@ -70,6 +75,8 @@
             {:else if screen === 'menu'}<Menu />
             {:else if screen === 'on_foot'}<OnFoot />
             {:else if screen === 'eva'}<OnFoot eva />
+            {:else if screen === 'pilot' && pilotScreen === 'seat'}<Seat />
+            {:else if screen === 'pilot' && pilotScreen === 'ground'}<Ground />
             {:else if screen === 'pilot'}<Pilot />
             {:else if screen === 'turret'}<Turret />
             {:else if screen === 'crew'}<Crew />

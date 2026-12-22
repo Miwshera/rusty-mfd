@@ -35,10 +35,6 @@
   const POWER = ['pwr_plants', 'pwr_engines', 'pwr_shields', 'pwr_weapons', 'pwr_coolers', 'pwr_life_support', 'pwr_sensors', 'pwr_shield_emitters', 'pwr_gravity_gen'];
   const IFCS = ['ifcs_coupled', 'ifcs_g_safe', 'ifcs_esp', 'ifcs_cruise', 'ifcs_speed_limiter', 'ifcs_prox_assist', 'ifcs_gravity_comp', 'lights', 'doors_lock'];
   const mode = $derived(value(snap?.sub.operator_mode?.replaceAll('_', ' ')));
-  // Some vehicles (the Anvil Ballista, for one) come without a vehicle frame: no speed, no
-  // hull. Then only the seat name, the weapons and the character are known.
-  const hasVehicle = $derived(snap?.data.present.vehicle ?? false);
-  const seat = $derived(snap?.data.actor?.seat);
 
   // Slots in their designed order; the bar has its own set (power and flight control share one,
   // weapons and contract stack in `side`).
@@ -49,27 +45,6 @@
   const arr = new Arranger('pilot', () => order);
 </script>
 
-{#if !hasVehicle}
-<div class="panels">
-  <Panel title={seat?.vehicle || t('panel.vehicle')} span={2} accent>
-    <div class="modes">
-      <span class="position">{value(seat?.position) || t('context.pilot')}</span>
-      {#if mode}<span class="mode" title={t('pilot.seat_mode')}>{mode}</span>{/if}
-    </div>
-    <p class="note">{t('pilot.no_vehicle_data')}</p>
-    <Location />
-  </Panel>
-  {#if hasWeapons}
-    <Panel title={t('panel.weapons')} span={2}>
-      <Weapons max={6} />
-    </Panel>
-  {/if}
-  <Panel title={t('panel.vitals')}>
-    <Meter id="health" />
-    <Readout id="heart_rate" />
-  </Panel>
-</div>
-{:else}
 <div class={grid ? 'pilot' : 'panels'}>
   {#each order as id, i (id)}
     <div
@@ -153,7 +128,6 @@
     </Panel>
   {/if}
 {/snippet}
-{/if}
 
 <style>
   .position { font-size: var(--fs-xxl); font-weight: 700; color: var(--accent); line-height: 1; }

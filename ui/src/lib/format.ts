@@ -1,5 +1,15 @@
 // Small display helpers for values the field catalog does not format.
 
+import type { Snapshot } from './types';
+
+/**
+ * Whether there are weapons to show. Some vehicles send a weapons frame without any weapons
+ * (the Argo CSV, the C.O. HoverQuad: "0/0 ready"); a panel for those says nothing.
+ */
+export function hasWeapons(snap: Snapshot | null | undefined): boolean {
+  return !!snap?.data.present.weapons && (snap.data.weapons?.groups.length ?? 0) > 0;
+}
+
 /** Seconds as m:ss, or h:mm:ss from an hour. */
 export function duration(seconds: number | undefined): string {
   if (seconds === undefined || !Number.isFinite(seconds)) return '—';

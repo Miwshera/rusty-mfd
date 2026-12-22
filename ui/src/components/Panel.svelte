@@ -7,7 +7,9 @@
     full = false,
     accent = false,
     stretch = false,
+    center = false,
     aside,
+    foot,
     children,
   }: {
     title?: string;
@@ -16,8 +18,12 @@
     accent?: boolean;
     /** The body fills the panel's height (screens with a fixed grid). */
     stretch?: boolean;
+    /** The body's content sits in the middle of the free height. */
+    center?: boolean;
     /** Shown right of the title: a mode, a count, a time. */
     aside?: Snippet;
+    /** Details at the bottom, under a rule (heart rate under the vitals, the balance …). */
+    foot?: Snippet;
     children: Snippet;
   } = $props();
 </script>
@@ -29,7 +35,8 @@
       {#if aside}<div class="aside">{@render aside()}</div>{/if}
     </header>
   {/if}
-  <div class="body">{@render children()}</div>
+  <div class={['body', { center }]}>{@render children()}</div>
+  {#if foot}<footer>{@render foot()}</footer>{/if}
 </section>
 
 <style>
@@ -99,5 +106,13 @@
     display: flex;
     flex-direction: column;
     gap: var(--u);
+  }
+  .body.center { justify-content: center; }
+  footer {
+    flex: none;
+    margin-top: var(--u);
+    padding-top: calc(var(--u) * 1.5);
+    border-top: 1px solid var(--line);
+    min-width: 0;
   }
 </style>

@@ -38,7 +38,7 @@ pub struct Config {
 pub type Layouts = BTreeMap<String, Vec<String>>;
 
 /// The screens whose panels can be arranged.
-pub const ARRANGEABLE_SCREENS: [&str; 4] = ["pilot", "on_foot", "turret", "crew"];
+pub const ARRANGEABLE_SCREENS: [&str; 6] = ["pilot", "ground", "seat", "on_foot", "turret", "crew"];
 
 /// Checks a panel order sent by a client: a few short ids, no duplicates.
 ///

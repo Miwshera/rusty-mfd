@@ -5,7 +5,8 @@
 
   const IDS = ['ann_pwr', 'ann_wpn', 'ann_thr', 'ann_shld', 'ann_cool', 'ann_qdrv', 'ann_radr', 'ann_prox', 'ann_hit', 'ann_misl'];
 
-  let { columns = 5, title = true }: { columns?: number; title?: boolean } = $props();
+  // `stretch`: the lamps share the free height as large tiles.
+  let { columns = 5, title = true, stretch = false }: { columns?: number; title?: boolean; stretch?: boolean } = $props();
 
   function cls(state: string | undefined): string {
     switch (state) {
@@ -21,7 +22,7 @@
 </script>
 
 {#if title}<div class="caption">{t('annunciator.title')}</div>{/if}
-<div class="ann" style:--cols={columns}>
+<div class={['ann', { stretch }]} style:--cols={columns}>
   {#each IDS as id (id)}
     {const r = $derived(telemetry.field(id))}
     <div class="cell {cls(r?.state)}" title={value(r?.text) ?? t('annunciator.no_data')}>{fieldLabel(telemetry.def(id), id)}</div>
@@ -42,6 +43,8 @@
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     gap: calc(var(--u) * 0.6);
   }
+  .ann.stretch { flex: 1; min-height: 0; grid-auto-rows: minmax(calc(var(--fs) * 1.8), 1fr); gap: var(--u); }
+  .stretch .cell { display: flex; align-items: center; justify-content: center; font-size: var(--fs-m); }
   .cell {
     text-align: center;
     font-family: var(--font-display);

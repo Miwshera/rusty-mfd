@@ -4,13 +4,19 @@
   import { fieldLabel, fieldLongLabel, value } from '../lib/i18n/index.svelte';
 
   // `fill`: the tiles share the panel's height (up to a limit) instead of staying compact.
-  let { ids, columns = 3, fill = false }: { ids: string[]; columns?: number; fill?: boolean } = $props();
+  // `stretch`: the tiles share all of it, as large touch-sized tiles.
+  let {
+    ids,
+    columns = 3,
+    fill = false,
+    stretch = false,
+  }: { ids: string[]; columns?: number; fill?: boolean; stretch?: boolean } = $props();
 
   // Enum fields (gear, doors) light up in their "active" states and show the state as text.
   const ACTIVE_STATES = new Set(['DEPLOYED', 'DEPLOYING', 'OPENED', 'LOCKED']);
 </script>
 
-<div class={['flags', { fill }]} style:--cols={columns}>
+<div class={['flags', { fill, stretch }]} style:--cols={columns}>
   {#each ids as id (id)}
     {const r = $derived(telemetry.field(id))}
     {const def = $derived(telemetry.def(id))}
@@ -38,6 +44,14 @@
     grid-auto-rows: minmax(calc(var(--fs) * 2.2), calc(var(--fs) * 3.4));
     align-content: start;
   }
+  .flags.stretch {
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: minmax(calc(var(--fs) * 2.2), 1fr);
+    gap: var(--u);
+  }
+  /* Large tiles: a state ("LOCKED") may go to a second line rather than out of the tile. */
+  .stretch .flag { flex-wrap: wrap; align-content: center; column-gap: 0.3em; white-space: normal; line-height: 1.15; }
   .flag {
     display: flex;
     align-items: center;

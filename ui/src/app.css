@@ -102,6 +102,30 @@ button, input, select { font: inherit; color: inherit; }
 .grow { flex: 1; min-height: 0; }
 .muted { color: var(--muted); }
 
+/* A small status word right of a panel title ("VACUUM", "8/11 ON"). */
+.tag {
+  font-family: var(--font-display);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.tag.ok { color: var(--ok); }
+.tag.warn { color: var(--accent-text); }
+.tag.info { color: var(--info); }
+.tag.crit { color: var(--crit); }
+/* A raised box around a readout (environment values, crew role …), as on the settings screen. */
+.tile {
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 1.6);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 0.6);
+  background: var(--raised);
+  min-width: 0;
+}
+[data-layout='bar'] .tile { padding: 0; border: 0; background: none; }
+
 @keyframes blink { 50% { opacity: 0.25; } }
 @keyframes pulse { 50% { opacity: 0.12; } }
 

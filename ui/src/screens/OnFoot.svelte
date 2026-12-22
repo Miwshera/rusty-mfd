@@ -1,77 +1,58 @@
 <script lang="ts">
   import Panel from '../components/Panel.svelte';
-  import Meter from '../components/Meter.svelte';
   import Readout from '../components/Readout.svelte';
   import Flags from '../components/Flags.svelte';
-  import Location from '../components/Location.svelte';
-  import Contract from '../components/Contract.svelte';
-
+  import SlotGrid, { type Slot } from '../components/SlotGrid.svelte';
+  import VitalsPanel from '../components/VitalsPanel.svelte';
+  import LocationPanel from '../components/LocationPanel.svelte';
+  import ContractPanel from '../components/ContractPanel.svelte';
   import { telemetry } from '../lib/telemetry.svelte';
-  import { Arranger, layout } from '../lib/layout.svelte';
   import { t } from '../lib/i18n/index.svelte';
 
   let { eva = false }: { eva?: boolean } = $props();
-  const contract = $derived(telemetry.snap?.data.contract);
 
+  const contract = $derived(telemetry.snap?.data.contract);
   const designed = $derived(['vitals', 'environment', 'location', ...(contract ? ['contract'] : [])]);
-  const order = $derived(layout.order('on_foot', designed));
-  const arr = new Arranger('on_foot', () => order);
+  // Monitors: vitals and environment on top, location and contract below.
+  const slots = $derived<Slot[]>([
+    { wide: 7, portrait: 2, bar: 1.6 },
+    { wide: 5, portrait: 1, bar: 1.2 },
+    { wide: contract ? 6 : 12, portrait: 1, bar: 1.2 },
+    { wide: 6, portrait: 2, bar: 1 },
+  ]);
+  // No pressure means vacuum: worth a word in the head.
+  const pressure = $derived(telemetry.field('pressure'));
+  const vacuum = $derived(pressure?.value !== undefined && pressure.value < 1);
 </script>
 
-<div class="panels">
-  {#each order as id, i (id)}
-    <div
-      class={['cell', { picked: arr.from === i, over: arr.from !== null && arr.over === i && arr.over !== arr.from }]}
-      data-slot={i}
-      role="group"
-      onpointerdown={(e) => arr.down(e, i)}
-    >
-      {@render panel(id)}
-    </div>
-  {/each}
-</div>
+<SlotGrid screen="on_foot" {designed} {slots} {panel} />
 
-<!-- The panels; their order is the user's arrangement (lib/layout.svelte.ts). -->
+<!-- The panels; which slot each one sits in is the user's arrangement (lib/layout.svelte.ts). -->
 {#snippet panel(id: string)}
   {#if id === 'vitals'}
-    <Panel title={t(eva ? 'panel.eva_vitals' : 'panel.vitals')} span={2}>
-      <div class="cols">
-        <Meter id="health" />
-        <Meter id="oxygen" />
-        <Meter id="hunger" />
-        <Meter id="thirst" />
-      </div>
-      <div class="cols" style:--n={3}>
-        <Readout id="heart_rate" size="l" />
-        <Readout id="body_temp" size="l" />
-        <Readout id="intoxication" size="l" />
-      </div>
-    </Panel>
+    <VitalsPanel title={t(eva ? 'panel.eva_vitals' : 'panel.vitals')} full accent />
   {:else if id === 'environment'}
-    <Panel title={t('panel.environment')}>
-      <div class="cols">
-        <Readout id="ext_temp" />
-        <Readout id="gravity" />
-        <Readout id="pressure" />
-        <Readout id="ambient_radiation" />
+    <Panel title={t('panel.environment')} stretch center>
+      {#snippet aside()}
+        {#if vacuum}<span class="tag info">{t('head.vacuum')}</span>{/if}
+      {/snippet}
+      <div class="cols env">
+        <div class="tile"><Readout id="ext_temp" size="l" /></div>
+        <div class="tile"><Readout id="gravity" size="l" /></div>
+        <div class="tile"><Readout id="pressure" size="l" /></div>
+        <div class="tile"><Readout id="ambient_radiation" size="l" /></div>
       </div>
-      <Flags ids={['breathable', 'armistice_zone']} columns={2} />
+      {#snippet foot()}
+        <Flags ids={['breathable', 'armistice_zone']} columns={2} />
+      {/snippet}
     </Panel>
   {:else if id === 'location'}
-    <Panel title={t('panel.location')}>
-      <Location />
-      <Readout id="uec" size="l" />
-    </Panel>
-  {:else if id === 'contract'}
-    {#if contract}
-      <Panel title={t('panel.contract')}>
-        <Contract />
-      </Panel>
-    {/if}
+    <LocationPanel balance />
+  {:else if id === 'contract' && contract}
+    <ContractPanel />
   {/if}
 {/snippet}
 
 <style>
-  /* A slot is only a marker for arranging: the panel inside is the grid item. */
-  .cell { display: contents; }
+  .env { gap: var(--u); }
 </style>

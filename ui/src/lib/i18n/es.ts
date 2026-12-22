@@ -20,6 +20,7 @@ export const es: Locale = {
     'context.turret': 'Torreta',
     'context.crew': 'Tripulación',
     'context.seated': 'Sentado',
+    'context.ground': 'Conductor',
 
     'rail.auto': 'AUTO',
     'rail.auto.hint': 'Seguir el juego',
@@ -41,6 +42,12 @@ export const es: Locale = {
     'panel.flight_control': 'Control de vuelo',
     'panel.fire_control': 'Control de tiro',
     'panel.turret': 'Torreta',
+    'panel.driving': 'Conducción',
+    'head.vacuum': 'Vacío',
+    'head.o2_critical': 'O₂ crítico',
+    'head.suit_supply': 'Suministro del traje',
+    'head.systems_on': '{on}/{total} activos',
+    'head.heading': 'RUMBO {deg}°',
     'panel.seat': 'Asiento',
 
     'offline.token.title': 'Se necesita un token',
@@ -97,6 +104,7 @@ export const es: Locale = {
     'location.unknown': 'Ubicación desconocida',
     'location.armistice': 'ARMISTICIO',
     'location.no_armistice': 'SIN ARMISTICIO',
+    'location.balance': 'Saldo',
     'compass.n': 'N',
     'compass.e': 'E',
     'compass.s': 'S',

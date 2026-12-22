@@ -334,6 +334,31 @@ async fn panel_layouts_are_kept_per_profile() {
     let (_, other) = send(addr, "GET", "/api/layouts/generic-1080p", "", "").await;
     assert_eq!(other, "{}", "another profile keeps its own");
     assert_eq!(state.config().layouts["lian-li-us88v1"]["pilot"][0], "ship");
+    // A ground vehicle has an arrangement of its own, next to the spaceship's.
+    let ground = r#"["systems","driving"]"#;
+    assert_eq!(
+        send(
+            addr,
+            "PUT",
+            "/api/layouts/lian-li-us88v1/ground",
+            "",
+            ground
+        )
+        .await
+        .0,
+        204
+    );
+    assert_eq!(
+        state.config().layouts["lian-li-us88v1"]["ground"][0],
+        "systems"
+    );
+    assert_eq!(state.config().layouts["lian-li-us88v1"]["pilot"][0], "ship");
+    assert_eq!(
+        send(addr, "DELETE", "/api/layouts/lian-li-us88v1/ground", "", "")
+            .await
+            .0,
+        204
+    );
 
     for bad in [r#"[]"#, r#"["nav","nav"]"#, r#"["Nav"]"#, r#"["a b"]"#] {
         assert_eq!(send(addr, "PUT", path, "", bad).await.0, 400, "{bad}");

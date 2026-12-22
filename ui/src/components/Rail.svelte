@@ -32,7 +32,7 @@
 <nav class={['rail', position, { horizontal }]}>
   <button class={['auto', { active: nav.pinned === null }]} onclick={() => nav.pin(null)} title={t('rail.auto.hint')}>
     <span class="dot {dot}"></span>
-    <span class="lbl">{ctx ? t(`context.${ctx.kind}`) : '…'}</span>
+    <span class="lbl">{ctx ? t(ctx.kind === 'pilot' && (ctx.vehicle === 'ground' || ctx.vehicle === 'gravlev') ? 'context.ground' : `context.${ctx.kind}`) : '…'}</span>
     <span class="sub">{t('rail.auto')}</span>
   </button>
   {#each ITEMS as item (item.id)}

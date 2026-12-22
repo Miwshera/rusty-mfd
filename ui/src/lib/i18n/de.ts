@@ -20,6 +20,7 @@ export const de: Locale = {
     'context.turret': 'Turret',
     'context.crew': 'Crew',
     'context.seated': 'Sitzend',
+    'context.ground': 'Fahrer',
 
     'rail.auto': 'AUTO',
     'rail.auto.hint': 'Dem Spiel folgen',
@@ -41,6 +42,12 @@ export const de: Locale = {
     'panel.flight_control': 'Flugsteuerung',
     'panel.fire_control': 'Feuerleitung',
     'panel.turret': 'Turret',
+    'panel.driving': 'Fahren',
+    'head.vacuum': 'Vakuum',
+    'head.o2_critical': 'O₂ kritisch',
+    'head.suit_supply': 'Anzugversorgung',
+    'head.systems_on': '{on}/{total} an',
+    'head.heading': 'KURS {deg}°',
     'panel.seat': 'Sitz',
 
     'offline.token.title': 'Token erforderlich',
@@ -97,6 +104,7 @@ export const de: Locale = {
     'location.unknown': 'Ort unbekannt',
     'location.armistice': 'WAFFENSTILLSTAND',
     'location.no_armistice': 'KEIN WAFFENSTILLSTAND',
+    'location.balance': 'Guthaben',
     'compass.n': 'N',
     'compass.e': 'O',
     'compass.s': 'S',

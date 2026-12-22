@@ -5,7 +5,8 @@
   import { duration } from '../lib/format';
   import { t } from '../lib/i18n/index.svelte';
 
-  let { full = false }: { full?: boolean } = $props();
+  // `giver`: false when the panel shows the giver in its head.
+  let { full = false, giver = true }: { full?: boolean; giver?: boolean } = $props();
 
   const c = $derived(telemetry.snap?.data.contract);
   const gameNow = $derived(telemetry.snap?.game_time_ms);
@@ -15,13 +16,15 @@
 
 {#if c && full}
   <div class="contract full">
-    {#if c.giver}<div class="giver">{c.giver}</div>{/if}
+    {#if giver && c.giver}<div class="giver">{c.giver}</div>{/if}
     <div class="title">{c.title}</div>
     {#if c.objective}<div class="obj"><span class="dot"></span><span>{c.objective}</span></div>{/if}
     <div class="end">
       {#if c.total}
         <div class="progress">
-          <span class="meta">{t('contract.objectives', { done: c.completed, total: c.total })}</span>
+          <span class="meta"
+            >{t('contract.objectives', { done: c.completed, total: c.total })}<span class="pct">{Math.round(done * 100)}%</span></span
+          >
           <div class="track"><div class="fill" style:width="{done * 100}%"></div></div>
         </div>
       {/if}
@@ -72,7 +75,9 @@
   .full .obj span:last-child { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .dot { flex: none; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--accent); transform: translateY(-0.1em); }
   .end { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 2); }
-  .progress { flex: 1; display: flex; flex-direction: column; gap: calc(var(--u) * 0.6); min-width: 0; max-width: calc(var(--fs) * 18); }
+  .progress { flex: 1; display: flex; flex-direction: column; gap: calc(var(--u) * 0.6); min-width: 0; }
+  .progress .meta { display: flex; justify-content: space-between; }
+  .pct { color: var(--ok); }
   .track { height: var(--bar); background: var(--track); border-radius: calc(var(--bar) / 2); overflow: hidden; }
   .fill { height: 100%; background: var(--ok); border-radius: inherit; }
   .big { font-size: var(--fs-xl); line-height: 1; }

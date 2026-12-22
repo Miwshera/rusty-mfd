@@ -9,7 +9,7 @@
     label,
     tone = 'accent',
     size = 'm',
-  }: { id: string; label?: string; tone?: 'accent' | 'info'; size?: 'm' | 'l' } = $props();
+  }: { id: string; label?: string; tone?: 'accent' | 'info'; size?: 'm' | 'l' | 'xl' } = $props();
 
   const reading = $derived(telemetry.field(id));
   const def = $derived(telemetry.def(id));
@@ -50,6 +50,10 @@
   }
   .size-l .label { font-family: var(--font-body); font-size: var(--fs-m); font-weight: 500; color: var(--text); letter-spacing: 0; }
   .size-l .value { font-size: var(--fs-xl); }
+  /* xl: a small label and a big value, for panels with few bars. */
+  .size-xl .head { align-items: flex-end; }
+  .size-xl .value { font-size: var(--fs-xl); line-height: 1; }
+  .size-xl .track { height: calc(var(--bar) * 1.2); }
   .track {
     height: var(--bar);
     background: var(--track);

@@ -1,61 +1,40 @@
 <script lang="ts">
   import Panel from '../components/Panel.svelte';
-  import Readout from '../components/Readout.svelte';
   import Flags from '../components/Flags.svelte';
-  import Meter from '../components/Meter.svelte';
   import Weapons from '../components/Weapons.svelte';
+  import WeaponsHead from '../components/WeaponsHead.svelte';
+  import SlotGrid, { type Slot } from '../components/SlotGrid.svelte';
+  import VitalsPanel from '../components/VitalsPanel.svelte';
   import { telemetry } from '../lib/telemetry.svelte';
-  import { Arranger, layout } from '../lib/layout.svelte';
+  import { display } from '../lib/profile.svelte';
   import { seatTitle } from '../lib/format';
   import { t } from '../lib/i18n/index.svelte';
 
   const actor = $derived(telemetry.snap?.data.actor);
-
-  const designed = $derived(['weapons', 'fire_control', 'vitals']);
-  const order = $derived(layout.order('turret', designed));
-  const arr = new Arranger('turret', () => order);
+  const designed = ['weapons', 'fire_control', 'vitals'];
+  // Monitors: the weapons take the left over both rows, fire control and vitals stack right.
+  const slots: Slot[] = [
+    { wide: 7, rows: 2, portrait: 2, bar: 1.6 },
+    { wide: 5, portrait: 2, bar: 1.3 },
+    { wide: 5, portrait: 2, bar: 1 },
+  ];
+  const FIRE = ['turret_light_amp', 'wpn_gimbal', 'wpn_stagger', 'wpn_prec_lines', 'wpn_lag_pip', 'wpn_single_pip'];
 </script>
 
-<div class="panels">
-  {#each order as id, i (id)}
-    <div
-      class={['cell', { picked: arr.from === i, over: arr.from !== null && arr.over === i && arr.over !== arr.from }]}
-      data-slot={i}
-      role="group"
-      onpointerdown={(e) => arr.down(e, i)}
-    >
-      {@render panel(id)}
-    </div>
-  {/each}
-</div>
+<SlotGrid screen="turret" {designed} {slots} {panel} />
 
-<!-- The panels; their order is the user's arrangement (lib/layout.svelte.ts). -->
+<!-- The panels; which slot each one sits in is the user's arrangement (lib/layout.svelte.ts). -->
 {#snippet panel(id: string)}
   {#if id === 'weapons'}
-    <Panel title={seatTitle(actor, t('panel.turret'))} span={2} accent>
-      <Weapons max={8} />
+    <Panel title={seatTitle(actor, t('panel.turret'))} accent stretch>
+      {#snippet aside()}<WeaponsHead />{/snippet}
+      <Weapons max={8} head={false} boxed />
     </Panel>
   {:else if id === 'fire_control'}
-    <Panel title={t('panel.fire_control')}>
-      <Flags
-        ids={['turret_light_amp', 'wpn_gimbal', 'wpn_stagger', 'wpn_prec_lines', 'wpn_lag_pip', 'wpn_single_pip']}
-        columns={2}
-      />
-      <div class="cols">
-        <Readout id="wpn_decoys" size="l" />
-        <Readout id="wpn_noise" size="l" />
-      </div>
+    <Panel title={t('panel.fire_control')} stretch>
+      <Flags ids={FIRE} columns={display.layout === 'portrait' ? 3 : 2} stretch />
     </Panel>
   {:else if id === 'vitals'}
-    <Panel title={t('panel.vitals')}>
-      <Meter id="health" />
-      <Meter id="oxygen" />
-      <Readout id="heart_rate" size="l" />
-    </Panel>
+    <VitalsPanel title={t('panel.vitals')} />
   {/if}
 {/snippet}
-
-<style>
-  /* A slot is only a marker for arranging: the panel inside is the grid item. */
-  .cell { display: contents; }
-</style>

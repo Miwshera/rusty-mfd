@@ -4,15 +4,20 @@
   import { telemetry } from '../lib/telemetry.svelte';
   import { t } from '../lib/i18n/index.svelte';
 
-  // `inline`: path left, zone and jurisdiction right, in one row.
-  let { inline = false }: { inline?: boolean } = $props();
+  // `inline`: path left, zone and jurisdiction right, in one row. `big`: a large path, for a panel
+  // of its own. `jurisdiction`: false when the panel shows it elsewhere (in its head).
+  let {
+    inline = false,
+    big = false,
+    jurisdiction = true,
+  }: { inline?: boolean; big?: boolean; jurisdiction?: boolean } = $props();
 
   const actor = $derived(telemetry.snap?.data.actor);
   const known = $derived(!!actor && actor.location.length > 0);
   const cs = $derived(telemetry.field('crime_stat'));
 </script>
 
-<div class={['loc', { inline }]}>
+<div class={['loc', { inline, big }]}>
   {#if known && actor}
     <div class="path">
       {#each actor.location as name, i (i)}
@@ -33,7 +38,7 @@
         {t(actor.armistice_zone ? 'location.armistice' : 'location.no_armistice')}
       </span>
     {/if}
-    {#if actor?.jurisdiction}<span class="chip">{actor.jurisdiction}</span>{/if}
+    {#if jurisdiction && actor?.jurisdiction}<span class="chip">{actor.jurisdiction}</span>{/if}
     {#if cs?.value}<span class="chip crit">CS {cs.text}</span>{/if}
   </div>
 </div>
@@ -43,6 +48,9 @@
   .loc.inline { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .path { font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); min-width: 0; }
   .last { color: var(--text); font-weight: 600; }
+  .big { gap: calc(var(--u) * 1.5); }
+  /* Large, so it may wrap: the last part (where you are) must stay readable. */
+  .big .path { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 600; line-height: 1.1; display: flex; flex-wrap: wrap; align-items: baseline; }
   .sep { margin: 0 0.35em; color: var(--dim); }
   .dim { color: var(--dim); }
   .law { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 0.8); }

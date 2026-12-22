@@ -1,6 +1,6 @@
 <script lang="ts">
   import { telemetry } from '../lib/telemetry.svelte';
-  import { t } from '../lib/i18n/index.svelte';
+  import { t, value } from '../lib/i18n/index.svelte';
 
   let { max = 8 }: { max?: number } = $props();
   const w = $derived(telemetry.snap?.data.weapons);
@@ -32,7 +32,7 @@
     </ul>
     <div class="cm">
       {#each w.countermeasures as cm (cm.kind)}
-        <span class={{ low: cm.amount === 0 }}>{cm.kind}<b>{cm.amount}</b></span>
+        <span class={{ low: cm.amount === 0 }}>{value(cm.kind)}<b>{cm.amount}</b></span>
       {/each}
     </div>
   </div>

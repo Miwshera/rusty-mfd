@@ -30,8 +30,8 @@ EVA, flying, driving, in a turret or at a crew station.
   the API offers in each situation.
 - **GUI or headless**: the app window, or only the integrated web server for browsers and other
   devices on your network (token-protected).
-- **Languages**: English (default), German, Spanish and French, chosen per device in the
-  settings or with `?lang=de` (`es`, `fr`). Adding a language is one file, see
+- **Languages**: English (default), German, Spanish, French and Polish, chosen per device in the
+  settings or with `?lang=de` (`es`, `fr`, `pl`). Adding a language is one file, see
   [Translations](#translations).
 - **Record and replay** sessions, and generated **mock scenarios**, to work without the game.
 - **Updates with one click**: the installed app tells you about a new version and installs it

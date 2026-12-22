@@ -19,9 +19,9 @@
   --danger: #f97316;
   --crit: #ef4444;
 
-  /* Numbers, labels and headings: condensed, so large figures fit. Running text: Commissioner. */
+  /* Numbers, labels and headings: condensed, so large figures fit. Running text: Barlow, the same family at normal width. */
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --font-body: 'Commissioner', 'Segoe UI', 'Noto Sans', system-ui, sans-serif;
+  --font-body: 'Barlow', 'Segoe UI', 'Noto Sans', system-ui, sans-serif;
 
   /* normal density */
   --fs: 15px;

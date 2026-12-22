@@ -370,6 +370,8 @@ export const de: Locale = {
     FLIGHT: 'FLUG',
     MINING: 'BERGBAU',
     SALVAGE: 'BERGUNG',
+    DECOY: 'TÄUSCH',
+    NOISE: 'STÖR',
     // Seat positions (see mfd-core seat.rs)
     Driver: 'Fahrer',
     Pilot: 'Pilot',

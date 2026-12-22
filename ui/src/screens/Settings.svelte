@@ -130,6 +130,10 @@
     { id: 'updates', title: t('settings.updates.title'), summary: `${t('settings.updates.version')} ${upd?.current ?? info?.version ?? ''}${updState ? ` · ${updState.text}` : ''}` },
   ]);
 
+  const localText = $derived(
+    info ? t('settings.devices.local', { addr: `${info.server.bind}:${info.server.port}` }).split('--bind 0.0.0.0') : [],
+  );
+
   // Copy a token or address; the clipboard API needs a secure page (this computer), so
   // other devices fall back to selecting the text.
   let copied = $state<string | null>(null);
@@ -291,7 +295,8 @@
           {@render copyBox(`${url}${current ? `&profile=${current.id}` : ''}`, url)}
         {/each}
       {:else}
-        <p>{t('settings.devices.local', { addr: `${info.server.bind}:${info.server.port}` })}</p>
+        <!-- The start option in code type: in running text "--" reads as a dash. -->
+        <p>{localText[0]}{#if localText.length > 1}<code class="opt">--bind 0.0.0.0</code>{localText[1]}{/if}</p>
       {/if}
       <span class="lbl">{t('settings.devices.token')}</span>
       {@render copyBox(info.server.token, t('settings.devices.token'))}
@@ -537,6 +542,7 @@
     user-select: all;
     -webkit-user-select: all;
   }
+  .opt { padding: 0.1em 0.35em; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; white-space: nowrap; }
   .copy { display: flex; align-items: stretch; gap: var(--u); }
   .copy .box { flex: 1; min-width: 0; color: var(--text); display: flex; align-items: center; }
   .copy button { min-height: 0; padding: 0 calc(var(--u) * 1.8); font-size: var(--fs-s); }

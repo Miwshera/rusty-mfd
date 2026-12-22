@@ -8,6 +8,7 @@ import { en, type MessageKey } from './en';
 import { de } from './de';
 import { es } from './es';
 import { fr } from './fr';
+import { pl } from './pl';
 import type { Locale } from './types';
 import type { FieldDef } from '../types';
 
@@ -19,7 +20,7 @@ export const ENGLISH: Locale = {
   messages: en,
   fields: { ifcs_prox_assist: ['PROX ASSIST', 'Proximity Assist'] },
 };
-export const LOCALES: Locale[] = [ENGLISH, de, es, fr];
+export const LOCALES: Locale[] = [ENGLISH, de, es, fr, pl];
 
 const KEY = 'rusty-mfd.lang';
 const byId = (id: string | null) => LOCALES.find((l) => l.id === id);

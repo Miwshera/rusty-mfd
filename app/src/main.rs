@@ -54,7 +54,8 @@ struct Cli {
     #[arg(long, value_name = "PORT")]
     http_port: Option<u16>,
 
-    /// Display profile id for the window (see --list-profiles).
+    /// Display profile id for the window (see --list-profiles). With --headless, the default
+    /// profile for browsers instead, for this run (a browser can still pick another).
     #[arg(long, value_name = "ID")]
     profile: Option<String>,
 
@@ -263,6 +264,11 @@ async fn start(cli: &Cli) -> anyhow::Result<Started> {
 
     let checks = config.updates.check;
     let state = Arc::new(AppState::new(hub, mode, config, Some(config_path)));
+    // Without a window, --profile is the browsers' default for this run (not saved).
+    if (cli.headless || cfg!(not(feature = "gui"))) && cli.profile.is_some() {
+        state.set_profile_override(Some(profile_id.clone()));
+        tracing::info!(profile = %profile_id, "default profile for browsers");
+    }
     // The installer and the AppImage update through the window; without one they get the
     // hint. A portable copy replaces its program file itself, with or without a window.
     let install = match mfd_core::update::InstallKind::detect() {

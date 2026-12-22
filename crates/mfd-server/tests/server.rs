@@ -392,3 +392,38 @@ async fn panel_layouts_are_kept_per_profile() {
     let (code, _) = request(addr, "PUT", path, "pc.lan", "").await;
     assert_eq!(code, 401);
 }
+
+#[tokio::test]
+async fn a_headless_profile_is_the_default_until_the_settings_choose_one() {
+    let config = Config {
+        profile: "generic-1080p".into(),
+        ..Config::default()
+    };
+    let state = Arc::new(AppState::new(Hub::new(None), Mode::Live, config, None));
+    let server = mfd_server::start(state.clone(), "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    let addr = server.addr;
+
+    state.set_profile_override(Some("lian-li-us88v1".into()));
+    assert_eq!(state.profile_or_default(None).id, "lian-li-us88v1");
+    assert_eq!(
+        state.profile_or_default(Some("tablet-portrait")).id,
+        "tablet-portrait",
+        "a browser may still pick its own"
+    );
+    let (_, info) = send(addr, "GET", "/api/info", "", "").await;
+    assert!(info.contains(r#""profile":"lian-li-us88v1""#), "{info}");
+    assert_eq!(state.config().profile, "generic-1080p", "not saved");
+
+    let (code, _) = send(
+        addr,
+        "PUT",
+        "/api/config",
+        "",
+        r#"{"profile":"tablet-portrait"}"#,
+    )
+    .await;
+    assert_eq!(code, 204);
+    assert_eq!(state.profile_or_default(None).id, "tablet-portrait");
+}

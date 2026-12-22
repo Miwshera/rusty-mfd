@@ -81,6 +81,7 @@ rusty-mfd --list-profiles                   # profiles and their ids
 rusty-mfd --list-monitors                   # monitors for --monitor
 rusty-mfd --headless                        # no window: http://127.0.0.1:2943/
 rusty-mfd --headless --bind 0.0.0.0         # reachable from other devices (token required)
+rusty-mfd --headless --profile fit-window   # browsers' default profile for this run
 ```
 
 The window opens on the monitor whose resolution matches the profile (or `--monitor <index|name>`).
@@ -91,6 +92,9 @@ Start with `--bind 0.0.0.0`. The log and **Setup › Other devices** show the UR
 `http://192.168.1.20:2943/?token=…&profile=tablet-portrait`. The token is stored for that browser
 after the first visit. Requests to `127.0.0.1`/`localhost` from the computer that runs RustyMFD
 need no token.
+
+Without `profile=` a browser uses the default profile: the one chosen in **Setup**, or for a
+headless run the one given with `--profile` (not saved; choosing a default in Setup replaces it).
 
 URL parameters: `profile=<id>`, `screen=explorer|settings|pilot|…` (pin a screen), `rate=<hz>`.
 

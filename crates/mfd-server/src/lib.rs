@@ -42,6 +42,9 @@ pub struct AppState {
     config: RwLock<Config>,
     config_path: Option<PathBuf>,
     profiles: RwLock<ProfileStore>,
+    /// The default profile for browsers for this run only (`--profile` without a window); never
+    /// saved. Choosing a default in the settings ends it.
+    profile_override: RwLock<Option<String>>,
     pub catalog: Vec<FieldDefDto>,
     /// The address the server listens on, once it runs.
     pub listen: std::sync::OnceLock<SocketAddr>,
@@ -69,6 +72,7 @@ impl AppState {
             config: RwLock::new(config),
             config_path,
             profiles: RwLock::new(profiles),
+            profile_override: RwLock::new(None),
             catalog: field_defs(),
             listen: std::sync::OnceLock::new(),
             updater: std::sync::OnceLock::new(),
@@ -110,12 +114,31 @@ impl AppState {
         self.config().server.token.clone()
     }
 
-    /// The profile by id, or the configured default.
+    /// Makes `id` the default profile for browsers for this run, without saving it (`None`
+    /// goes back to the configured one).
+    pub fn set_profile_override(&self, id: Option<String>) {
+        *self
+            .profile_override
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = id;
+    }
+
+    /// The id of the default profile for browsers: this run's override, else the configured one.
+    #[must_use]
+    pub fn default_profile_id(&self) -> String {
+        self.profile_override
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .unwrap_or_else(|| self.config().profile.clone())
+    }
+
+    /// The profile by id, or the default.
     #[must_use]
     pub fn profile_or_default(&self, id: Option<&str>) -> DisplayProfile {
         let profiles = self.profiles();
         id.and_then(|id| profiles.get(id))
-            .or_else(|| profiles.get(&self.config().profile))
+            .or_else(|| profiles.get(&self.default_profile_id()))
             .or_else(|| profiles.get(mfd_core::profiles::CUSTOM_ID))
             .cloned()
             .unwrap_or_else(DisplayProfile::default_custom)

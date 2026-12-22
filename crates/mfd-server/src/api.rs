@@ -66,7 +66,7 @@ pub async fn info(State(state): State<Arc<AppState>>) -> Json<Info> {
         mode: state.mode.clone(),
         game_addr: config.game_addr.clone(),
         has_passphrase,
-        profile: config.profile.clone(),
+        profile: state.default_profile_id(),
         units: config.units,
         server: ServerInfo {
             bind: listen.map_or_else(|| config.server.bind.to_string(), |a| a.ip().to_string()),
@@ -147,6 +147,10 @@ pub async fn put_config(
     }
     if let (Some(u), Some(updater)) = (&patch.updates, state.updater.get()) {
         updater.set_checks(u.check);
+    }
+    if patch.profile.is_some() {
+        // A default chosen in the settings replaces the one from the command line.
+        state.set_profile_override(None);
     }
     let new_addr = state.update_config(|c| {
         if let Some(p) = patch.profile {

@@ -385,6 +385,8 @@ export const es: Locale = {
     'actions.refused.failed': 'El juego no pudo realizar la acción.',
     'actions.refused.error': 'No enviado: {message}',
     'act.flight_ready': 'Listo para volar',
+    'act.lights': 'Luces',
+    'act.power': 'Energía',
     'act.ping': 'Ping',
     'act.scan': 'Escanear',
     'act.atc': 'Pedir aterrizaje',

@@ -25,5 +25,7 @@ export const ICONS: Record<string, string> = {
   closer: 'M12 4v6M9 7l3 3 3-3M12 20v-6M9 17l3-3 3 3',
   farther: 'M12 10V4M9 7l3-3 3 3M12 14v6M9 17l3 3 3-3',
   laser: 'M4 12h10M14 8l6 4-6 4z',
+  light: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  plug: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
   consumable: 'M8 4h8M9 4v5l-4 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-4-9V4',
 };

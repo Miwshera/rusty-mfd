@@ -31,6 +31,17 @@ export const CHARACTER: ActionDef[] = [
 /** In a seat only these character actions work (helmet, visor and flashlight need standing up). */
 export const SEATED: ActionDef[] = CHARACTER.filter((a) => a.name === 'mobiglas' || a.name === 'v_starmap');
 
+/**
+ * Vehicles that send no vehicle data (Spartan, MXC, Ballista, CSV): no lamps to make switches of,
+ * so the toggles become buttons. Flight ready powers up and closes the doors there too.
+ */
+export const VEHICLE: ActionDef[] = [
+  { name: 'v_flightready', label: 'act.flight_ready', icon: 'power' },
+  { name: 'v_lights', label: 'act.lights', icon: 'light' },
+  { name: 'v_power_toggle', label: 'act.power', icon: 'plug' },
+  ...SEATED,
+];
+
 /** Seat modes, with the operator mode each one selects (snapshot `sub.operator_mode`). */
 export const MODES: (ActionDef & { mode: string })[] = [
   { name: 'v_set_flight_mode', label: 'act.mode.flight', mode: 'FLIGHT' },

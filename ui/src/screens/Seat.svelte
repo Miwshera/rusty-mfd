@@ -11,11 +11,24 @@
   import { telemetry } from '../lib/telemetry.svelte';
   import { hasWeapons } from '../lib/format';
   import { t, value } from '../lib/i18n/index.svelte';
+  import Flags from '../components/Flags.svelte';
+  import ActionGrid from '../components/ActionGrid.svelte';
+  import { actions } from '../lib/actions.svelte';
+  import { VEHICLE, WEAPON_SWITCHES } from '../lib/actionlists';
 
   const snap = $derived(telemetry.snap);
   const seat = $derived(snap?.data.actor?.seat);
   const mode = $derived(value(snap?.sub.operator_mode?.replaceAll('_', ' ')));
   const armed = $derived(hasWeapons(snap));
+  // Game actions on: the vehicle's buttons under the seat, the weapon settings as switches.
+  const vehicleActions = $derived(VEHICLE.map((a) => ({ ...a, label: t(a.label) })));
+  const WEAPON_SETTINGS = Object.keys(WEAPON_SWITCHES);
+  const weaponSwitches = $derived(
+    WEAPON_SETTINGS.some((id) => {
+      const s = WEAPON_SWITCHES[id];
+      return typeof s === 'string' && actions.has(s) && telemetry.field(id) !== undefined;
+    }),
+  );
 
   const contract = $derived(!!snap?.data.contract);
   const designed = $derived([
@@ -48,12 +61,14 @@
         {#if mode}<span class="tag warn" title={t('pilot.seat_mode')}>{mode}</span>{/if}
       {/snippet}
       <div class="box"><div class="position">{value(seat?.position) || t('context.pilot')}</div></div>
+      <ActionGrid items={vehicleActions} columns={3} />
       {#snippet foot()}<p class="note">{t('pilot.no_vehicle_data')}</p>{/snippet}
     </Panel>
   {:else if id === 'weapons' && armed}
     <Panel title={t('panel.weapons')} stretch center>
       {#snippet aside()}<WeaponsHead />{/snippet}
-      <Weapons max={8} head={false} boxed />
+      <Weapons max={weaponSwitches ? 5 : 8} head={false} boxed />
+      {#if weaponSwitches}<Flags ids={WEAPON_SETTINGS} columns={3} actions={WEAPON_SWITCHES} />{/if}
     </Panel>
   {:else if id === 'vitals'}
     <VitalsPanel title={t('panel.vitals')} />

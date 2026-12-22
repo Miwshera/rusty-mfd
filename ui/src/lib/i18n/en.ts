@@ -383,6 +383,8 @@ export const en = {
   'actions.refused.failed': 'The game could not carry out the action.',
   'actions.refused.error': 'Not sent: {message}',
   'act.flight_ready': 'Flight ready',
+  'act.lights': 'Lights',
+  'act.power': 'Power',
   'act.ping': 'Ping',
   'act.scan': 'Scan',
   'act.atc': 'Landing request',

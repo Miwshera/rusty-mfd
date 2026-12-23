@@ -91,6 +91,8 @@ pub enum WindowCommand {
     Profile(mfd_core::profiles::DisplayProfile),
     /// Borderless fullscreen on the window's monitor, or back to a framed window.
     Fullscreen(bool),
+    /// In front of all other windows, or not.
+    OnTop(bool),
     /// Out of the tray, to the front.
     Show,
     /// Into the tray.
@@ -222,6 +224,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/window/profile", post(api::window_profile))
         .route("/api/window/fullscreen", put(api::window_fullscreen))
         .route("/api/window/tray", put(api::window_tray))
+        .route("/api/window/on-top", put(api::window_on_top))
         .route("/api/window/autostart", put(api::window_autostart))
         .route("/api/window/action", post(api::window_action))
         .route("/api/rsi-status", get(api::get_rsi_status))

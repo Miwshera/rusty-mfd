@@ -97,6 +97,9 @@ The window opens on the monitor given with `--monitor <index|name>`, else on one
 matches the profile, else where it was last closed, else on the primary monitor.
 For a dedicated display, tick **Setup › Display profile › Fullscreen without frame** (or press
 F11 in the window, or start with `--fullscreen`): the window fills its monitor, also at the next start.
+If the taskbar covers it, also tick **Always in front**. Other windows on that monitor then stay
+behind RustyMFD, so do not use it on the monitor you play on. On Linux it depends on the desktop:
+Wayland desktops often ignore it.
 
 **Start with the computer**: tick **Setup › Display profile › Start with the computer** in the app
 window. RustyMFD then starts when you log in and opens on the same monitor as before; if that display

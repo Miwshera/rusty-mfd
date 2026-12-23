@@ -54,6 +54,8 @@ export const api = {
   windowFullscreen: (fullscreen: boolean) => call<void>('PUT', '/api/window/fullscreen', { fullscreen }),
   /** What closing the app window does, and whether it starts in the tray. */
   windowTray: (change: { on_close?: OnClose; start_minimized?: boolean }) => call<void>('PUT', '/api/window/tray', change),
+  /** Keeps the app window in front of all others, or not. */
+  windowOnTop: (always_on_top: boolean) => call<void>('PUT', '/api/window/on-top', { always_on_top }),
   /** Starts RustyMFD when the user logs in, or not. */
   windowAutostart: (enabled: boolean) => call<void>('PUT', '/api/window/autostart', { enabled }),
   windowAction: (

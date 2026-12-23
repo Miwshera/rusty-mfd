@@ -106,6 +106,8 @@ pub struct WindowConfig {
     pub monitor: Option<String>,
     /// Borderless fullscreen on the chosen monitor.
     pub fullscreen: bool,
+    /// In front of all other windows; with `fullscreen` also in front of the taskbar.
+    pub always_on_top: bool,
     /// The monitor the window was on when it was last closed. It opens there again unless
     /// `monitor` or the profile's resolution picks another.
     pub last_monitor: Option<MonitorRef>,

@@ -43,7 +43,7 @@ flate2 = "1"
 [target.'cfg(windows)'.dependencies]
 # Starts the RSI Launcher, also without the window.
 open = "5.4.5"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging"] }
 
 # Is there a system tray? The same versions the tray and the keyring use.
 [target.'cfg(target_os = "linux")'.dependencies]

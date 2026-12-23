@@ -179,6 +179,10 @@ fn place(
 const MONITOR_CHECK: Duration = Duration::from_secs(2);
 const MONITOR_CHECKS: u32 = 90;
 
+/// How often to look whether the taskbar has come in front of the window.
+#[cfg(windows)]
+const TASKBAR_CHECK: Duration = Duration::from_secs(2);
+
 /// The app window with its tray icon. Its methods run on the main thread.
 struct AppWindow {
     window: WebviewWindow,
@@ -323,7 +327,7 @@ impl AppWindow {
     fn show(self: &Arc<Self>) {
         if !self.placed.swap(true, Ordering::Relaxed) {
             let fullscreen = self.state.window_fullscreen.load(Ordering::Relaxed);
-            warn("change the frame", self.window.set_decorations(!fullscreen));
+            warn("change the frame", set_frame(&self.window, fullscreen));
             let last = self.state.config().window.last_monitor.clone();
             // A window that fits any monitor and has no place of its own misses nothing.
             let belongs = self.monitor.is_some() || last.is_some() || !self.shown().fill;
@@ -331,12 +335,14 @@ impl AppWindow {
                 self.wait_for_monitor(last);
             }
         }
+        self.set_on_top();
         warn("show the window", self.window.show());
         warn("restore the window", self.window.unminimize());
         warn("focus the window", self.window.set_focus());
         self.hidden.store(false, Ordering::Relaxed);
         self.update_tray();
         self.tell_page();
+        self.above_taskbar();
     }
 
     fn hide(self: &Arc<Self>) {
@@ -354,6 +360,47 @@ impl AppWindow {
         warn("hide the window", self.window.hide());
         self.tell_page();
         tracing::info!("window hidden in the tray");
+    }
+
+    fn set_on_top(&self) {
+        let on = self.state.config().window.always_on_top;
+        warn("keep the window on top", self.window.set_always_on_top(on));
+    }
+
+    /// The window covers its monitor and is to stay in front, so the taskbar must not cover it.
+    #[cfg(windows)]
+    fn beats_taskbar(&self) -> bool {
+        self.state.window_fullscreen.load(Ordering::Relaxed)
+            && !self.hidden.load(Ordering::Relaxed)
+            && self.state.config().window.always_on_top
+    }
+
+    /// Back in front of the taskbar, if it covers the window.
+    #[cfg_attr(not(windows), allow(clippy::unused_self))]
+    fn above_taskbar(&self) {
+        #[cfg(windows)]
+        if self.beats_taskbar()
+            && let Ok(window) = self.window.hwnd()
+        {
+            crate::taskbar::raise_above_taskbar(window.0);
+        }
+    }
+
+    /// Looks after the taskbar as long as the window exists: nothing tells us when it is raised.
+    #[cfg(windows)]
+    fn watch_taskbar(self: &Arc<Self>) {
+        let me = Arc::downgrade(self);
+        tauri::async_runtime::spawn(async move {
+            loop {
+                tokio::time::sleep(TASKBAR_CHECK).await;
+                let Some(me) = me.upgrade() else { return };
+                if me.beats_taskbar() {
+                    let target = me.clone();
+                    let look = move || target.above_taskbar();
+                    warn("reach the window", me.window.run_on_main_thread(look));
+                }
+            }
+        });
     }
 
     fn quit(&self) {
@@ -441,6 +488,11 @@ impl AppWindow {
                 if !on {
                     self.replace();
                 }
+                self.above_taskbar();
+            }
+            WindowCommand::OnTop(_) => {
+                self.set_on_top();
+                self.above_taskbar();
             }
             WindowCommand::Show => self.show(),
             WindowCommand::Hide => self.hide(),
@@ -530,9 +582,13 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                         api.prevent_close();
                     }
                     tauri::WindowEvent::Moved(_) => closing.moved(),
+                    tauri::WindowEvent::Focused(_) => closing.above_taskbar(),
                     _ => {}
                 }
             });
+
+            #[cfg(windows)]
+            me.watch_taskbar();
 
             let tray = me.ensure_tray();
             if started.minimized && tray {
@@ -568,7 +624,7 @@ fn cover(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
     if window.is_maximized()? {
         window.unmaximize()?;
     }
-    window.set_decorations(false)?;
+    set_frame(window, true)?;
     let (pos, size) = (monitor.position(), monitor.size());
     window.set_position(PhysicalPosition::new(pos.x, pos.y))?;
     window.set_size(PhysicalSize::new(size.width, size.height))
@@ -582,8 +638,21 @@ fn set_fullscreen(window: &WebviewWindow, on: bool) -> tauri::Result<()> {
         }
         Ok(())
     } else {
-        window.set_decorations(true)
+        set_frame(window, false)
     }
+}
+
+/// Takes the frame away for fullscreen, or gives it back.
+fn set_frame(window: &WebviewWindow, fullscreen: bool) -> tauri::Result<()> {
+    window.set_decorations(!fullscreen)?;
+    // Without a frame, Windows keeps invisible edges for the shadow and for resizing: the desktop
+    // showed through a gap of 8 pixels, and a touch at the edge could resize the window.
+    #[cfg(windows)]
+    {
+        window.set_shadow(!fullscreen)?;
+        window.set_resizable(!fullscreen)?;
+    }
+    Ok(())
 }
 
 /// Links with `target="_blank"` ("What's new", "Download") open in the system browser, but only
@@ -668,5 +737,51 @@ mod tests {
             Choice::Substitute(Some(0))
         );
         assert_eq!(pick(&both, Some(&edge), None, &profile), Choice::Right(1));
+    }
+
+    /// Needs a desktop and WebView2, so not for every machine: `cargo test -- --ignored`.
+    /// The window stays hidden.
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "needs a desktop"]
+    fn fullscreen_leaves_no_gap() {
+        use tauri::WebviewUrl::External;
+        // Always the same folder: WebView2 holds its files until the test program ends.
+        let data = std::env::temp_dir().join("mfd-window-test");
+        let app = tauri::Builder::default()
+            .any_thread()
+            .build(tauri::generate_context!())
+            .unwrap();
+        for framed in [true, false] {
+            let window = WebviewWindowBuilder::new(
+                &app,
+                format!("test-{framed}"),
+                External("about:blank".parse().unwrap()),
+            )
+            .data_directory(data.clone())
+            .decorations(framed)
+            .visible(false)
+            .build()
+            .unwrap();
+            let check = |monitor: &Monitor| {
+                let inner = window.inner_position().unwrap();
+                assert_eq!(
+                    (inner.x, inner.y),
+                    (monitor.position().x, monitor.position().y)
+                );
+                assert_eq!(window.inner_size().unwrap(), *monitor.size());
+                assert_eq!(window.outer_size().unwrap(), *monitor.size());
+            };
+            for monitor in window.available_monitors().unwrap() {
+                cover(&window, &monitor).unwrap();
+                check(&monitor);
+                // Off and on again.
+                set_fullscreen(&window, false).unwrap();
+                assert!(window.is_resizable().unwrap() && window.is_decorated().unwrap());
+                cover(&window, &monitor).unwrap();
+                check(&monitor);
+            }
+            window.destroy().unwrap();
+        }
     }
 }

@@ -17,6 +17,8 @@ mod console;
 mod gui;
 mod launcher;
 mod rsi_status;
+#[cfg(all(windows, feature = "gui"))]
+mod taskbar;
 #[cfg(feature = "gui")]
 mod tray;
 mod update;

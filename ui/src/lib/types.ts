@@ -209,6 +209,8 @@ export interface Info {
     tray: boolean;
     on_close: OnClose;
     start_minimized: boolean;
+    /** In front of all other windows. */
+    always_on_top: boolean;
     /** Starts when the user logs in; missing if the system has no way to do that. */
     autostart?: boolean;
   };

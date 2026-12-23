@@ -436,6 +436,8 @@ export const en = {
     'Star Citizen®, Squadron 42®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.',
   'settings.window.fullscreen': 'Fullscreen without frame',
   'settings.window.fullscreen_hint': 'Fills the monitor the window is on, also at the next start. F11 switches it on and off.',
+  'settings.window.on_top': 'Always in front',
+  'settings.window.on_top_hint': 'With fullscreen, the window also covers the taskbar. Other windows on the same monitor stay behind it, the game too.',
   'settings.window.autostart': 'Start with the computer',
   'settings.window.autostart_hint': 'RustyMFD starts when you log in and opens on the same monitor, or in the tray if it starts minimized.',
   'settings.window.on_close': 'When the window is closed',

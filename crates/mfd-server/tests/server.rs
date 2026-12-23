@@ -303,6 +303,19 @@ async fn the_window_takes_a_profile_only_from_this_computer() {
         "{info}"
     );
 
+    // In front of the others: off at first, only from this computer, kept for the next start.
+    assert!(info.contains(r#""always_on_top":false"#), "{info}");
+    let top = r#"{"always_on_top":true}"#;
+    let foreign = format!("{token}Origin: http://pc.lan\r\n");
+    let path = "/api/window/on-top";
+    assert_eq!(send(addr, "PUT", path, &foreign, top).await.0, 403);
+    assert!(!state.config().window.always_on_top);
+    assert_eq!(send(addr, "PUT", path, "", top).await.0, 204);
+    assert_eq!(applied.lock().unwrap().last().unwrap(), "OnTop(true)");
+    assert!(state.config().window.always_on_top);
+    let (_, info) = send(addr, "GET", "/api/info", "", "").await;
+    assert!(info.contains(r#""always_on_top":true"#), "{info}");
+
     // The tray: what closing does is remembered, hiding needs a tray.
     let action = "/api/window/action";
     let hide = r#"{"action":"hide"}"#;

@@ -304,6 +304,15 @@
         {t('settings.window.fullscreen')}
       </label>
       <p class="hint">{t('settings.window.fullscreen_hint')}</p>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={info.window.always_on_top}
+          onchange={(e) => run(() => api.windowOnTop(e.currentTarget.checked), t('settings.msg.saved'))}
+        />
+        {t('settings.window.on_top')}
+      </label>
+      <p class="hint">{t('settings.window.on_top_hint')}</p>
       {#if info.window.autostart !== undefined}
         <label class="check">
           <input

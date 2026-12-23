@@ -87,6 +87,7 @@ struct WindowInfo {
     tray: bool,
     on_close: OnClose,
     start_minimized: bool,
+    always_on_top: bool,
     /// Starts when the user logs in; missing if the system has no way to do that.
     #[serde(skip_serializing_if = "Option::is_none")]
     autostart: Option<bool>,
@@ -165,6 +166,7 @@ pub async fn info(
             tray: state.window_tray.load(std::sync::atomic::Ordering::Relaxed),
             on_close: config.window.on_close,
             start_minimized: config.window.start_minimized,
+            always_on_top: config.window.always_on_top,
             autostart: state.autostart.get().map(|a| a.enabled()),
         }),
         launcher,
@@ -585,6 +587,31 @@ pub async fn window_tray(
         }
     });
     apply(crate::WindowCommand::TraySettings);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize)]
+pub struct WindowOnTop {
+    always_on_top: bool,
+}
+
+/// Whether the app window stays in front of the others. Only from this computer.
+pub async fn window_on_top(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Result<Json<WindowOnTop>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    let apply = match own_window(&state, peer, &headers) {
+        Ok(w) => w,
+        Err(refused) => return refused,
+    };
+    let on = match body {
+        Ok(Json(b)) => b.always_on_top,
+        Err(e) => return error(StatusCode::BAD_REQUEST, e.body_text()),
+    };
+    state.update_config(|c| c.window.always_on_top = on);
+    apply(crate::WindowCommand::OnTop(on));
     StatusCode::NO_CONTENT.into_response()
 }
 

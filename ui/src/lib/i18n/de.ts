@@ -26,6 +26,8 @@ export const de: Locale = {
     'rail.auto.hint': 'Dem Spiel folgen',
     'rail.data': 'Daten',
     'rail.setup': 'Setup',
+    'rail.fullscreen': 'Vollbild',
+    'rail.fullscreen.exit': 'Vollbild beenden',
 
     'panel.vitals': 'Vitalwerte',
     'panel.eva_vitals': 'EVA · Vitalwerte',

@@ -8,6 +8,7 @@
   import type { MessageKey } from '../lib/i18n/en';
   import type { RailPosition } from '../lib/rail.svelte';
   import { layout } from '../lib/layout.svelte';
+  import { fullscreen } from '../lib/fullscreen.svelte';
   import { actions } from '../lib/actions.svelte';
 
   let {
@@ -52,6 +53,12 @@
   {#if actions.on}
     <!-- Taps on this display reach the game. -->
     <span class="actions-on" title={t('actions.on.hint')}><span class="pip"></span>{t('actions.on')}</span>
+  {/if}
+  {#if fullscreen.available}
+    {const label = $derived(t(fullscreen.active ? 'rail.fullscreen.exit' : 'rail.fullscreen'))}
+    <button class="about" data-fullscreen onclick={() => fullscreen.toggle()} title={label} aria-label={label}>
+      <svg viewBox="0 0 24 24"><path d={fullscreen.active ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} /></svg>
+    </button>
   {/if}
   {#if onabout}
     <button class="about" onclick={onabout} title={t('about.open')} aria-label={t('about.open')}>
@@ -117,7 +124,7 @@
   /* Fixed, wide enough for the longest status in any language; a longer one is cut. */
   .horizontal .auto { width: calc(var(--fs) * 13); justify-content: flex-start; }
   .horizontal .auto .lbl { flex: 1; min-width: 0; text-align: left; }
-  /* About: an icon only, a small square beside the screens. */
+  /* Fullscreen and About: an icon only, a small square beside the screens. */
   .about { flex: none; color: var(--muted); }
   .horizontal .about { width: calc(var(--rail-h) - 2 * var(--u)); padding: 0; justify-content: center; }
   /* Game actions are on: a small amber tag, at the far end of a horizontal rail. */
@@ -138,6 +145,15 @@
     border-radius: calc(var(--radius) * 0.6);
   }
   .horizontal .actions-on { margin-left: auto; align-self: center; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-s); white-space: nowrap; }
+  /* Phones held upright: icons without text, so that every button fits. */
+  .horizontal { container-type: inline-size; }
+  @container (max-width: 520px) {
+    .horizontal button:not(.auto) { flex: 1 1 0; padding: 0; }
+    .horizontal button:not(.auto) .sub { display: none; }
+    .horizontal .auto { flex: none; width: calc(var(--fs) * 9); padding: 0 var(--u); }
+    .horizontal .actions-on { flex: none; margin-left: 0; font-size: 0; gap: 0; padding: var(--u); }
+    .horizontal .pip { width: 9px; height: 9px; }
+  }
   .pip { width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--accent); flex: none; }
   button.active { border-color: var(--line); background: var(--track); color: var(--text); }
   .auto.active { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }

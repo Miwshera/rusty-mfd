@@ -114,6 +114,11 @@ need no token.
 Without `profile=` a browser uses the default profile: the one chosen in **Setup**, or for a
 headless run the one given with `--profile` (not saved; choosing a default in Setup replaces it).
 
+**Without the browser's bars**: on Android phones and tablets, press the fullscreen button in the
+navigation bar. The browser ends fullscreen on every reload; the next tap brings it back. "Add to
+Home screen" gives you an icon, but Android opens it in the browser, because the page comes over
+HTTP. On iPhone and iPad, *Share › Add to Home Screen* opens RustyMFD without the bars.
+
 URL parameters: `profile=<id>`, `screen=explorer|settings|pilot|…` (pin a screen), `rate=<hz>`.
 
 ### Without a window (headless)

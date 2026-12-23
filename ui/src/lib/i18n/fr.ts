@@ -26,6 +26,8 @@ export const fr: Locale = {
     'rail.auto.hint': 'Suivre le jeu',
     'rail.data': 'Données',
     'rail.setup': 'Réglages',
+    'rail.fullscreen': 'Plein écran',
+    'rail.fullscreen.exit': 'Quitter le plein écran',
 
     'panel.vitals': 'Constantes',
     'panel.eva_vitals': 'EVA · Constantes',

@@ -23,6 +23,8 @@ export const en = {
   'rail.auto.hint': 'Follow the game',
   'rail.data': 'Data',
   'rail.setup': 'Setup',
+  'rail.fullscreen': 'Fullscreen',
+  'rail.fullscreen.exit': 'Leave fullscreen',
 
   // Panel titles shared by several screens.
   'panel.vitals': 'Vitals',

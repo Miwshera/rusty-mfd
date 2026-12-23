@@ -2,7 +2,7 @@
 // settings travel along in the URL fragment (it is never sent to a server).
 // main.ts imports this module first: the settings must be back before other modules read them.
 
-const LOCAL = ['token', 'lang', 'sound', 'rail', 'debug', 'update.dismissed'].map((k) => `rusty-mfd.${k}`);
+const LOCAL = ['token', 'lang', 'sound', 'rail', 'debug', 'fullscreen', 'update.dismissed'].map((k) => `rusty-mfd.${k}`);
 const SESSION = ['rusty-mfd.pin'];
 const PREFIX = '#moved=';
 

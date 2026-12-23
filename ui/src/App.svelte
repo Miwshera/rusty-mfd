@@ -21,6 +21,7 @@
   import { api } from './lib/api';
   import { inAppWindow } from './lib/params';
   import { display } from './lib/profile.svelte';
+  import { fullscreen } from './lib/fullscreen.svelte';
   import { rail, railPosition } from './lib/rail.svelte';
   import { arrangeable, layout, pilotVariant } from './lib/layout.svelte';
   import { t } from './lib/i18n/index.svelte';
@@ -30,6 +31,7 @@
 
   telemetry.start();
   actions.start();
+  fullscreen.start();
 
   // F11 in the app window: borderless fullscreen on and off (also in Setup › Display profile).
   async function onkeydown(e: KeyboardEvent) {

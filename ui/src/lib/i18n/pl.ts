@@ -27,6 +27,8 @@ export const pl: Locale = {
     'rail.auto.hint': 'Podążaj za grą',
     'rail.data': 'Dane',
     'rail.setup': 'Ustawienia',
+    'rail.fullscreen': 'Pełny ekran',
+    'rail.fullscreen.exit': 'Zamknij pełny ekran',
 
     'panel.vitals': 'Funkcje życiowe',
     'panel.eva_vitals': 'EVA · Funkcje życiowe',

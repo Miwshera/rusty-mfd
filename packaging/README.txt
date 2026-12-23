@@ -3,9 +3,10 @@ https://github.com/Miwshera/rusty-mfd
 
 This is the portable version: no installation, nothing written outside your user profile.
 Start RustyMFD (rusty-mfd.exe on Windows). It shows a window with the telemetry; open the
-SETUP screen to connect to the game and to use other devices.
+SETUP screen to connect to the game. To use a tablet, phone or second PC, allow access there
+under "Other devices"; the window keeps working next to them.
 
-Run it without a window, for tablets and phones only:
+Run it without a window, for tablets and phones only (Ctrl+C stops it):
     rusty-mfd --headless
 See all options:
     rusty-mfd --help

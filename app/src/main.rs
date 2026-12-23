@@ -1,5 +1,5 @@
-// Release builds on Windows have no console window in GUI mode; headless mode attaches to the
-// console it was started from (see `attach_console`).
+// Release builds on Windows have no console window in GUI mode; headless mode opens one of its
+// own (see `console`).
 #![cfg_attr(
     all(windows, feature = "gui", not(debug_assertions)),
     windows_subsystem = "windows"
@@ -10,6 +10,7 @@
 //! One process connects to the game, runs the integrated web server and, unless `--headless`,
 //! opens a window that shows the UI in the size of the chosen display profile.
 
+mod console;
 #[cfg(feature = "gui")]
 mod gui;
 mod update;
@@ -110,6 +111,17 @@ struct Cli {
     list_actions: bool,
 }
 
+impl Cli {
+    /// Starts the services without a window (not one of the options that print and exit).
+    fn runs_headless(&self) -> bool {
+        #[cfg(feature = "gui")]
+        let list_monitors = self.list_monitors;
+        #[cfg(not(feature = "gui"))]
+        let list_monitors = false;
+        self.headless && !(self.list_profiles || self.list_actions || list_monitors)
+    }
+}
+
 /// Everything the window needs once the services run.
 pub struct Started {
     pub state: Arc<AppState>,
@@ -155,16 +167,6 @@ fn init_logging() {
         .with_ansi(std::io::stderr().is_terminal())
         .with_writer(std::io::stderr)
         .init();
-}
-
-/// A Windows GUI-subsystem binary has no console; attach to the one that started it, so headless
-/// mode and --help print to the terminal.
-fn attach_console() {
-    #[cfg(windows)]
-    unsafe {
-        use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
-        AttachConsole(ATTACH_PARENT_PROCESS);
-    }
 }
 
 /// The passphrase from stdin, the environment or the OS keyring, in that order.
@@ -290,17 +292,30 @@ async fn start(cli: &Cli) -> anyhow::Result<Started> {
     };
     let updater = update::AppUpdater::start(&tokio::runtime::Handle::current(), install, checks);
     let _ = state.updater.set(updater.clone());
-    let server = start_server(&state, bind).await?;
-    tracing::info!(
-        "UI: http://{}/",
-        if bind.ip().is_unspecified() {
-            SocketAddr::new(IpAddr::from([127, 0, 0, 1]), server.addr.port())
-        } else {
-            server.addr
+    let has_window = cfg!(feature = "gui") && !cli.headless;
+    let server = match start_server(&state, bind).await {
+        // With a window, a taken port is no dead end: the settings offer to choose another.
+        Err(e) if has_window && port_taken(&e) => {
+            tracing::error!("{e:#}; using a free port for this computer only");
+            let server = start_server(&state, SocketAddr::from(([127, 0, 0, 1], 0))).await?;
+            state.listening.set_unavailable(Some(bind));
+            server
         }
-    );
-    for url in mfd_server::lan_urls(server.addr) {
-        tracing::info!("from other devices: {url}?token={}", state.token());
+        result => result?,
+    };
+    mfd_server::listener::log_addresses(&state, server.addr);
+    if !has_window {
+        tracing::info!(
+            "settings, also for other devices and game actions: open the UI address above in a \
+             browser on this computer"
+        );
+        if server.addr.ip().is_loopback() {
+            tracing::info!(
+                "only this computer can connect; allow other devices in the settings or start \
+                 with --bind 0.0.0.0"
+            );
+        }
+        tracing::info!("press Ctrl+C to stop");
     }
 
     Ok(Started {
@@ -312,6 +327,13 @@ async fn start(cli: &Cli) -> anyhow::Result<Started> {
         updater,
         _mock: mock_server,
     })
+}
+
+/// True if the web server could not start because its port is taken or reserved.
+fn port_taken(e: &anyhow::Error) -> bool {
+    use std::io::ErrorKind::{AddrInUse, PermissionDenied};
+    e.downcast_ref::<std::io::Error>()
+        .is_some_and(|e| matches!(e.kind(), AddrInUse | PermissionDenied))
 }
 
 /// Starts the web server. Right after an update the old process may still hold the port for a
@@ -327,7 +349,7 @@ async fn start_server(
             Ok(server) => return Ok(server),
             Err(e) if patient && tries < 40 => {
                 tries += 1;
-                tracing::debug!("waiting for the previous version to free the port: {e}");
+                tracing::debug!("waiting for the previous version to free the port: {e:#}");
                 tokio::time::sleep(Duration::from_millis(250)).await;
             }
             Err(e) => return Err(e),
@@ -409,12 +431,27 @@ fn list_profiles(cli: &Cli) -> anyhow::Result<()> {
 }
 
 fn main() -> anyhow::Result<()> {
-    attach_console();
-    let cli = Cli::parse();
+    let cli = Cli::try_parse();
+    let headless = cli.as_ref().is_ok_and(Cli::runs_headless);
+    let own_console = headless && console::open_own();
+    if !own_console {
+        console::attach_to_parent();
+    }
+    let cli = cli.unwrap_or_else(|e| e.exit());
     init_logging();
+    let result = run(&cli);
+    if own_console && let Err(e) = &result {
+        // The console closes with the program: leave time to read why it stopped.
+        eprintln!("\nError: {e:?}\n\nPress Enter to close.");
+        let _ = std::io::stdin().read_line(&mut String::new());
+        std::process::exit(1);
+    }
+    result
+}
 
+fn run(cli: &Cli) -> anyhow::Result<()> {
     if cli.list_profiles {
-        return list_profiles(&cli);
+        return list_profiles(cli);
     }
     #[cfg(feature = "gui")]
     if cli.list_monitors {
@@ -425,9 +462,9 @@ fn main() -> anyhow::Result<()> {
         .enable_all()
         .build()?;
     if cli.list_actions {
-        return runtime.block_on(list_actions(&cli));
+        return runtime.block_on(list_actions(cli));
     }
-    let started = runtime.block_on(start(&cli))?;
+    let started = runtime.block_on(start(cli))?;
 
     #[cfg(feature = "gui")]
     if !cli.headless {
@@ -439,11 +476,33 @@ fn main() -> anyhow::Result<()> {
     }
 
     runtime.block_on(async {
-        tokio::signal::ctrl_c().await.ok();
+        stop_requested().await;
         tracing::info!("stopping");
         started.state.hub.disconnect();
     });
     Ok(())
+}
+
+/// Waits for Ctrl+C, the closing of the console window or, on Linux, a polite `kill`.
+async fn stop_requested() {
+    #[cfg(windows)]
+    let closed = async {
+        match tokio::signal::windows::ctrl_close() {
+            Ok(mut s) => s.recv().await,
+            Err(_) => std::future::pending().await,
+        }
+    };
+    #[cfg(unix)]
+    let closed = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut s) => s.recv().await,
+            Err(_) => std::future::pending().await,
+        }
+    };
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = closed => {}
+    }
 }
 
 /// `dir/name.ext` becomes `dir/name-YYYY-MM-DD_HH-MM-SS.ext`, in local time.

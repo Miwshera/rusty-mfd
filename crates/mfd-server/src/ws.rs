@@ -10,19 +10,23 @@
 //! Messages from the server, as JSON text:
 //! - `{"type":"hello", "version", "mode", "profile", "catalog": [...]}` once.
 //! - `{"type":"snapshot", ...}`: see `mfd_core::snapshot::Snapshot`.
+//! - `{"type":"moved", "from", "port"}`: the server changed its port; connect to the new one.
+//!   The server then closes the connection.
 //!
 //! Messages from the client are reserved for game actions (planned) and are ignored for now.
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::ws::{Message, Utf8Bytes, WebSocket, WebSocketUpgrade};
-use axum::extract::{Query, State};
+use axum::extract::{ConnectInfo, Query, State};
 use axum::response::Response;
 use mfd_core::profiles::DisplayProfile;
 use mfd_core::snapshot::{FieldDefDto, Snapshot};
 use mfd_core::units::{SpeedUnit, TemperatureUnit, Units};
 use serde::{Deserialize, Serialize};
+use tokio::sync::watch;
 
 use crate::{AppState, Mode};
 
@@ -45,6 +49,10 @@ enum Outgoing<'a> {
         catalog: &'a [FieldDefDto],
     },
     Snapshot(&'a Snapshot),
+    Moved {
+        from: u16,
+        port: u16,
+    },
 }
 
 fn to_text(msg: &Outgoing<'_>) -> Message {
@@ -55,13 +63,65 @@ fn to_text(msg: &Outgoing<'_>) -> Message {
 
 pub async fn upgrade(
     State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Query(query): Query<WsQuery>,
     ws: WebSocketUpgrade,
 ) -> Response {
-    ws.on_upgrade(move |socket| run(socket, state, query))
+    let address = state.listening.watch();
+    ws.on_upgrade(move |socket| run(socket, state, query, peer, address))
 }
 
-async fn run(mut socket: WebSocket, state: Arc<AppState>, query: WsQuery) {
+/// Streams until the client leaves or the server moves away from it.
+async fn run(
+    mut socket: WebSocket,
+    state: Arc<AppState>,
+    query: WsQuery,
+    peer: SocketAddr,
+    address: watch::Receiver<Option<SocketAddr>>,
+) {
+    let moved = tokio::select! {
+        () = stream(&mut socket, state, query) => None,
+        moved = server_left(peer, address) => moved,
+    };
+    // The client may be gone without a goodbye: do not wait for it forever.
+    let _ = tokio::time::timeout(Duration::from_secs(2), async {
+        if let Some(message) = moved {
+            socket.send(to_text(&message)).await?;
+        }
+        socket.send(Message::Close(None)).await
+    })
+    .await;
+}
+
+/// Waits until this client's connection no longer fits the server's address. Another device is
+/// dropped when the server serves this computer only (`None`); after a change of the port the
+/// client gets the new one.
+async fn server_left(
+    peer: SocketAddr,
+    mut address: watch::Receiver<Option<SocketAddr>>,
+) -> Option<Outgoing<'static>> {
+    let from = address.borrow().map(|a| a.port());
+    loop {
+        let now = *address.borrow_and_update();
+        if let (Some(now), Some(from)) = (now, from) {
+            if now.ip().is_loopback() && !crate::auth::is_loopback(peer.ip()) {
+                return None;
+            }
+            if now.port() != from {
+                return Some(Outgoing::Moved {
+                    from,
+                    port: now.port(),
+                });
+            }
+        }
+        if address.changed().await.is_err() {
+            // The server is shutting down; the stream ends by itself.
+            std::future::pending::<()>().await;
+        }
+    }
+}
+
+async fn stream(socket: &mut WebSocket, state: Arc<AppState>, query: WsQuery) {
     let profile = state.profile_or_default(query.profile.as_deref());
     let max_rate = state.config().server.max_rate_hz.max(1);
     let rate = query.rate.unwrap_or(max_rate).clamp(1, max_rate);

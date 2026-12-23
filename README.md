@@ -32,8 +32,8 @@ EVA, flying, driving, in a turret or at a crew station.
   See [Game actions](#game-actions).
 - **Data explorer**: every field the game sends, live, grouped by sub-frame. Use it to see what
   the API offers in each situation.
-- **GUI or headless**: the app window, or only the integrated web server for browsers and other
-  devices on your network (token-protected).
+- **On other devices too**: switch on access for tablets, phones and other PCs in your network
+  (token-protected) in the settings, next to the app window or without one (headless).
 - **Languages**: English (default), German, Spanish, French and Polish, chosen per device in the
   settings or with `?lang=de` (`es`, `fr`, `pl`). Adding a language is one file, see
   [Translations](#translations).
@@ -84,7 +84,8 @@ rusty-mfd --profile lian-li-us88v1 --fullscreen
 rusty-mfd --list-profiles                   # profiles and their ids
 rusty-mfd --list-monitors                   # monitors for --monitor
 rusty-mfd --headless                        # no window: http://127.0.0.1:2943/
-rusty-mfd --headless --bind 0.0.0.0         # reachable from other devices (token required)
+rusty-mfd --headless --bind 0.0.0.0         # open to other devices for this run (token required)
+rusty-mfd --http-port 8080                  # another port for this run
 rusty-mfd --headless --profile fit-window   # browsers' default profile for this run
 ```
 
@@ -95,7 +96,17 @@ F11 in the window, or start with `--fullscreen`): the window fills its monitor, 
 
 ### Other devices
 
-Start with `--bind 0.0.0.0`. The log and **Setup › Other devices** show the URLs, for example
+Tick **Setup › Other devices › Allow access from other devices** and press *Apply*. The same place
+sets the port of the web server (default 2943). Both apply at once, without a restart, and stay for
+the next start; open pages follow to a new port by themselves. The app window keeps working next to
+the other devices. Only the computer that runs RustyMFD can change this. The system's firewall may
+ask whether to allow RustyMFD: allow it in private networks.
+
+`--bind <ip>` and `--http-port <port>` do the same from the command line, for that run only.
+If the port is taken when the app window starts, RustyMFD uses a free one for this computer only,
+and Setup asks you to choose another.
+
+The log and **Setup › Other devices** show the URLs, for example
 `http://192.168.1.20:2943/?token=…&profile=tablet-portrait`. The token is stored for that browser
 after the first visit. Requests to `127.0.0.1`/`localhost` from the computer that runs RustyMFD
 need no token.
@@ -104,6 +115,13 @@ Without `profile=` a browser uses the default profile: the one chosen in **Setup
 headless run the one given with `--profile` (not saved; choosing a default in Setup replaces it).
 
 URL parameters: `profile=<id>`, `screen=explorer|settings|pilot|…` (pin a screen), `rate=<hz>`.
+
+### Without a window (headless)
+
+`--headless` runs only the web server; it uses the access and port chosen in Setup. On Windows it
+opens a console window with the log and the addresses. Ctrl+C or closing that window stops
+RustyMFD; on Linux, press Ctrl+C in the terminal. All settings, game actions included, can be
+changed while it runs: open `http://127.0.0.1:2943/` in a browser on the same computer.
 
 ### Game actions
 
@@ -269,16 +287,17 @@ What RustyMFD does with your data, so you know before you install it:
   telemetry service (vitals, location, vehicle state, contract, and so on; the
   [data explorer](#features) shows every field). It reads nothing else from the game or your PC.
 - **Where it goes**: only to the screens you open. The integrated web server listens on this
-  computer only (`127.0.0.1`) unless you start it with `--bind`, and other devices then need the
-  access token. There is no cloud service, no account, no analytics and no telemetry of our own.
+  computer only (`127.0.0.1`) unless you allow other devices in Setup (or with `--bind`), and
+  those then need the access token. There is no cloud service, no account, no analytics and no
+  telemetry of our own.
 - **Update check**: at start and every six hours, RustyMFD downloads one small file
   (`latest.json`) from this project's GitHub releases to see whether a newer version exists.
   GitHub sees your IP address, as with any download; nothing else is sent. Switch it off in
   *Setup › Updates* or with `[updates] check = false` in `config.toml`. Updates are downloaded
   and installed only when you press *Update now*, and only if their signature matches this
   project's key.
-  Like the game's own service, the local network connection is not encrypted: use `--bind` only
-  on a network you trust.
+  Like the game's own service, the local network connection is not encrypted: allow other
+  devices only on a network you trust.
 - **What it stores**: settings in `config.toml` (game address, profile, web server token), your
   own display profiles, and the passphrase in the OS keyring if you tick *Remember*. The
   passphrase is never written to a file or a log. `--record` writes a capture file only when

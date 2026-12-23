@@ -1,5 +1,6 @@
 // The WebSocket connection to rusty-mfd and the newest snapshot, as reactive state.
 
+import { followServer } from './move';
 import { profileParam, rateParam, token } from './params';
 import type { FieldDef, Hello, Reading, Snapshot } from './types';
 
@@ -39,6 +40,8 @@ class Telemetry {
         this.link = 'open';
       } else if (msg.type === 'snapshot') {
         this.snap = msg as Snapshot;
+      } else if (msg.type === 'moved') {
+        followServer(msg.from, msg.port);
       }
     };
     socket.onclose = async () => {

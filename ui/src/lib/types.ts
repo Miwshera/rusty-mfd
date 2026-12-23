@@ -188,7 +188,18 @@ export interface Info {
   has_passphrase: boolean;
   profile: string;
   units: Units;
-  server: { bind: string; port: number; token: string; lan_urls: string[] };
+  server: {
+    bind: string;
+    port: number;
+    token: string;
+    lan_urls: string[];
+    /** Other devices may connect (as chosen, even while `port_in_use` keeps them out). */
+    remote: boolean;
+    /** This device may change the address (it is the computer that runs RustyMFD). */
+    can_change: boolean;
+    /** The chosen port, if it was taken at the start: `port` is then a substitute. */
+    port_in_use?: number;
+  };
   /** The app window, when RustyMFD runs with one. */
   window?: { fullscreen: boolean };
 }

@@ -307,8 +307,18 @@ export const de: Locale = {
 
     'settings.devices.title': 'Andere Geräte',
     'settings.devices.open': 'Öffne eine dieser Adressen auf Tablet, Handy oder zweitem PC:',
-    'settings.devices.local':
-      'Der Webserver nimmt nur diesen Computer an ({addr}). Starte mit --bind 0.0.0.0, um die Anzeige auf anderen Geräten zu nutzen.',
+    'settings.devices.allow': 'Zugriff von anderen Geräten erlauben',
+    'settings.devices.port': 'Port des Webservers',
+    'settings.devices.apply': 'Übernehmen',
+    'settings.devices.hint':
+      'Gilt sofort, ohne Neustart. Offene Seiten wechseln von selbst auf den neuen Port.',
+    'settings.devices.local': 'Zurzeit kann sich nur dieser Computer verbinden.',
+    'settings.devices.host_only':
+      'Nur der Computer, auf dem RustyMFD läuft, kann das ändern: im Fenster oder dort im Browser unter {addr}.',
+    'settings.devices.firewall':
+      'Die Firewall fragt eventuell nach: Erlaube RustyMFD in privaten Netzwerken. Gib es nur in einem Netzwerk frei, dem du vertraust.',
+    'settings.devices.port_in_use':
+      'Port {port} wird von einem anderen Programm benutzt. RustyMFD läuft auf Port {now} und nur für diesen Computer, bis du einen freien Port wählst.',
     'settings.devices.token': 'Token:',
 
     'update.available': 'RustyMFD {version} ist verfügbar',
@@ -342,7 +352,7 @@ export const de: Locale = {
 
     'settings.group.device': 'Dieses Gerät & Einheiten',
 
-    'settings.group.alerts': 'Warnungen & andere Geräte',
+    'settings.group.alerts': 'Warnungen',
 
     'settings.alerts.on': 'Ton an',
 
@@ -429,7 +439,7 @@ export const de: Locale = {
     'settings.actions.off': 'Aus',
     'settings.actions.what': 'Lampen wie Schilde oder Licht werden zu Schaltern, dazu kommen Tasten für Radar-Ping, Helm, Emotes und mehr. Sie wirken im Spiel nur, wenn du sie drückst.',
     'settings.actions.enable': 'Spielaktionen erlauben',
-    'settings.actions.local_only': 'Nur der Computer, auf dem RustyMFD läuft, kann Spielaktionen ein- oder ausschalten.',
+    'settings.actions.local_only': 'Nur der Computer, auf dem RustyMFD läuft, kann Spielaktionen ein- oder ausschalten: im Fenster oder dort im Browser unter {addr}, auch ohne Fenster (--headless).',
     'settings.actions.offered': 'Das Spiel bietet {n} davon an.',
     'settings.actions.game_off': 'Das Spiel bietet noch keine Aktionen an. Stell in Star Citizen „Game Telemetry Actions“ auf „Yes“ und verbinde neu.',
     'settings.actions.game_setting': 'Das Spiel muss sie auch erlauben: Stell in Star Citizen „Game Telemetry Actions“ auf „Yes“.',

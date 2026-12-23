@@ -305,8 +305,17 @@ export const en = {
 
   'settings.devices.title': 'Other devices',
   'settings.devices.open': 'Open one of these on a tablet, phone or second PC:',
-  'settings.devices.local':
-    'The web server only accepts this computer ({addr}). Start with --bind 0.0.0.0 to use the display from other devices.',
+  'settings.devices.allow': 'Allow access from other devices',
+  'settings.devices.port': 'Web server port',
+  'settings.devices.apply': 'Apply',
+  'settings.devices.hint': 'Applies at once, without a restart. Open pages follow to a new port.',
+  'settings.devices.local': 'Only this computer can connect now.',
+  'settings.devices.host_only':
+    'Only the computer that runs RustyMFD can change this: in its window, or in a browser there at {addr}.',
+  'settings.devices.firewall':
+    "The system's firewall may ask: allow RustyMFD in private networks. Share it only in a network you trust.",
+  'settings.devices.port_in_use':
+    'Port {port} is used by another program. RustyMFD runs on port {now} for this computer only until you choose a free port.',
   'settings.devices.token': 'Token:',
 
   'update.available': 'RustyMFD {version} is available',
@@ -340,7 +349,7 @@ export const en = {
 
   'settings.group.device': 'This device & units',
 
-  'settings.group.alerts': 'Alerts & other devices',
+  'settings.group.alerts': 'Alerts',
 
   'settings.alerts.on': 'Sound on',
 
@@ -427,7 +436,7 @@ export const en = {
   'settings.actions.off': 'Off',
   'settings.actions.what': 'Lamps such as shields or lights become switches, and buttons for radar ping, helmet, emotes and more appear. They act in the game only when you press them.',
   'settings.actions.enable': 'Allow game actions',
-  'settings.actions.local_only': 'Only the computer that runs RustyMFD can switch game actions on or off.',
+  'settings.actions.local_only': 'Only the computer that runs RustyMFD can switch game actions on or off: in its window, or in a browser there at {addr}, also without a window (--headless).',
   'settings.actions.offered': 'The game offers {n} of them.',
   'settings.actions.game_off': 'The game offers no actions yet. In Star Citizen set Game Telemetry Actions to Yes, then reconnect.',
   'settings.actions.game_setting': 'The game must allow them too: in Star Citizen set Game Telemetry Actions to Yes.',

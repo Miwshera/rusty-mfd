@@ -538,3 +538,214 @@ async fn game_actions_only_when_on_and_allowed() {
     let calls = mock.wait_for_trigger_calls(2, Duration::from_secs(2)).await;
     assert_eq!(calls, ["v_power_toggle_shields", "v_invoke_ping"]);
 }
+
+type Ws =
+    tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+/// Reads a WebSocket until it closes; returns the last text that is not a snapshot.
+async fn until_closed(ws: &mut Ws) -> String {
+    let mut last = String::new();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while let Some(Ok(message)) = ws.next().await {
+            if let Ok(text) = message.to_text()
+                && !text.is_empty()
+                && !text.contains(r#""type":"snapshot""#)
+            {
+                last = text.to_owned();
+            }
+        }
+    })
+    .await
+    .expect("the server closes the connection");
+    last
+}
+
+/// An address of this computer that is not loopback, to play another device.
+fn lan_ip() -> Option<std::net::IpAddr> {
+    let any: SocketAddr = "0.0.0.0:1".parse().unwrap();
+    mfd_server::lan_urls(any).first().map(|url| {
+        let addr: SocketAddr = url["http://".len()..url.len() - 1].parse().unwrap();
+        addr.ip()
+    })
+}
+
+async fn network_state() -> (mfd_core::mock::MockServer, Arc<AppState>, SocketAddr) {
+    let mock = mfd_core::mock::MockServer::builder()
+        .frames(scenario("quantum").unwrap())
+        .interval(Duration::from_millis(5))
+        .start()
+        .await;
+    let hub = Hub::new(None);
+    hub.connect(mock.addr().to_string(), None);
+    let mut config = Config::default();
+    config.server.token = "test-token-123".into();
+    let state = Arc::new(AppState::new(hub, Mode::Live, config, None));
+    let server = mfd_server::start(state.clone(), "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    (mock, state, server.addr)
+}
+
+fn network(remote: bool, port: u16) -> String {
+    format!(r#"{{"remote":{remote},"port":{port}}}"#)
+}
+
+#[tokio::test]
+async fn the_server_opens_to_other_devices_and_closes_again_while_it_runs() {
+    let (_mock, state, addr) = network_state().await;
+    let port = addr.port();
+    let (mut local_ws, _) = tokio_tungstenite::connect_async(format!("ws://{addr}/ws"))
+        .await
+        .unwrap();
+
+    let (code, body) = send(addr, "PUT", "/api/server", "", &network(true, port)).await;
+    assert_eq!(code, 200, "{body}");
+    assert_eq!(
+        state.listening.addr().unwrap().to_string(),
+        format!("0.0.0.0:{port}")
+    );
+    assert!(
+        state.config().server.bind.is_unspecified(),
+        "kept for the next start"
+    );
+    assert_eq!(state.config().server.port, port);
+    let (_, info) = send(addr, "GET", "/api/info", "", "").await;
+    assert!(
+        info.contains(r#""remote":true,"can_change":true"#),
+        "{info}"
+    );
+
+    let ip = lan_ip();
+    let mut device = None;
+    if let Some(ip) = ip {
+        let lan = SocketAddr::new(ip, port);
+        let host = lan.to_string();
+        assert_eq!(get(lan, "/api/info", &host, "").await, 401);
+        let url = format!("ws://{lan}/ws?token=test-token-123");
+        let (ws, _) = tokio_tungstenite::connect_async(url).await.unwrap();
+        // An idle connection a browser would use again.
+        let mut idle = tokio::net::TcpStream::connect(lan).await.unwrap();
+        idle.write_all(format!("GET /api/health HTTP/1.1\r\nHost: {host}\r\n\r\n").as_bytes())
+            .await
+            .unwrap();
+        let mut buf = [0; 1024];
+        assert!(idle.read(&mut buf).await.unwrap() > 0);
+        device = Some((lan, ws, idle));
+    }
+
+    let (code, body) = send(addr, "PUT", "/api/server", "", &network(false, port)).await;
+    assert_eq!(code, 200, "{body}");
+    assert_eq!(state.listening.addr(), Some(addr));
+    assert!(state.config().server.bind.is_loopback());
+    if let Some((lan, mut ws, mut idle)) = device {
+        assert!(
+            until_closed(&mut ws).await.contains("hello"),
+            "no hint where to go"
+        );
+        let mut rest = Vec::new();
+        tokio::time::timeout(Duration::from_secs(5), idle.read_to_end(&mut rest))
+            .await
+            .expect("the idle connection is closed")
+            .ok();
+        assert!(tokio::net::TcpStream::connect(lan).await.is_err());
+    }
+
+    // The window on this computer never lost its connection.
+    for _ in 0..5 {
+        let next = tokio::time::timeout(Duration::from_secs(5), local_ws.next()).await;
+        assert!(!next.unwrap().unwrap().unwrap().is_close());
+    }
+}
+
+#[tokio::test]
+async fn pages_are_told_the_new_port() {
+    let (_mock, state, addr) = network_state().await;
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://{addr}/ws"))
+        .await
+        .unwrap();
+    let free = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let new = free.local_addr().unwrap();
+    drop(free);
+
+    let body = network(false, new.port());
+    let (code, answer) = send(addr, "PUT", "/api/server", "", &body).await;
+    assert_eq!(
+        (code, answer),
+        (200, format!(r#"{{"port":{}}}"#, new.port()))
+    );
+    assert_eq!(
+        until_closed(&mut ws).await,
+        format!(
+            r#"{{"type":"moved","from":{},"port":{}}}"#,
+            addr.port(),
+            new.port()
+        )
+    );
+    assert!(
+        tokio::net::TcpStream::connect(addr).await.is_err(),
+        "old port closed"
+    );
+    assert_eq!(send(new, "GET", "/api/info", "", "").await.0, 200);
+    assert_eq!(state.config().server.port, new.port());
+}
+
+#[tokio::test]
+async fn a_failed_move_changes_nothing() {
+    let (_mock, state, addr) = network_state().await;
+    let taken = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = taken.local_addr().unwrap().port();
+    let before = state.config().server.port;
+    for remote in [false, true] {
+        let (code, body) = send(addr, "PUT", "/api/server", "", &network(remote, port)).await;
+        assert_eq!(code, 409, "{body}");
+        assert!(body.contains("cannot listen on"), "{body}");
+    }
+
+    // The same port, but another program holds it on another address of this computer: the
+    // server has to let go of it first and must come back.
+    let other = SocketAddr::from(([127, 0, 0, 2], addr.port()));
+    if let Ok(_other) = tokio::net::TcpListener::bind(other).await
+        && cfg!(target_os = "linux")
+    {
+        let body = network(true, addr.port());
+        assert_eq!(send(addr, "PUT", "/api/server", "", &body).await.0, 409);
+    }
+    assert_eq!(state.listening.addr(), Some(addr));
+    assert_eq!(state.config().server.port, before);
+    assert!(state.config().server.bind.is_loopback());
+    assert_eq!(send(addr, "GET", "/api/info", "", "").await.0, 200);
+}
+
+#[tokio::test]
+async fn only_this_computer_changes_the_network_and_only_to_usable_ports() {
+    let (_mock, state, addr) = network_state().await;
+    let token = "Authorization: Bearer test-token-123\r\n";
+    let (code, _) = request(addr, "PUT", "/api/server", "pc.lan", token).await;
+    assert_eq!(code, 403);
+    let (_, info) = request(addr, "GET", "/api/info", "pc.lan", token).await;
+    assert!(info.contains(r#""can_change":false"#), "{info}");
+
+    // 2942 is the game's own port.
+    for port in ["0", "2942", "70000", "-1", "\"x\""] {
+        let body = format!(r#"{{"remote":false,"port":{port}}}"#);
+        let (code, _) = send(addr, "PUT", "/api/server", "", &body).await;
+        assert!((400..=422).contains(&code) && code != 409, "{port}: {code}");
+    }
+    assert_eq!(state.listening.addr(), Some(addr));
+}
+
+#[tokio::test]
+async fn a_substitute_port_is_reported_until_a_port_is_chosen() {
+    let (_mock, state, addr) = network_state().await;
+    state
+        .listening
+        .set_unavailable(Some("0.0.0.0:2943".parse().unwrap()));
+    let (_, info) = send(addr, "GET", "/api/info", "", "").await;
+    assert!(info.contains(r#""port_in_use":2943"#), "{info}");
+    assert!(info.contains(r#""remote":true"#), "as configured: {info}");
+
+    let body = network(false, addr.port());
+    assert_eq!(send(addr, "PUT", "/api/server", "", &body).await.0, 200);
+    let (_, info) = send(addr, "GET", "/api/info", "", "").await;
+    assert!(!info.contains("port_in_use"), "{info}");
+}

@@ -1,6 +1,7 @@
 //! The JSON endpoints under `/api`.
 
 use std::net::SocketAddr;
+use std::ops::Not;
 use std::sync::Arc;
 
 use axum::Json;
@@ -54,11 +55,23 @@ struct ServerInfo {
     token: String,
     /// URLs for other devices, with the token. Empty while the server listens on loopback only.
     lan_urls: Vec<String>,
+    /// Other devices may connect (as chosen, even while `port_in_use` keeps them out).
+    remote: bool,
+    /// This request may change the address (it comes from the computer that runs RustyMFD).
+    can_change: bool,
+    /// The chosen port, if it was taken at the start: the server then uses another one, for this
+    /// computer only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    port_in_use: Option<u16>,
 }
 
-pub async fn info(State(state): State<Arc<AppState>>) -> Json<Info> {
+pub async fn info(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Json<Info> {
     let config = state.config().clone();
-    let listen = state.listen.get().copied();
+    let listen = state.listening.addr();
     let addr = state.hub.addr();
     let has_passphrase = match state.mode {
         Mode::Live => {
@@ -86,6 +99,12 @@ pub async fn info(State(state): State<Arc<AppState>>) -> Json<Info> {
                 .map(|u| format!("{u}?token={}", config.server.token))
                 .collect(),
             token: config.server.token,
+            remote: crate::listener::wanted(&state)
+                .map_or(config.server.bind, |a| a.ip())
+                .is_loopback()
+                .not(),
+            can_change: crate::auth::is_local_request(peer, &headers),
+            port_in_use: state.listening.unavailable().map(|a| a.port()),
         },
         window: state.window.get().map(|_| WindowInfo {
             fullscreen: state
@@ -195,6 +214,56 @@ pub async fn put_config(
         state.hub.connect(addr, passphrase);
     }
     StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize)]
+pub struct ServerPatch {
+    /// Let other devices connect (with the token), or only this computer.
+    remote: bool,
+    port: u16,
+}
+
+/// True if `addr` (`host:port`) is this port on this computer.
+fn is_local_port(addr: &str, port: u16) -> bool {
+    addr.rsplit_once(':')
+        .is_some_and(|(_, p)| p.parse() == Ok(port))
+        && crate::auth::is_local_name(crate::auth::host_name(addr))
+}
+
+/// Moves the web server: open to other devices or not, and its port. Takes effect at once and
+/// stays for the next start. Only from this computer: another device must not be able to open
+/// the server, nor to lock everyone else out.
+pub async fn put_server(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Result<Json<ServerPatch>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    if !crate::auth::is_local_request(peer, &headers) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "network access can only be changed on the computer that runs RustyMFD",
+        );
+    }
+    let body = match body {
+        Ok(Json(b)) => b,
+        Err(e) => return error(StatusCode::BAD_REQUEST, e.body_text()),
+    };
+    if body.port == 0 {
+        return error(StatusCode::BAD_REQUEST, "the port must be 1 to 65535");
+    }
+    // Taking the game's port would keep its telemetry service from starting.
+    let game_addr = state.config().game_addr.clone();
+    if is_local_port(&game_addr, body.port) || is_local_port(&state.hub.addr(), body.port) {
+        return error(
+            StatusCode::BAD_REQUEST,
+            format!("port {} belongs to the game's telemetry service", body.port),
+        );
+    }
+    match crate::listener::set_network(state, body.remote, body.port).await {
+        Ok(addr) => Json(json!({ "port": addr.port() })).into_response(),
+        Err(e) => error(StatusCode::CONFLICT, format!("{e:#}")),
+    }
 }
 
 #[derive(Deserialize)]

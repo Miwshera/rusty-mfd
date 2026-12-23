@@ -1,3 +1,5 @@
+// First: brings this device's settings along after a change of the port.
+import './lib/move';
 import { mount } from 'svelte';
 // Bundled, not loaded from Google: the display works offline and contacts no one.
 import '@fontsource/barlow-condensed/500.css';

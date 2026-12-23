@@ -10,11 +10,14 @@
 pub mod api;
 pub mod assets;
 pub mod auth;
+pub mod listener;
 pub mod ws;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
+
+pub use listener::{Server, start};
 
 use axum::Router;
 use axum::routing::{get, post, put};
@@ -46,8 +49,8 @@ pub struct AppState {
     /// saved. Choosing a default in the settings ends it.
     profile_override: RwLock<Option<String>>,
     pub catalog: Vec<FieldDefDto>,
-    /// The address the server listens on, once it runs.
-    pub listen: std::sync::OnceLock<SocketAddr>,
+    /// Where the server listens; the settings can move it.
+    pub listening: listener::Listening,
     /// Looks for and installs new versions; set by the app. Without it, `/api/update` reports
     /// that checks are off.
     pub updater: std::sync::OnceLock<Arc<dyn mfd_core::update::Updater>>,
@@ -84,7 +87,7 @@ impl AppState {
             profiles: RwLock::new(profiles),
             profile_override: RwLock::new(None),
             catalog: field_defs(),
-            listen: std::sync::OnceLock::new(),
+            listening: listener::Listening::default(),
             updater: std::sync::OnceLock::new(),
             window: std::sync::OnceLock::new(),
             window_fullscreen: std::sync::atomic::AtomicBool::new(false),
@@ -165,6 +168,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/profiles", get(api::profiles))
         .route("/api/profiles/custom", put(api::put_custom_profile))
         .route("/api/config", put(api::put_config))
+        .route("/api/server", put(api::put_server))
         .route(
             "/api/passphrase",
             post(api::post_passphrase).delete(api::delete_passphrase),
@@ -192,28 +196,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(protected)
         .fallback(assets::serve)
         .with_state(state)
-}
-
-/// A running server.
-pub struct Server {
-    pub addr: SocketAddr,
-    pub task: tokio::task::JoinHandle<()>,
-}
-
-/// Binds `addr` and serves in a background task. Port 0 picks a free port.
-pub async fn start(state: Arc<AppState>, addr: SocketAddr) -> anyhow::Result<Server> {
-    let listener = tokio::net::TcpListener::bind(addr)
-        .await
-        .map_err(|e| anyhow::anyhow!("cannot listen on {addr}: {e}"))?;
-    let addr = listener.local_addr()?;
-    let _ = state.listen.set(addr);
-    let app = router(state).into_make_service_with_connect_info::<SocketAddr>();
-    let task = tokio::spawn(async move {
-        if let Err(e) = axum::serve(listener, app).await {
-            tracing::error!("web server stopped: {e}");
-        }
-    });
-    Ok(Server { addr, task })
 }
 
 /// The URLs under which other devices reach a server bound to `addr`.

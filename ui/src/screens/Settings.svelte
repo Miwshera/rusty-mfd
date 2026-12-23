@@ -1,6 +1,7 @@
 <script lang="ts">
   import Panel from '../components/Panel.svelte';
   import { api } from '../lib/api';
+  import { followServer } from '../lib/move';
   import { telemetry } from '../lib/telemetry.svelte';
   import { inAppWindow, openProfile } from '../lib/params';
   import { layoutFor, viewport } from '../lib/profile.svelte';
@@ -21,6 +22,8 @@
   let passphrase = $state('');
   let remember = $state(true);
   let selected = $state('');
+  let remote = $state(false);
+  let port = $state<number | null>(null);
   let custom = $state<DisplayProfile>({
     id: 'custom', name: 'Custom', width: 1280, height: 720, touch: false, layout: 'wide', density: 'normal',
   });
@@ -33,6 +36,8 @@
     try {
       [info, profiles] = await Promise.all([api.info(), api.profiles()]);
       gameAddr = info.game_addr;
+      remote = info.server.remote;
+      port = info.server.port_in_use ?? info.server.port;
       selected = current?.id ?? info.profile;
       const c = profiles.find((p) => p.id === 'custom');
       if (c) custom = { ...c };
@@ -72,6 +77,17 @@
       await api.reconnect();
     }, t('settings.msg.connecting'));
 
+  const portOk = $derived(port !== null && Number.isInteger(port) && port >= 1024 && port <= 65535);
+  const serverChanged = $derived(
+    !!info && (remote !== info.server.remote || port !== info.server.port || info.server.port_in_use !== undefined),
+  );
+  const saveServer = () =>
+    run(async () => {
+      const from = info!.server.port;
+      const now = await api.putServer({ remote, port: port! });
+      followServer(from, now.port);
+    }, t('settings.msg.saved'));
+
   const setUnits = (change: Partial<Units>) =>
     run(() => api.putConfig({ units: { ...info!.units, ...change } }), t('settings.msg.units'));
 
@@ -108,7 +124,7 @@
 
   // Three columns on monitors, a category list with one group at a time on bar displays,
   // one scrolling column on small and portrait screens.
-  type Group = 'connection' | 'display' | 'device' | 'alerts' | 'actions' | 'updates';
+  type Group = 'connection' | 'display' | 'device' | 'alerts' | 'devices' | 'actions' | 'updates';
   const shape = $derived(display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
   let group = $state<Group>('connection');
   // The custom display folds into the profile panel; open while it is the profile in use.
@@ -128,14 +144,14 @@
     { id: 'connection', title: t('settings.connection'), summary: `${gameText} · ${info?.game_addr ?? ''}` },
     { id: 'display', title: t('settings.group.display'), summary: current ? `${current.name}${current.fill ? '' : ` · ${current.width}×${current.height}`}` : '' },
     { id: 'device', title: t('settings.group.device'), summary: `${i18n.locale.name} · ${speedUnit} · ${tempUnit}` },
-    { id: 'alerts', title: t('settings.group.alerts'), summary: `${t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')} · ${t(shared ? 'settings.devices.shared' : 'settings.devices.local_only')}` },
+    { id: 'alerts', title: t('settings.group.alerts'), summary: `${t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')}` },
+    { id: 'devices', title: t('settings.devices.title'), summary: t(shared ? 'settings.devices.shared' : 'settings.devices.local_only') },
     { id: 'actions', title: t('settings.actions.title'), summary: t(actions.info?.enabled ? 'settings.actions.on' : 'settings.actions.off') },
     { id: 'updates', title: t('settings.updates.title'), summary: `${t('settings.updates.version')} ${upd?.current ?? info?.version ?? ''}${updState ? ` · ${updState.text}` : ''}` },
   ]);
 
-  const localText = $derived(
-    info ? t('settings.devices.local', { addr: `${info.server.bind}:${info.server.port}` }).split('--bind 0.0.0.0') : [],
-  );
+  // Where the computer that runs RustyMFD finds this screen in its own browser.
+  const hostAddr = $derived(`http://127.0.0.1:${info?.server.port ?? 2943}/`);
 
   // Copy a token or address; the clipboard API needs a secure page (this computer), so
   // other devices fall back to selecting the text.
@@ -308,15 +324,29 @@
 
 {#snippet devicesPanel()}
   <Panel title={t('settings.devices.title')}>
+    {#snippet aside()}<span class={['state', { on: shared }]}>{t(shared ? 'settings.devices.shared' : 'settings.devices.local_only')}</span>{/snippet}
     {#if info}
+      {#if info.server.port_in_use !== undefined}
+        <p class="msg error">{t('settings.devices.port_in_use', { port: info.server.port_in_use, now: info.server.port })}</p>
+      {/if}
+      {#if info.server.can_change}
+        <label class="check"><input type="checkbox" bind:checked={remote} /> {t('settings.devices.allow')}</label>
+        <div class="row end">
+          <label>{t('settings.devices.port')} <input type="number" min="1024" max="65535" bind:value={port} /></label>
+          <button class="primary" disabled={!portOk || !serverChanged} onclick={saveServer}>{t('settings.devices.apply')}</button>
+        </div>
+        <p class="hint">{t('settings.devices.hint')}</p>
+        {#if remote}<p class="hint warn">{t('settings.devices.firewall')}</p>{/if}
+      {:else}
+        <p class="hint">{t('settings.devices.host_only', { addr: hostAddr })}</p>
+      {/if}
       {#if shared}
         <p>{t('settings.devices.open')}</p>
         {#each info.server.lan_urls as url (url)}
           {@render copyBox(`${url}${current ? `&profile=${current.id}` : ''}`, url)}
         {/each}
       {:else}
-        <!-- The start option in code type: in running text "--" reads as a dash. -->
-        <p>{localText[0]}{#if localText.length > 1}<code class="opt">--bind 0.0.0.0</code>{localText[1]}{/if}</p>
+        <p>{t('settings.devices.local')}</p>
       {/if}
       <span class="lbl">{t('settings.devices.token')}</span>
       {@render copyBox(info.server.token, t('settings.devices.token'))}
@@ -339,7 +369,7 @@
         {t('settings.actions.enable')}
       </label>
     {:else if a}
-      <p class="hint">{t('settings.actions.local_only')}</p>
+      <p class="hint">{t('settings.actions.local_only', { addr: hostAddr })}</p>
     {/if}
     {#if a?.enabled}
       <p class={['hint', { warn: !a.game }]}>
@@ -393,7 +423,8 @@
       {#if group === 'connection'}{@render connectionPanel()}
       {:else if group === 'display'}{@render displayPanel()}
       {:else if group === 'device'}{@render devicePanel()}{@render unitsPanel()}
-      {:else if group === 'alerts'}{@render alertsPanel()}{@render devicesPanel()}
+      {:else if group === 'alerts'}{@render alertsPanel()}
+      {:else if group === 'devices'}{@render devicesPanel()}
       {:else if group === 'actions'}{@render actionsPanel()}
       {:else}{@render updatesPanel()}
       {/if}
@@ -522,6 +553,7 @@
   input:focus, select:focus { outline: 1px solid var(--accent); }
   .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.8); }
   .row { display: flex; align-items: center; gap: calc(var(--u) * 1.6); flex-wrap: wrap; }
+  .row.end { align-items: flex-end; }
   .spread { justify-content: space-between; }
   button, a.button {
     display: inline-flex;
@@ -595,7 +627,6 @@
     user-select: all;
     -webkit-user-select: all;
   }
-  .opt { padding: 0.1em 0.35em; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; white-space: nowrap; }
   .copy { display: flex; align-items: stretch; gap: var(--u); }
   .copy .box { flex: 1; min-width: 0; color: var(--text); display: flex; align-items: center; }
   .copy button { min-height: 0; padding: 0 calc(var(--u) * 1.8); font-size: var(--fs-s); }

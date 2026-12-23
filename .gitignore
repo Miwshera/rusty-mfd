@@ -36,3 +36,6 @@ licenses/THIRD-PARTY-LICENSES.html
 
 # Mockups and review screenshots (local only)
 /design/
+
+# Release notes for the next tag (local only)
+/patch-notes.txt

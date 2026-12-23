@@ -10,11 +10,22 @@ use mfd_core::weather::{Report, WeatherError, WeatherSource, WeatherStatus, url}
 
 /// wttr.in is a free service: ask rarely.
 const MAX_AGE: Duration = Duration::from_secs(30 * 60);
-/// After a failure.
+/// After a failure; without an answer at all, sooner at first (see `retry_after`).
 const RETRY: Duration = Duration::from_secs(5 * 60);
 /// Between two requests by the refresh button.
 const MIN_GAP: Duration = Duration::from_secs(60);
 const TIMEOUT: Duration = Duration::from_secs(20);
+
+/// How long to wait after `failures` failures in a row. Right after the computer has started, the
+/// network may take a moment: the first retries come quickly, later ones rarely.
+fn retry_after(error: WeatherError, failures: u32) -> Duration {
+    match error {
+        WeatherError::NotFound => RETRY,
+        WeatherError::Unavailable => {
+            Duration::from_secs(10 << failures.saturating_sub(1).min(5)).min(RETRY)
+        }
+    }
+}
 
 #[derive(Default)]
 struct Entry {
@@ -22,6 +33,8 @@ struct Entry {
     status: WeatherStatus,
     /// When the last request ended.
     asked: Option<Instant>,
+    /// Failed requests since the last good one.
+    failures: u32,
 }
 
 pub struct Weather {
@@ -56,7 +69,7 @@ impl Weather {
         }
         let wait = match (refresh, entry.status.error) {
             (true, _) => MIN_GAP,
-            (false, Some(_)) => RETRY,
+            (false, Some(e)) => retry_after(e, entry.failures),
             (false, None) => MAX_AGE,
         };
         let due = entry.asked.is_none_or(|t| t.elapsed() >= wait);
@@ -118,8 +131,12 @@ impl Weather {
                     .ok()
                     .map(|d| d.as_secs());
                 entry.status.error = None;
+                entry.failures = 0;
             }
-            Err(e) => entry.status.error = Some(e),
+            Err(e) => {
+                entry.status.error = Some(e);
+                entry.failures = entry.failures.saturating_add(1);
+            }
         }
     }
 }
@@ -131,5 +148,19 @@ impl WeatherSource for Weather {
 
     fn refresh(&self, location: &str) -> WeatherStatus {
         self.ask(location, true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retries_quickly_at_first_and_then_rarely() {
+        let waits: Vec<u64> = (1..=8)
+            .map(|n| retry_after(WeatherError::Unavailable, n).as_secs())
+            .collect();
+        assert_eq!(waits, [10, 20, 40, 80, 160, 300, 300, 300]);
+        assert_eq!(retry_after(WeatherError::NotFound, 1), RETRY);
     }
 }

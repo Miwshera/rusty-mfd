@@ -209,6 +209,8 @@ export interface Info {
     tray: boolean;
     on_close: OnClose;
     start_minimized: boolean;
+    /** Starts when the user logs in; missing if the system has no way to do that. */
+    autostart?: boolean;
   };
   launcher: {
     /** The button can start it. */

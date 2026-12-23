@@ -98,6 +98,13 @@ matches the profile, else where it was last closed, else on the primary monitor.
 For a dedicated display, tick **Setup › Display profile › Fullscreen without frame** (or press
 F11 in the window, or start with `--fullscreen`): the window fills its monitor, also at the next start.
 
+**Start with the computer**: tick **Setup › Display profile › Start with the computer** in the app
+window. RustyMFD then starts when you log in and opens on the same monitor as before; if that display
+turns up a little later, the window moves there. On Windows this is an entry for your user, also
+listed in the Task Manager under startup apps, which the uninstaller removes; on Linux it is
+`~/.config/autostart/rusty-mfd.desktop`. If you use the portable version, switch this off before
+you delete the folder. After moving the folder, start RustyMFD once by hand to correct the entry.
+
 ### Other devices
 
 Tick **Setup › Other devices › Allow access from other devices** and press *Apply*. The same place
@@ -344,7 +351,8 @@ What RustyMFD does with your data, so you know before you install it:
   own display profiles, and the passphrase in the OS keyring if you tick *Remember*. The
   passphrase is never written to a file or a log. `--record` writes a capture file only when
   you ask for it; captures contain your telemetry, so share them with care.
-- **Deleting**: remove the `rusty-mfd` folder in your config directory (`%APPDATA%` on Windows,
+- **Deleting**: switch *Start with the computer* off if you use the portable version or Linux,
+  remove the `rusty-mfd` folder in your config directory (`%APPDATA%` on Windows,
   `~/.config` on Linux), and *Forget* the passphrase in Setup (or delete the
   `rusty-mfd` entry in your keyring).
 - **Game actions**: off unless you switch them on, and only on this computer. Then only a

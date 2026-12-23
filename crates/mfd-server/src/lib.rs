@@ -65,8 +65,18 @@ pub struct AppState {
     pub weather: std::sync::OnceLock<Arc<dyn mfd_core::weather::WeatherSource>>,
     /// Starts the RSI Launcher; set by the app.
     pub launcher: std::sync::OnceLock<LauncherHook>,
+    /// Starts the app window at login; set by the app when it has a window.
+    pub autostart: std::sync::OnceLock<Arc<dyn Autostart>>,
     /// When the launcher was last started, so that a double tap starts it once.
     pub(crate) launcher_started: std::sync::Mutex<Option<std::time::Instant>>,
+}
+
+/// Starting RustyMFD when the user logs in.
+pub trait Autostart: Send + Sync {
+    fn enabled(&self) -> bool;
+    /// # Errors
+    /// A message for the user when the system refuses.
+    fn set(&self, on: bool) -> Result<(), String>;
 }
 
 /// Starts the program at this path.
@@ -118,6 +128,7 @@ impl AppState {
             window_tray: std::sync::atomic::AtomicBool::new(false),
             weather: std::sync::OnceLock::new(),
             launcher: std::sync::OnceLock::new(),
+            autostart: std::sync::OnceLock::new(),
             launcher_started: std::sync::Mutex::new(None),
         }
     }
@@ -208,6 +219,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/window/profile", post(api::window_profile))
         .route("/api/window/fullscreen", put(api::window_fullscreen))
         .route("/api/window/tray", put(api::window_tray))
+        .route("/api/window/autostart", put(api::window_autostart))
         .route("/api/window/action", post(api::window_action))
         .route("/api/weather", get(api::get_weather))
         .route("/api/weather/refresh", post(api::refresh_weather))

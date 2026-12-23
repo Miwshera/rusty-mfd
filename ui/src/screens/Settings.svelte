@@ -293,6 +293,17 @@
         {t('settings.window.fullscreen')}
       </label>
       <p class="hint">{t('settings.window.fullscreen_hint')}</p>
+      {#if info.window.autostart !== undefined}
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={info.window.autostart}
+            onchange={(e) => run(() => api.windowAutostart(e.currentTarget.checked), t('settings.msg.saved'))}
+          />
+          {t('settings.window.autostart')}
+        </label>
+        <p class="hint">{t('settings.window.autostart_hint')}</p>
+      {/if}
       {#if info.window.tray}
         <label>{t('settings.window.on_close')}
           <select value={info.window.on_close} onchange={(e) => run(() => api.windowTray({ on_close: e.currentTarget.value as OnClose }), t('settings.msg.saved'))}>

@@ -895,3 +895,45 @@ async fn any_device_starts_the_launcher_but_only_this_computer_chooses_it() {
         "a double tap starts it once"
     );
 }
+
+struct FakeAutostart(std::sync::atomic::AtomicBool);
+
+impl mfd_server::Autostart for FakeAutostart {
+    fn enabled(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    fn set(&self, on: bool) -> Result<(), String> {
+        self.0.store(on, std::sync::atomic::Ordering::SeqCst);
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn only_this_computer_switches_autostart() {
+    let mut config = Config::default();
+    config.server.token = "test-token-123".into();
+    let state = Arc::new(AppState::new(Hub::new(None), Mode::Live, config, None));
+    let hook: mfd_server::WindowHook = Arc::new(|_| {});
+    assert!(state.window.set(hook).is_ok());
+    let addr = mfd_server::start(state.clone(), "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap()
+        .addr;
+    let on = r#"{"enabled":true}"#;
+    let put = async |extra: &str| {
+        send(addr, "PUT", "/api/window/autostart", extra, on)
+            .await
+            .0
+    };
+
+    assert_eq!(put("").await, 404, "a system without autostart");
+    let fake = Arc::new(FakeAutostart(false.into()));
+    assert!(state.autostart.set(fake.clone()).is_ok());
+    let foreign = "Authorization: Bearer test-token-123\r\nOrigin: http://pc.lan\r\n";
+    assert_eq!(put(foreign).await, 403);
+    let (_, info) = send(addr, "GET", "/api/info", "", "").await;
+    assert!(info.contains(r#""autostart":false"#), "{info}");
+    assert_eq!(put("").await, 204);
+    let (_, info) = send(addr, "GET", "/api/info", "", "").await;
+    assert!(info.contains(r#""autostart":true"#), "{info}");
+}

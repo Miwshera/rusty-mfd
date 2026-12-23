@@ -3,6 +3,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
+use std::time::Duration;
 
 use anyhow::Context as _;
 use mfd_core::config::{MonitorRef, OnClose};
@@ -40,64 +41,73 @@ fn monitor_ref(m: &Monitor) -> MonitorRef {
 }
 
 /// The remembered monitor, if it is still connected: same name and size, else same place and size.
-fn find_last<'a>(monitors: &'a [Monitor], last: &MonitorRef) -> Option<&'a Monitor> {
-    let size = |m: &Monitor| (m.size().width, m.size().height) == (last.width, last.height);
+fn find_last(monitors: &[MonitorRef], last: &MonitorRef) -> Option<usize> {
+    let size = |m: &MonitorRef| (m.width, m.height) == (last.width, last.height);
     monitors
         .iter()
-        .find(|m| size(m) && m.name().is_some_and(|n| *n == last.name))
+        .position(|m| size(m) && m.name == last.name)
         .or_else(|| {
             monitors
                 .iter()
-                .find(|m| size(m) && (m.position().x, m.position().y) == (last.x, last.y))
+                .position(|m| size(m) && (m.x, m.y) == (last.x, last.y))
         })
+}
+
+/// `--monitor`: an index or part of the name.
+fn find_wanted(monitors: &[MonitorRef], wanted: &str) -> Option<usize> {
+    if let Some(i) = wanted.parse().ok().filter(|i| *i < monitors.len()) {
+        return Some(i);
+    }
+    let wanted = wanted.to_lowercase();
+    monitors
+        .iter()
+        .position(|m| m.name.to_lowercase().contains(&wanted))
+}
+
+/// Where the window goes.
+#[derive(Debug, PartialEq)]
+enum Choice {
+    /// The monitor (by index) that it belongs on.
+    Right(usize),
+    /// Only a substitute, if there is any: the monitor it belongs on may still turn up.
+    Substitute(Option<usize>),
 }
 
 /// Picks the monitor: `--monitor` (index or part of the name), else one whose resolution matches
 /// the profile (preferring a secondary display), else `current` (the window's monitor, when the
 /// profile changes while it runs), else `last` (where the window was closed), else the primary one.
-fn choose<'a>(
-    monitors: &'a [Monitor],
-    primary: Option<&Monitor>,
-    current: Option<&Monitor>,
+fn choose(
+    monitors: &[MonitorRef],
+    primary: Option<&MonitorRef>,
+    current: Option<&MonitorRef>,
     last: Option<&MonitorRef>,
     wanted: Option<&str>,
     profile: &DisplayProfile,
-) -> Option<&'a Monitor> {
+) -> Choice {
     if let Some(wanted) = wanted {
-        let found = wanted
-            .parse::<usize>()
-            .ok()
-            .and_then(|i| monitors.get(i))
-            .or_else(|| {
-                let w = wanted.to_lowercase();
-                monitors
-                    .iter()
-                    .find(|m| m.name().is_some_and(|n| n.to_lowercase().contains(&w)))
-            });
-        if found.is_none() {
-            tracing::warn!(monitor = wanted, "monitor not found; see --list-monitors");
-        }
-        return found;
+        return find_wanted(monitors, wanted).map_or(Choice::Substitute(None), Choice::Right);
     }
-    let same = |a: &Monitor, b: &Monitor| a.name() == b.name() && a.position() == b.position();
-    let is_primary = |m: &Monitor| primary.is_some_and(|p| same(p, m));
-    let fits = |m: &&Monitor| {
-        let s = m.size();
-        (s.width, s.height) == (profile.width, profile.height)
-            || (s.width, s.height) == (profile.height, profile.width)
-    };
-    monitors
+    let same = |a: &MonitorRef, b: &MonitorRef| a.name == b.name && (a.x, a.y) == (b.x, b.y);
+    let is_primary = |m: &MonitorRef| primary.is_some_and(|p| same(p, m));
+    let size = (profile.width, profile.height);
+    let found = monitors
         .iter()
-        .filter(fits)
-        .min_by_key(|m| is_primary(m))
-        .or_else(|| current.and_then(|c| monitors.iter().find(|m| same(c, m))))
-        .or_else(|| last.and_then(|l| find_last(monitors, l)))
-        .or_else(|| monitors.iter().find(|m| is_primary(m)))
+        .enumerate()
+        .filter(|(_, m)| (m.width, m.height) == size || (m.height, m.width) == size)
+        .min_by_key(|(_, m)| is_primary(m))
+        .map(|(i, _)| i)
+        .or_else(|| current.and_then(|c| monitors.iter().position(|m| same(c, m))))
+        .or_else(|| last.and_then(|l| find_last(monitors, l)));
+    if let Some(i) = found {
+        return Choice::Right(i);
+    }
+    Choice::Substitute(monitors.iter().position(is_primary))
 }
 
 /// Gives the window the profile's size on the monitor that fits it: at startup, and again
 /// whenever the profile is changed in the window's settings (`running`). A running window stays
-/// on its monitor and where it is, unless another monitor has exactly the profile's size.
+/// on its monitor and where it is, unless another monitor has exactly the profile's size. False if
+/// the monitor it belongs on is not there.
 fn place(
     window: &WebviewWindow,
     last_monitor: Option<&MonitorRef>,
@@ -105,36 +115,42 @@ fn place(
     fullscreen: bool,
     profile: &DisplayProfile,
     running: bool,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<bool> {
     let monitors = window.available_monitors()?;
-    let primary = window.primary_monitor()?;
+    let known: Vec<MonitorRef> = monitors.iter().map(monitor_ref).collect();
+    let primary = window.primary_monitor()?.as_ref().map(monitor_ref);
     let current = if running {
-        window.current_monitor()?
+        window.current_monitor()?.as_ref().map(monitor_ref)
     } else {
         None
     };
-    let chosen = choose(
-        &monitors,
+    let choice = choose(
+        &known,
         primary.as_ref(),
         current.as_ref(),
         last_monitor,
         wanted_monitor,
         profile,
     );
-    let Some(monitor) = chosen else {
+    let (right, chosen) = match choice {
+        Choice::Right(i) => (true, Some(i)),
+        Choice::Substitute(i) => (false, i),
+    };
+    let Some(monitor) = chosen.and_then(|i| monitors.get(i)) else {
+        if let Some(wanted) = wanted_monitor {
+            tracing::warn!(monitor = wanted, "monitor not found; see --list-monitors");
+        }
         if window.is_maximized()? {
             window.unmaximize()?;
         }
         window.set_size(PhysicalSize::new(profile.width, profile.height))?;
-        return Ok(());
+        return Ok(right);
     };
     tracing::info!(
         "window on monitor {}",
         monitor.name().map_or("(unnamed)", String::as_str)
     );
-    let stays = current
-        .as_ref()
-        .is_some_and(|c| c.name() == monitor.name() && c.position() == monitor.position());
+    let stays = current.as_ref().is_some_and(|c| *c == monitor_ref(monitor));
     if !stays {
         let pos = monitor.position();
         window.set_position(PhysicalPosition::new(pos.x, pos.y))?;
@@ -155,8 +171,13 @@ fn place(
         }
         window.set_size(PhysicalSize::new(profile.width, profile.height))?;
     }
-    Ok(())
+    Ok(right)
 }
+
+/// How often and how many times to look for the window's monitor when it is missing at the start:
+/// at login, a display can turn up later than RustyMFD.
+const MONITOR_CHECK: Duration = Duration::from_secs(2);
+const MONITOR_CHECKS: u32 = 90;
 
 /// The app window with its tray icon. Its methods run on the main thread.
 struct AppWindow {
@@ -172,6 +193,8 @@ struct AppWindow {
     /// The window has its size and place. Moving or maximizing a hidden window can make it
     /// appear, so that waits until it is shown.
     placed: AtomicBool,
+    /// On a substitute monitor, until the right one turns up.
+    waiting: AtomicBool,
     /// The page was told to ask what closing should do and has not answered yet.
     asking: AtomicBool,
 }
@@ -237,26 +260,76 @@ impl AppWindow {
         );
     }
 
-    fn place(&self, last_monitor: Option<&MonitorRef>, running: bool) {
+    /// False if the monitor the window belongs on is not there.
+    fn place(&self, last_monitor: Option<&MonitorRef>, running: bool) -> bool {
         let fullscreen = self.state.window_fullscreen.load(Ordering::Relaxed);
-        if let Err(e) = place(
+        place(
             &self.window,
             last_monitor,
             self.monitor.as_deref(),
             fullscreen,
             &self.shown(),
             running,
-        ) {
+        )
+        .unwrap_or_else(|e| {
             tracing::warn!("cannot place the window: {e}");
+            true
+        })
+    }
+
+    /// Looks for the missing monitor for a few minutes and then moves the window there.
+    fn wait_for_monitor(self: &Arc<Self>, last: Option<MonitorRef>) {
+        if self.waiting.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        tracing::info!("the window's monitor is not there yet; looking for it");
+        let me = self.clone();
+        tauri::async_runtime::spawn(async move {
+            for _ in 0..MONITOR_CHECKS {
+                tokio::time::sleep(MONITOR_CHECK).await;
+                if !me.waiting.load(Ordering::Relaxed) {
+                    return;
+                }
+                let (target, last) = (me.clone(), last.clone());
+                let look = move || target.look_for_monitor(last.as_ref());
+                warn("reach the window", me.window.run_on_main_thread(look));
+            }
+            me.waiting.store(false, Ordering::Relaxed);
+        });
+    }
+
+    fn look_for_monitor(&self, last: Option<&MonitorRef>) {
+        if !self.waiting.load(Ordering::Relaxed) {
+            return;
+        }
+        let Ok(monitors) = self.window.available_monitors() else {
+            return;
+        };
+        let known: Vec<MonitorRef> = monitors.iter().map(monitor_ref).collect();
+        let choice = choose(
+            &known,
+            None,
+            None,
+            last,
+            self.monitor.as_deref(),
+            &self.shown(),
+        );
+        if matches!(choice, Choice::Right(_)) {
+            self.place(last, false);
+            self.waiting.store(false, Ordering::Relaxed);
         }
     }
 
-    fn show(&self) {
+    fn show(self: &Arc<Self>) {
         if !self.placed.swap(true, Ordering::Relaxed) {
             let fullscreen = self.state.window_fullscreen.load(Ordering::Relaxed);
             warn("change the frame", self.window.set_decorations(!fullscreen));
             let last = self.state.config().window.last_monitor.clone();
-            self.place(last.as_ref(), false);
+            // A window that fits any monitor and has no place of its own misses nothing.
+            let belongs = self.monitor.is_some() || last.is_some() || !self.shown().fill;
+            if !self.place(last.as_ref(), false) && belongs {
+                self.wait_for_monitor(last);
+            }
         }
         warn("show the window", self.window.show());
         warn("restore the window", self.window.unminimize());
@@ -273,6 +346,10 @@ impl AppWindow {
         }
         self.remember_monitor();
         self.hidden.store(true, Ordering::Relaxed);
+        if self.waiting.swap(false, Ordering::Relaxed) {
+            // Look for the monitor again when the window comes back.
+            self.placed.store(false, Ordering::Relaxed);
+        }
         self.update_tray();
         warn("hide the window", self.window.hide());
         self.tell_page();
@@ -288,6 +365,10 @@ impl AppWindow {
 
     /// Remembers the monitor the window is on: it opens there next time.
     fn remember_monitor(&self) {
+        // A substitute is not worth remembering.
+        if self.waiting.load(Ordering::Relaxed) {
+            return;
+        }
         if let Ok(Some(m)) = self.window.current_monitor() {
             let seen = monitor_ref(&m);
             if self.state.config().window.last_monitor.as_ref() != Some(&seen) {
@@ -295,6 +376,31 @@ impl AppWindow {
                 self.state
                     .update_config(|c| c.window.last_monitor = Some(seen));
             }
+        }
+    }
+
+    /// The window moved, perhaps to another monitor. Remembered at once: when the computer shuts
+    /// down, nobody closes the window. If the remembered monitor is gone, the system moved the
+    /// window, not the user, and it still belongs there.
+    fn moved(&self) {
+        if self.hidden.load(Ordering::Relaxed) || self.window.is_minimized().unwrap_or(true) {
+            return;
+        }
+        let last = self.state.config().window.last_monitor.clone();
+        let Ok(Some(current)) = self.window.current_monitor() else {
+            return;
+        };
+        if last.as_ref() == Some(&monitor_ref(&current)) {
+            return;
+        }
+        let gone = last.is_some_and(|last| {
+            self.window.available_monitors().is_ok_and(|all| {
+                let known: Vec<MonitorRef> = all.iter().map(monitor_ref).collect();
+                find_last(&known, &last).is_none()
+            })
+        });
+        if !gone {
+            self.remember_monitor();
         }
     }
 
@@ -320,6 +426,7 @@ impl AppWindow {
     fn run(self: &Arc<Self>, command: WindowCommand) {
         match command {
             WindowCommand::Profile(p) => {
+                self.waiting.store(false, Ordering::Relaxed);
                 let title = format!("RustyMFD · {}", p.name);
                 *self.shown.lock().unwrap_or_else(PoisonError::into_inner) = p;
                 warn("set the window title", self.window.set_title(&title));
@@ -401,6 +508,7 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                 tray: Mutex::new(None),
                 hidden: AtomicBool::new(true),
                 placed: AtomicBool::new(false),
+                waiting: AtomicBool::new(false),
                 asking: AtomicBool::new(false),
             });
             let _ = loaded.set(Arc::downgrade(&me));
@@ -415,10 +523,14 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
             let _ = started.state.window.set(hook);
             let closing = me.clone();
             window.on_window_event(move |event| {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event
-                    && !closing.close_requested()
-                {
-                    api.prevent_close();
+                match event {
+                    tauri::WindowEvent::CloseRequested { api, .. }
+                        if !closing.close_requested() =>
+                    {
+                        api.prevent_close();
+                    }
+                    tauri::WindowEvent::Moved(_) => closing.moved(),
+                    _ => {}
                 }
             });
 
@@ -504,4 +616,57 @@ pub fn list_monitors() -> anyhow::Result<()> {
         );
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn monitor(name: &str, x: i32, width: u32, height: u32) -> MonitorRef {
+        MonitorRef {
+            name: name.to_owned(),
+            x,
+            y: 0,
+            width,
+            height,
+        }
+    }
+
+    #[test]
+    fn a_missing_display_is_waited_for() {
+        let main = monitor("DISPLAY1", 0, 2560, 1440);
+        let edge = monitor("DISPLAY2", 2560, 2560, 720);
+        let mut profile = DisplayProfile::default_custom();
+        (profile.width, profile.height, profile.fill) = (2560, 720, false);
+        let pick = |all: &[MonitorRef], last, wanted, p: &DisplayProfile| {
+            choose(all, Some(&main), None, last, wanted, p)
+        };
+        let both = [main.clone(), edge.clone()];
+        let only = std::slice::from_ref(&main);
+
+        assert_eq!(pick(&both, None, None, &profile), Choice::Right(1));
+        assert_eq!(
+            pick(only, None, None, &profile),
+            Choice::Substitute(Some(0))
+        );
+        // A fixed profile in a window on the main monitor, where it was: nothing is missing.
+        assert_eq!(pick(only, Some(&main), None, &profile), Choice::Right(0));
+        assert_eq!(
+            pick(only, None, Some("display2"), &profile),
+            Choice::Substitute(None)
+        );
+        assert_eq!(
+            pick(&both, None, Some("display2"), &profile),
+            Choice::Right(1)
+        );
+        assert_eq!(pick(&both, None, Some("0"), &profile), Choice::Right(0));
+
+        // A window that fits any monitor waits only for the one it was on.
+        (profile.width, profile.height, profile.fill) = (1920, 1080, true);
+        assert_eq!(
+            pick(only, Some(&edge), None, &profile),
+            Choice::Substitute(Some(0))
+        );
+        assert_eq!(pick(&both, Some(&edge), None, &profile), Choice::Right(1));
+    }
 }

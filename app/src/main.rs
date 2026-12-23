@@ -10,6 +10,8 @@
 //! One process connects to the game, runs the integrated web server and, unless `--headless`,
 //! opens a window that shows the UI in the size of the chosen display profile.
 
+#[cfg(feature = "gui")]
+mod autostart;
 mod console;
 #[cfg(feature = "gui")]
 mod gui;
@@ -351,6 +353,11 @@ async fn start(cli: &Cli) -> anyhow::Result<Option<Started>> {
         .weather
         .set(weather::Weather::new(&tokio::runtime::Handle::current()));
     let _ = state.launcher.set(Arc::new(launcher::start));
+    #[cfg(feature = "gui")]
+    if has_window && let Some(autostart) = autostart::Autostart::new(cli.config.as_deref()) {
+        autostart.repair();
+        let _ = state.autostart.set(Arc::new(autostart));
+    }
     let server = match start_server(&state, bind).await {
         // With a window, a taken port is no dead end: the settings offer to choose another.
         Err(e) if has_window && port_taken(&e) => {

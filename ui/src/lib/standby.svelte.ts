@@ -9,6 +9,8 @@ import type { Info, Weather } from './types';
 const POLL_MS = 5 * 60_000;
 /** While a request is on its way. */
 const LOADING_MS = 1500;
+/** wttr.in did not answer: the server retries soon, for example while the network comes up. */
+const ERROR_MS = 10_000;
 
 class Standby {
   info = $state<Info | null>(null);
@@ -35,6 +37,11 @@ class Standby {
     return this.#fetch(api.refreshWeather);
   }
 
+  #pause(): number {
+    if (this.weather?.loading) return LOADING_MS;
+    return this.weather?.error === 'unavailable' ? ERROR_MS : POLL_MS;
+  }
+
   async #fetch(ask: () => Promise<Weather>): Promise<void> {
     const mine = ++this.#asked;
     clearTimeout(this.#timer);
@@ -46,7 +53,7 @@ class Standby {
     }
     // A newer request sets the timer itself.
     if (mine !== this.#asked || this.#watchers === 0) return;
-    this.#timer = setTimeout(() => void this.#fetch(api.weather), this.weather?.loading ? LOADING_MS : POLL_MS);
+    this.#timer = setTimeout(() => void this.#fetch(api.weather), this.#pause());
   }
 }
 

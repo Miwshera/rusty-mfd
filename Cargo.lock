@@ -3954,6 +3954,7 @@ dependencies = [
  "chrono",
  "clap",
  "dbus",
+ "dirs",
  "flate2",
  "libloading",
  "mfd-core",

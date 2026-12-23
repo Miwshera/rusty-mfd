@@ -87,6 +87,9 @@ struct WindowInfo {
     tray: bool,
     on_close: OnClose,
     start_minimized: bool,
+    /// Starts when the user logs in; missing if the system has no way to do that.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    autostart: Option<bool>,
 }
 
 #[derive(Serialize)]
@@ -162,6 +165,7 @@ pub async fn info(
             tray: state.window_tray.load(std::sync::atomic::Ordering::Relaxed),
             on_close: config.window.on_close,
             start_minimized: config.window.start_minimized,
+            autostart: state.autostart.get().map(|a| a.enabled()),
         }),
         launcher,
     })
@@ -578,6 +582,37 @@ pub async fn window_tray(
     });
     apply(crate::WindowCommand::TraySettings);
     StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize)]
+pub struct WindowAutostart {
+    enabled: bool,
+}
+
+/// Whether RustyMFD starts when the user logs in. Only from this computer.
+pub async fn window_autostart(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Result<Json<WindowAutostart>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    if let Err(refused) = own_window(&state, peer, &headers) {
+        return refused;
+    }
+    let body = match body {
+        Ok(Json(b)) => b,
+        Err(e) => return error(StatusCode::BAD_REQUEST, e.body_text()),
+    };
+    let Some(autostart) = state.autostart.get() else {
+        return error(StatusCode::NOT_FOUND, "this system has no autostart");
+    };
+    match autostart.set(body.enabled) {
+        Ok(()) => {
+            tracing::info!(enabled = body.enabled, "autostart");
+            StatusCode::NO_CONTENT.into_response()
+        }
+        Err(e) => error(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
 }
 
 #[derive(Deserialize)]

@@ -9,6 +9,7 @@ use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use mfd_core::Passphrase;
+use mfd_core::config::OnClose;
 use mfd_core::profiles::{DisplayProfile, ProfileEntry};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -46,6 +47,10 @@ pub struct Info {
 #[derive(Serialize)]
 struct WindowInfo {
     fullscreen: bool,
+    /// The system has a tray the window can hide in.
+    tray: bool,
+    on_close: OnClose,
+    start_minimized: bool,
 }
 
 #[derive(Serialize)]
@@ -110,6 +115,9 @@ pub async fn info(
             fullscreen: state
                 .window_fullscreen
                 .load(std::sync::atomic::Ordering::Relaxed),
+            tray: state.window_tray.load(std::sync::atomic::Ordering::Relaxed),
+            on_close: config.window.on_close,
+            start_minimized: config.window.start_minimized,
         }),
     })
 }
@@ -461,6 +469,103 @@ pub async fn window_fullscreen(
         .window_fullscreen
         .store(body.fullscreen, std::sync::atomic::Ordering::Relaxed);
     apply(crate::WindowCommand::Fullscreen(body.fullscreen));
+    StatusCode::NO_CONTENT.into_response()
+}
+
+/// The app window, for a request from this computer; else the answer that refuses it.
+#[allow(clippy::result_large_err)]
+fn own_window(
+    state: &AppState,
+    peer: SocketAddr,
+    headers: &HeaderMap,
+) -> Result<crate::WindowHook, Response> {
+    if !crate::auth::is_local_request(peer, headers) {
+        return Err(error(
+            StatusCode::FORBIDDEN,
+            "only the computer that runs RustyMFD can change its window",
+        ));
+    }
+    state
+        .window
+        .get()
+        .cloned()
+        .ok_or_else(|| error(StatusCode::NOT_FOUND, "RustyMFD runs without a window"))
+}
+
+#[derive(Deserialize)]
+pub struct WindowTray {
+    on_close: Option<OnClose>,
+    start_minimized: Option<bool>,
+}
+
+/// What closing the app window does, and whether it starts in the tray. Only from this computer.
+pub async fn window_tray(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Result<Json<WindowTray>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    let apply = match own_window(&state, peer, &headers) {
+        Ok(w) => w,
+        Err(refused) => return refused,
+    };
+    let body = match body {
+        Ok(Json(b)) => b,
+        Err(e) => return error(StatusCode::BAD_REQUEST, e.body_text()),
+    };
+    state.update_config(|c| {
+        if let Some(on_close) = body.on_close {
+            c.window.on_close = on_close;
+        }
+        if let Some(start_minimized) = body.start_minimized {
+            c.window.start_minimized = start_minimized;
+        }
+    });
+    apply(crate::WindowCommand::TraySettings);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+pub enum WindowAction {
+    Show,
+    Hide,
+    Quit,
+    Asked,
+    Labels { show: String, quit: String },
+}
+
+/// Shows or hides the app window or ends the program. Only from this computer.
+pub async fn window_action(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Result<Json<WindowAction>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    use crate::WindowCommand;
+    let apply = match own_window(&state, peer, &headers) {
+        Ok(w) => w,
+        Err(refused) => return refused,
+    };
+    let command = match body {
+        Ok(Json(WindowAction::Show)) => WindowCommand::Show,
+        Ok(Json(WindowAction::Hide)) => {
+            if !state.window_tray.load(std::sync::atomic::Ordering::Relaxed) {
+                return error(StatusCode::CONFLICT, "this system has no tray");
+            }
+            WindowCommand::Hide
+        }
+        Ok(Json(WindowAction::Quit)) => WindowCommand::Quit,
+        Ok(Json(WindowAction::Asked)) => WindowCommand::Asked,
+        Ok(Json(WindowAction::Labels { show, quit })) => {
+            if [&show, &quit].iter().any(|s| s.is_empty() || s.len() > 100) {
+                return error(StatusCode::BAD_REQUEST, "a label has 1 to 100 bytes");
+            }
+            WindowCommand::TrayLabels { show, quit }
+        }
+        Err(e) => return error(StatusCode::BAD_REQUEST, e.body_text()),
+    };
+    apply(command);
     StatusCode::NO_CONTENT.into_response()
 }
 

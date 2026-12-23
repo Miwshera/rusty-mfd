@@ -12,7 +12,7 @@
   import { debugBar, DEBUG_SETTINGS, type DebugSetting } from '../lib/debugbar.svelte';
   import { updates } from '../lib/update.svelte';
   import { actions } from '../lib/actions.svelte';
-  import type { Density, DisplayProfile, Info, Layout, ProfileEntry, Units } from '../lib/types';
+  import type { Density, DisplayProfile, Info, Layout, OnClose, ProfileEntry, Units } from '../lib/types';
 
   let info = $state<Info | null>(null);
   let profiles = $state<ProfileEntry[]>([]);
@@ -119,6 +119,7 @@
     return null;
   });
 
+  const ON_CLOSE: OnClose[] = ['ask', 'tray', 'quit'];
   const LAYOUTS: Layout[] = ['bar', 'wide', 'standard', 'portrait'];
   const DENSITIES: Density[] = ['compact', 'normal', 'comfortable'];
 
@@ -221,6 +222,24 @@
         {t('settings.window.fullscreen')}
       </label>
       <p class="hint">{t('settings.window.fullscreen_hint')}</p>
+      {#if info.window.tray}
+        <label>{t('settings.window.on_close')}
+          <select value={info.window.on_close} onchange={(e) => run(() => api.windowTray({ on_close: e.currentTarget.value as OnClose }), t('settings.msg.saved'))}>
+            {#each ON_CLOSE as c (c)}<option value={c}>{t(`settings.window.on_close.${c}`)}</option>{/each}
+          </select>
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={info.window.start_minimized}
+            onchange={(e) => run(() => api.windowTray({ start_minimized: e.currentTarget.checked }), t('settings.msg.saved'))}
+          />
+          {t('settings.window.start_minimized')}
+        </label>
+        <p class="hint">{t('settings.window.tray_hint')}</p>
+      {:else}
+        <p class="hint">{t('settings.window.no_tray')}</p>
+      {/if}
     {/if}
     <button class="fold" aria-expanded={customOpen} onclick={() => (customOpen = !customOpen)}>
       <span>{t('settings.custom.title')}</span>

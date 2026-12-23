@@ -25,6 +25,7 @@
   import { rail, railPosition } from './lib/rail.svelte';
   import { arrangeable, layout, pilotVariant } from './lib/layout.svelte';
   import { t } from './lib/i18n/index.svelte';
+  import CloseDialog from './components/CloseDialog.svelte';
   import About from './components/About.svelte';
   import DebugStrip from './components/DebugStrip.svelte';
   import { debugBar } from './lib/debugbar.svelte';
@@ -44,6 +45,11 @@
       /* not the app window, or the server is gone */
     }
   }
+
+  // The tray menu speaks the language of this window.
+  $effect(() => {
+    if (inAppWindow) api.windowAction({ action: 'labels', show: t('tray.show'), quit: t('tray.quit') }).catch(() => {});
+  });
 
   const profile = $derived(telemetry.hello?.profile);
   const canvas = $derived(profile ? canvasFor(profile) : null);
@@ -114,6 +120,7 @@
     {#if debugBar.setting === 'bottom'}<DebugStrip />{/if}
   </div>
 </div>
+{#if inAppWindow}<CloseDialog />{/if}
 <About bind:open={aboutOpen} version={telemetry.hello?.version ?? ''} />
 
 <style>

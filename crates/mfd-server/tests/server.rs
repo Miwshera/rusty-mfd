@@ -261,6 +261,7 @@ async fn the_window_takes_a_profile_only_from_this_computer() {
         seen.lock().unwrap().push(match command {
             mfd_server::WindowCommand::Profile(p) => p.id,
             mfd_server::WindowCommand::Fullscreen(on) => format!("fullscreen {on}"),
+            other => format!("{other:?}"),
         })
     });
     assert!(state.window.set(hook).is_ok());
@@ -297,7 +298,48 @@ async fn the_window_takes_a_profile_only_from_this_computer() {
     assert_eq!(applied.lock().unwrap().last().unwrap(), "fullscreen true");
     assert!(state.config().window.fullscreen);
     let (_, info) = send(addr, "GET", "/api/info", "", "").await;
-    assert!(info.contains(r#""window":{"fullscreen":true}"#), "{info}");
+    assert!(
+        info.contains(r#""window":{"fullscreen":true,"tray":false,"on_close":"ask""#),
+        "{info}"
+    );
+
+    // The tray: what closing does is remembered, hiding needs a tray.
+    let action = "/api/window/action";
+    let hide = r#"{"action":"hide"}"#;
+    assert_eq!(send(addr, "POST", action, "", hide).await.0, 409);
+    state
+        .window_tray
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(send(addr, "POST", action, "", hide).await.0, 204);
+    assert_eq!(applied.lock().unwrap().last().unwrap(), "Hide");
+    let labels = r#"{"action":"labels","show":"","quit":"Ende"}"#;
+    assert_eq!(send(addr, "POST", action, "", labels).await.0, 400);
+    let tray = r#"{"on_close":"tray"}"#;
+    assert_eq!(send(addr, "PUT", "/api/window/tray", "", tray).await.0, 204);
+    let minimized = r#"{"start_minimized":true}"#;
+    assert_eq!(
+        send(addr, "PUT", "/api/window/tray", "", minimized).await.0,
+        204
+    );
+    assert_eq!(
+        state.config().window.on_close,
+        mfd_core::config::OnClose::Tray
+    );
+    assert!(state.config().window.start_minimized);
+    let before = applied.lock().unwrap().len();
+    let quit = r#"{"action":"quit"}"#;
+    assert_eq!(post_json(addr, action, "pc.lan", token, quit).await, 403);
+    assert_eq!(
+        request(addr, "PUT", "/api/window/tray", "pc.lan", token)
+            .await
+            .0,
+        403
+    );
+    assert_eq!(
+        applied.lock().unwrap().len(),
+        before,
+        "nothing reached the window"
+    );
     assert_eq!(
         request(addr, "PUT", "/api/window/fullscreen", "pc.lan", token)
             .await

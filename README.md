@@ -33,7 +33,8 @@ EVA, flying, driving, in a turret or at a crew station.
 - **Data explorer**: every field the game sends, live, grouped by sub-frame. Use it to see what
   the API offers in each situation.
 - **On other devices too**: switch on access for tablets, phones and other PCs in your network
-  (token-protected) in the settings, next to the app window or without one (headless).
+  (token-protected) in the settings, next to the app window or while RustyMFD is hidden in the
+  system tray.
 - **Languages**: English (default), German, Spanish, French and Polish, chosen per device in the
   settings or with `?lang=de` (`es`, `fr`, `pl`). Adding a language is one file, see
   [Translations](#translations).
@@ -83,7 +84,8 @@ rusty-mfd                                   # window with the default profile
 rusty-mfd --profile lian-li-us88v1 --fullscreen
 rusty-mfd --list-profiles                   # profiles and their ids
 rusty-mfd --list-monitors                   # monitors for --monitor
-rusty-mfd --headless                        # no window: http://127.0.0.1:2943/
+rusty-mfd --minimized                       # start in the system tray
+rusty-mfd --headless                        # advanced, no window: http://127.0.0.1:2943/
 rusty-mfd --headless --bind 0.0.0.0         # open to other devices for this run (token required)
 rusty-mfd --http-port 8080                  # another port for this run
 rusty-mfd --headless --profile fit-window   # browsers' default profile for this run
@@ -121,12 +123,23 @@ HTTP. On iPhone and iPad, *Share › Add to Home Screen* opens RustyMFD without 
 
 URL parameters: `profile=<id>`, `screen=explorer|settings|pilot|…` (pin a screen), `rate=<hz>`.
 
-### Without a window (headless)
+### In the system tray
 
-`--headless` runs only the web server; it uses the access and port chosen in Setup. On Windows it
-opens a console window with the log and the addresses. Ctrl+C or closing that window stops
-RustyMFD; on Linux, press Ctrl+C in the terminal. All settings, game actions included, can be
-changed while it runs: open `http://127.0.0.1:2943/` in a browser on the same computer.
+RustyMFD can keep running without its window, for example when you only use a tablet or phone. The
+first time you close the window it asks whether to keep running in the system tray or to quit, and
+remembers the answer. **Setup › Display profile** changes it, and can start RustyMFD minimized in
+the tray (or start it with `--minimized`). Click the tray icon, or start RustyMFD again, to get
+the window back; to quit, right-click the icon.
+
+On Linux this needs a desktop with a system tray (GNOME: the AppIndicator extension) and
+`libayatana-appindicator`. Without them, closing the window quits RustyMFD.
+
+### Headless (advanced)
+
+For computers without a graphical desktop, and for development: `--headless` runs only the web
+server, with the access and port chosen in Setup. On Windows it opens a console window with the
+log. Ctrl+C stops it. All settings can be changed while it runs: open `http://127.0.0.1:2943/` in a
+browser on the same computer.
 
 ### Game actions
 

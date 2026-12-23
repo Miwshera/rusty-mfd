@@ -59,14 +59,29 @@ pub struct AppState {
     pub window: std::sync::OnceLock<WindowHook>,
     /// Whether the app window is borderless fullscreen now.
     pub window_fullscreen: std::sync::atomic::AtomicBool,
+    /// Whether the app window can hide in a system tray.
+    pub window_tray: std::sync::atomic::AtomicBool,
 }
 
 /// What the settings ask of the app window.
+#[derive(Debug, PartialEq)]
 pub enum WindowCommand {
     /// Take this profile's size and monitor.
     Profile(mfd_core::profiles::DisplayProfile),
     /// Borderless fullscreen on the window's monitor, or back to a framed window.
     Fullscreen(bool),
+    /// Out of the tray, to the front.
+    Show,
+    /// Into the tray.
+    Hide,
+    /// End the program.
+    Quit,
+    /// The page shows the question what closing should do.
+    Asked,
+    /// The texts of the tray menu, in the language of the window.
+    TrayLabels { show: String, quit: String },
+    /// The tray settings in the config changed.
+    TraySettings,
 }
 
 /// Applies a command to the app window.
@@ -91,6 +106,7 @@ impl AppState {
             updater: std::sync::OnceLock::new(),
             window: std::sync::OnceLock::new(),
             window_fullscreen: std::sync::atomic::AtomicBool::new(false),
+            window_tray: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -179,6 +195,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/update/install", post(api::update_install))
         .route("/api/window/profile", post(api::window_profile))
         .route("/api/window/fullscreen", put(api::window_fullscreen))
+        .route("/api/window/tray", put(api::window_tray))
+        .route("/api/window/action", post(api::window_action))
         .route("/api/actions", get(api::get_actions).put(api::put_actions))
         .route("/api/actions/{name}", post(api::trigger_action))
         .route("/api/layouts/{profile}", get(api::get_layouts))

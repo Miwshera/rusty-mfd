@@ -1,5 +1,5 @@
 import { token } from './params';
-import type { ActionsInfo, DisplayProfile, Info, ProfileEntry, TriggerStatus, Units, UpdateStatus } from './types';
+import type { ActionsInfo, DisplayProfile, Info, OnClose, ProfileEntry, TriggerStatus, Units, UpdateStatus } from './types';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
@@ -46,6 +46,11 @@ export const api = {
   windowProfile: (profile: string) => call<void>('POST', '/api/window/profile', { profile }),
   /** Borderless fullscreen for the app window, now and at the next start. */
   windowFullscreen: (fullscreen: boolean) => call<void>('PUT', '/api/window/fullscreen', { fullscreen }),
+  /** What closing the app window does, and whether it starts in the tray. */
+  windowTray: (change: { on_close?: OnClose; start_minimized?: boolean }) => call<void>('PUT', '/api/window/tray', change),
+  windowAction: (
+    action: { action: 'show' | 'hide' | 'quit' | 'asked' } | { action: 'labels'; show: string; quit: string },
+  ) => call<void>('POST', '/api/window/action', action),
   actions: () => call<ActionsInfo>('GET', '/api/actions'),
   setActions: (enabled: boolean) => call<void>('PUT', '/api/actions', { enabled }),
   trigger: (name: string, holdMs?: number) =>

@@ -2585,7 +2585,7 @@ dependencies = [
 
 [[package]]
 name = "mfd-core"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2608,7 +2608,7 @@ dependencies = [
 
 [[package]]
 name = "mfd-server"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "axum",
@@ -3948,12 +3948,14 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rusty-mfd"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "anyhow",
  "chrono",
  "clap",
+ "dbus",
  "flate2",
+ "libloading",
  "mfd-core",
  "mfd-server",
  "open",

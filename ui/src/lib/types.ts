@@ -201,8 +201,17 @@ export interface Info {
     port_in_use?: number;
   };
   /** The app window, when RustyMFD runs with one. */
-  window?: { fullscreen: boolean };
+  window?: {
+    fullscreen: boolean;
+    /** The system has a tray the window can hide in. */
+    tray: boolean;
+    on_close: OnClose;
+    start_minimized: boolean;
+  };
 }
+
+/** What closing the app window does. */
+export type OnClose = 'ask' | 'tray' | 'quit';
 
 /** `/api/update`: see mfd-core update.rs. */
 export interface UpdateStatus {

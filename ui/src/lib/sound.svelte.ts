@@ -29,7 +29,8 @@ class Sound {
 
   /** Tones of `ms` length at the given frequencies, one after another. */
   play(freqs: number[], ms = 140, gap = 70): void {
-    if (!this.enabled) return;
+    // The app sets this while its window is hidden in the tray.
+    if (!this.enabled || (window as { rustyMfdHidden?: boolean }).rustyMfdHidden) return;
     const ctx = this.#context();
     if (!ctx) return;
     void ctx.resume();

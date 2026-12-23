@@ -1,11 +1,11 @@
 //! The Tauri window. It loads the UI from the integrated web server, so the window and every
 //! browser show the same thing, and places itself on the display the profile describes.
 
-use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
 use anyhow::Context as _;
-use mfd_core::config::MonitorRef;
+use mfd_core::config::{MonitorRef, OnClose};
 use mfd_core::profiles::DisplayProfile;
 use tauri::{
     Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
@@ -13,7 +13,8 @@ use tauri::{
 };
 
 use crate::Started;
-use mfd_server::WindowCommand;
+use crate::tray::{self, Tray};
+use mfd_server::{AppState, WindowCommand};
 
 fn describe(i: usize, m: &Monitor) -> String {
     let (size, pos) = (m.size(), m.position());
@@ -157,6 +158,206 @@ fn place(
     Ok(())
 }
 
+/// The app window with its tray icon. Its methods run on the main thread.
+struct AppWindow {
+    window: WebviewWindow,
+    state: Arc<AppState>,
+    /// `--monitor` or the one in the config.
+    monitor: Option<String>,
+    /// The profile the window shows.
+    shown: Mutex<DisplayProfile>,
+    tray: Mutex<Option<Tray>>,
+    /// Out of sight, in the tray.
+    hidden: AtomicBool,
+    /// The window has its size and place. Moving or maximizing a hidden window can make it
+    /// appear, so that waits until it is shown.
+    placed: AtomicBool,
+    /// The page was told to ask what closing should do and has not answered yet.
+    asking: AtomicBool,
+}
+
+fn warn<T>(what: &str, result: tauri::Result<T>) {
+    if let Err(e) = result {
+        tracing::warn!("cannot {what}: {e}");
+    }
+}
+
+impl AppWindow {
+    fn shown(&self) -> DisplayProfile {
+        self.shown
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Makes sure there is a tray icon to come back with. False if the system has no tray.
+    fn ensure_tray(self: &Arc<Self>) -> bool {
+        let mut tray = self.tray.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut ready = tray::available();
+        if ready && tray.is_none() {
+            let me = Arc::downgrade(self);
+            let created = Tray::new(self.window.app_handle(), move |request| {
+                if let Some(me) = me.upgrade() {
+                    match request {
+                        tray::Request::Show => me.show(),
+                        tray::Request::Quit => me.quit(),
+                    }
+                }
+            });
+            match created {
+                Ok(t) => *tray = Some(t),
+                Err(e) => {
+                    tracing::warn!("cannot create the tray icon: {e}");
+                    ready = false;
+                }
+            }
+        }
+        self.state.window_tray.store(ready, Ordering::Relaxed);
+        ready
+    }
+
+    /// The icon shows while the window is hidden, and always for those who use the tray.
+    fn update_tray(&self) {
+        let visible = self.hidden.load(Ordering::Relaxed) || {
+            let config = self.state.config();
+            config.window.on_close == OnClose::Tray || config.window.start_minimized
+        };
+        if let Some(tray) = &*self.tray.lock().unwrap_or_else(PoisonError::into_inner) {
+            warn("update the tray icon", tray.set_visible(visible));
+        }
+    }
+
+    /// Tells the page whether it can be seen: hidden, it makes no alarm sounds.
+    fn tell_page(&self) {
+        let hidden = self.hidden.load(Ordering::Relaxed);
+        warn(
+            "reach the page",
+            self.window
+                .eval(format!("window.rustyMfdHidden = {hidden}")),
+        );
+    }
+
+    fn place(&self, last_monitor: Option<&MonitorRef>, running: bool) {
+        let fullscreen = self.state.window_fullscreen.load(Ordering::Relaxed);
+        if let Err(e) = place(
+            &self.window,
+            last_monitor,
+            self.monitor.as_deref(),
+            fullscreen,
+            &self.shown(),
+            running,
+        ) {
+            tracing::warn!("cannot place the window: {e}");
+        }
+    }
+
+    fn show(&self) {
+        if !self.placed.swap(true, Ordering::Relaxed) {
+            let fullscreen = self.state.window_fullscreen.load(Ordering::Relaxed);
+            warn("change the frame", self.window.set_decorations(!fullscreen));
+            let last = self.state.config().window.last_monitor.clone();
+            self.place(last.as_ref(), false);
+        }
+        warn("show the window", self.window.show());
+        warn("restore the window", self.window.unminimize());
+        warn("focus the window", self.window.set_focus());
+        self.hidden.store(false, Ordering::Relaxed);
+        self.update_tray();
+        self.tell_page();
+    }
+
+    fn hide(self: &Arc<Self>) {
+        if !self.ensure_tray() {
+            tracing::warn!("no system tray: the window stays");
+            return;
+        }
+        self.remember_monitor();
+        self.hidden.store(true, Ordering::Relaxed);
+        self.update_tray();
+        warn("hide the window", self.window.hide());
+        self.tell_page();
+        tracing::info!("window hidden in the tray");
+    }
+
+    fn quit(&self) {
+        if !self.hidden.load(Ordering::Relaxed) {
+            self.remember_monitor();
+        }
+        self.window.app_handle().exit(0);
+    }
+
+    /// Remembers the monitor the window is on: it opens there next time.
+    fn remember_monitor(&self) {
+        if let Ok(Some(m)) = self.window.current_monitor() {
+            let seen = monitor_ref(&m);
+            if self.state.config().window.last_monitor.as_ref() != Some(&seen) {
+                tracing::info!(monitor = %seen.name, "remembering the window's monitor");
+                self.state
+                    .update_config(|c| c.window.last_monitor = Some(seen));
+            }
+        }
+    }
+
+    /// The user closes the window. True if it really closes, which ends the program.
+    fn close_requested(self: &Arc<Self>) -> bool {
+        self.remember_monitor();
+        let on_close = self.state.config().window.on_close;
+        if on_close == OnClose::Quit || !self.ensure_tray() {
+            return true;
+        }
+        if on_close == OnClose::Tray {
+            self.hide();
+            return false;
+        }
+        // Still no sign of the page since the last attempt: do not lock the user in.
+        if self.asking.swap(true, Ordering::Relaxed) {
+            return true;
+        }
+        let ask = "window.dispatchEvent(new Event('rusty-mfd:close'))";
+        self.window.eval(ask).is_err()
+    }
+
+    fn run(self: &Arc<Self>, command: WindowCommand) {
+        match command {
+            WindowCommand::Profile(p) => {
+                let title = format!("RustyMFD · {}", p.name);
+                *self.shown.lock().unwrap_or_else(PoisonError::into_inner) = p;
+                warn("set the window title", self.window.set_title(&title));
+                self.replace();
+            }
+            WindowCommand::Fullscreen(on) => {
+                if self.hidden.load(Ordering::Relaxed) {
+                    self.placed.store(false, Ordering::Relaxed);
+                    return;
+                }
+                warn("switch fullscreen", set_fullscreen(&self.window, on));
+                if !on {
+                    self.replace();
+                }
+            }
+            WindowCommand::Show => self.show(),
+            WindowCommand::Hide => self.hide(),
+            WindowCommand::Quit => self.quit(),
+            WindowCommand::Asked => self.asking.store(false, Ordering::Relaxed),
+            WindowCommand::TrayLabels { show, quit } => {
+                if let Some(tray) = &*self.tray.lock().unwrap_or_else(PoisonError::into_inner) {
+                    warn("name the tray menu", tray.set_labels(&show, &quit));
+                }
+            }
+            WindowCommand::TraySettings => self.update_tray(),
+        }
+    }
+
+    /// Gives the running window the size of its profile, now or when it is shown again.
+    fn replace(&self) {
+        if self.hidden.load(Ordering::Relaxed) {
+            self.placed.store(false, Ordering::Relaxed);
+        } else {
+            self.place(None, true);
+        }
+    }
+}
+
 pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result<()> {
     // Tauri and our services share one tokio runtime.
     tauri::async_runtime::set(runtime.handle().clone());
@@ -168,6 +369,9 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             started.updater.attach(app.handle().clone());
+            // Known once the window exists; a loaded page then learns whether it is visible.
+            let loaded: Arc<OnceLock<Weak<AppWindow>>> = Arc::default();
+            let on_load = loaded.clone();
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 .title(format!("RustyMFD · {}", profile.name))
                 .inner_size(f64::from(profile.width), f64::from(profile.height))
@@ -177,77 +381,57 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                     open_project_page(&url);
                     tauri::webview::NewWindowResponse::Deny
                 })
+                .on_page_load(move |_, page| {
+                    if page.event() == tauri::webview::PageLoadEvent::Finished
+                        && let Some(me) = on_load.get().and_then(Weak::upgrade)
+                    {
+                        me.tell_page();
+                    }
+                })
                 .build()?;
-            let last_monitor = started.state.config().window.last_monitor.clone();
-            if let Err(e) = place(
-                &window,
-                last_monitor.as_ref(),
-                started.monitor.as_deref(),
-                started.fullscreen,
-                &profile,
-                false,
-            ) {
-                tracing::warn!("cannot place the window: {e}");
-            }
-            // The window's own settings: a profile resizes the window right away, fullscreen
-            // switches the frame off or on.
             started
                 .state
                 .window_fullscreen
                 .store(started.fullscreen, Ordering::Relaxed);
-            let hook_window = window.clone();
-            let monitor = started.monitor.clone();
-            let shown = Arc::new(Mutex::new(profile.clone()));
-            let state = started.state.clone();
+            let me = Arc::new(AppWindow {
+                window: window.clone(),
+                state: started.state.clone(),
+                monitor: started.monitor.clone(),
+                shown: Mutex::new(profile),
+                tray: Mutex::new(None),
+                hidden: AtomicBool::new(true),
+                placed: AtomicBool::new(false),
+                asking: AtomicBool::new(false),
+            });
+            let _ = loaded.set(Arc::downgrade(&me));
+
+            // The settings and a second start of the program reach the window through the server.
+            let target = me.clone();
             let hook: mfd_server::WindowHook = Arc::new(move |command: WindowCommand| {
-                let w = hook_window.clone();
-                let monitor = monitor.clone();
-                let shown = shown.clone();
-                let fullscreen = state.window_fullscreen.load(Ordering::Relaxed);
-                let result = hook_window.run_on_main_thread(move || {
-                    let p = match command {
-                        WindowCommand::Profile(p) => {
-                            *shown.lock().unwrap_or_else(|e| e.into_inner()) = p.clone();
-                            p
-                        }
-                        WindowCommand::Fullscreen(on) => {
-                            let p = shown.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                            if let Err(e) = set_fullscreen(&w, on) {
-                                tracing::warn!("cannot switch fullscreen: {e}");
-                            }
-                            if on {
-                                return;
-                            }
-                            p
-                        }
-                    };
-                    if let Err(e) = place(&w, None, monitor.as_deref(), fullscreen, &p, true) {
-                        tracing::warn!("cannot place the window: {e}");
-                    }
-                    if let Err(e) = w.set_title(&format!("RustyMFD · {}", p.name)) {
-                        tracing::warn!("cannot set the window title: {e}");
-                    }
-                });
-                if let Err(e) = result {
-                    tracing::warn!("cannot reach the window: {e}");
-                }
+                let me = target.clone();
+                let result = target.window.run_on_main_thread(move || me.run(command));
+                warn("reach the window", result);
             });
             let _ = started.state.window.set(hook);
-            // Remember the monitor the window is closed on: it opens there next time.
-            let state = started.state.clone();
-            let closing = window.clone();
+            let closing = me.clone();
             window.on_window_event(move |event| {
-                if let tauri::WindowEvent::CloseRequested { .. } = event
-                    && let Ok(Some(m)) = closing.current_monitor()
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                    && !closing.close_requested()
                 {
-                    let seen = monitor_ref(&m);
-                    if state.config().window.last_monitor.as_ref() != Some(&seen) {
-                        tracing::info!(monitor = %seen.name, "window closed; remembering its monitor");
-                        state.update_config(|c| c.window.last_monitor = Some(seen));
-                    }
+                    api.prevent_close();
                 }
             });
-            window.show()?;
+
+            let tray = me.ensure_tray();
+            if started.minimized && tray {
+                me.update_tray();
+                tracing::info!("started in the tray");
+            } else {
+                if started.minimized {
+                    tracing::warn!("no system tray: showing the window");
+                }
+                me.show();
+            }
             // The services must outlive the window.
             app.manage(started);
             Ok(())

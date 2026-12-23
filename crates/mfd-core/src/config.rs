@@ -101,6 +101,22 @@ pub struct WindowConfig {
     /// The monitor the window was on when it was last closed. It opens there again unless
     /// `monitor` or the profile's resolution picks another.
     pub last_monitor: Option<MonitorRef>,
+    /// What closing the window does, where the system has a tray.
+    pub on_close: OnClose,
+    /// Start hidden in the system tray.
+    pub start_minimized: bool,
+}
+
+/// What closing the app window does. Without a system tray it always quits.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OnClose {
+    /// Ask, and remember the answer.
+    #[default]
+    Ask,
+    /// Keep running in the system tray.
+    Tray,
+    Quit,
 }
 
 /// A monitor as the window last saw it. Names can change between starts (Windows numbers its

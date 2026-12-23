@@ -11,7 +11,7 @@ default-run = "rusty-mfd"
 [features]
 default = ["gui"]
 # The Tauri window. Without it the binary runs headless only and needs no WebView libraries.
-gui = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-updater", "dep:open"]
+gui = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-updater", "dep:open", "dep:dbus", "dep:libloading"]
 
 [dependencies]
 mfd-core.workspace = true
@@ -29,7 +29,7 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 # custom-protocol: production mode (the Tauri CLI sets it for release builds); without it Tauri
 # runs in dev mode and embeds the build directory in the binary.
-tauri = { version = "2", optional = true, features = ["custom-protocol"] }
+tauri = { version = "2", optional = true, features = ["custom-protocol", "tray-icon"] }
 tauri-plugin-updater = { version = "2.12.0", optional = true }
 open = { version = "5.4.5", optional = true }
 self-replace = "1"
@@ -40,7 +40,12 @@ tar = { version = "0.4", default-features = false }
 flate2 = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Console"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_UI_WindowsAndMessaging"] }
+
+# Is there a system tray? The same versions the tray and the keyring use.
+[target.'cfg(target_os = "linux")'.dependencies]
+dbus = { version = "0.9", optional = true }
+libloading = { version = "0.7", optional = true }
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true, features = [] }

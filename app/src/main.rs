@@ -13,6 +13,8 @@
 mod console;
 #[cfg(feature = "gui")]
 mod gui;
+#[cfg(feature = "gui")]
+mod tray;
 mod update;
 
 use std::io::IsTerminal;
@@ -68,6 +70,10 @@ struct Cli {
     /// Borderless fullscreen on the chosen monitor.
     #[arg(long)]
     fullscreen: bool,
+
+    /// Start in the system tray, without showing the window (if the system has a tray).
+    #[arg(long, conflicts_with = "headless")]
+    minimized: bool,
 
     /// Read the game passphrase from the first line of stdin, without storing it.
     #[arg(long)]
@@ -129,6 +135,8 @@ pub struct Started {
     pub profile_id: String,
     pub monitor: Option<String>,
     pub fullscreen: bool,
+    /// Start in the system tray.
+    pub minimized: bool,
     pub updater: Arc<update::AppUpdater>,
     /// Keeps the mock or replay server alive.
     _mock: Option<mock::MockServer>,
@@ -188,8 +196,43 @@ fn read_passphrase(from_stdin: bool, addr: &str) -> anyhow::Result<Option<Passph
     }
 }
 
-/// Connects to the source, starts the web server. Runs inside the tokio runtime.
-async fn start(cli: &Cli) -> anyhow::Result<Started> {
+/// If RustyMFD already runs at `bind` with a window (perhaps in the tray), brings that window to
+/// the front.
+async fn show_running(bind: SocketAddr) -> bool {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    if bind.port() == 0 || tokio::net::TcpListener::bind(bind).await.is_ok() {
+        return false;
+    }
+    #[cfg(windows)]
+    // SAFETY: no pointers. Lets the running program take the foreground, which Windows grants
+    // only to the program the user just started.
+    unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
+        AllowSetForegroundWindow(ASFW_ANY);
+    }
+    let ask = async {
+        let addr = SocketAddr::from(([127, 0, 0, 1], bind.port()));
+        let mut stream = tokio::net::TcpStream::connect(addr).await?;
+        let body = r#"{"action":"show"}"#;
+        let request = format!(
+            "POST /api/window/action HTTP/1.1\r\nHost: {addr}\r\nContent-Type: application/json\r\n\
+             Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        stream.write_all(request.as_bytes()).await?;
+        let mut status = [0; 12];
+        stream.read_exact(&mut status).await?;
+        std::io::Result::Ok(status.ends_with(b" 204"))
+    };
+    matches!(
+        tokio::time::timeout(Duration::from_secs(3), ask).await,
+        Ok(Ok(true))
+    )
+}
+
+/// Connects to the source, starts the web server. Runs inside the tokio runtime. `None`: it
+/// already runs, and its window is shown.
+async fn start(cli: &Cli) -> anyhow::Result<Option<Started>> {
     let config_path = match &cli.config {
         Some(p) => p.clone(),
         None => config_dir()
@@ -198,6 +241,19 @@ async fn start(cli: &Cli) -> anyhow::Result<Started> {
     };
     let config = Config::load_or_init(&config_path)?;
     tracing::info!(path = %config_path.display(), "config");
+
+    // CLI overrides apply to this run only; they never reach the saved config.
+    let bind = SocketAddr::new(
+        cli.bind.unwrap_or(config.server.bind),
+        cli.http_port.unwrap_or(config.server.port),
+    );
+    let has_window = cfg!(feature = "gui") && !cli.headless;
+    let restarted = std::env::var_os(update::RESTARTED_ENV).is_some();
+    let own_source = cli.mock.is_some() || cli.replay.is_some() || cli.record.is_some();
+    if has_window && !restarted && !own_source && show_running(bind).await {
+        tracing::info!("RustyMFD already runs; showing its window");
+        return Ok(None);
+    }
 
     let record = cli.record.as_deref().map(dated);
     if let Some(path) = &record {
@@ -266,11 +322,8 @@ async fn start(cli: &Cli) -> anyhow::Result<Started> {
         .clone()
         .or_else(|| config.window.monitor.clone());
     let fullscreen = cli.fullscreen || config.window.fullscreen;
-    // CLI overrides apply to this run only; they never reach the saved config.
-    let bind = SocketAddr::new(
-        cli.bind.unwrap_or(config.server.bind),
-        cli.http_port.unwrap_or(config.server.port),
-    );
+    // After an update the user expects to see the new version.
+    let minimized = (cli.minimized || config.window.start_minimized) && !restarted;
 
     let checks = config.updates.check;
     let state = Arc::new(AppState::new(hub, mode, config, Some(config_path)));
@@ -292,7 +345,6 @@ async fn start(cli: &Cli) -> anyhow::Result<Started> {
     };
     let updater = update::AppUpdater::start(&tokio::runtime::Handle::current(), install, checks);
     let _ = state.updater.set(updater.clone());
-    let has_window = cfg!(feature = "gui") && !cli.headless;
     let server = match start_server(&state, bind).await {
         // With a window, a taken port is no dead end: the settings offer to choose another.
         Err(e) if has_window && port_taken(&e) => {
@@ -318,15 +370,16 @@ async fn start(cli: &Cli) -> anyhow::Result<Started> {
         tracing::info!("press Ctrl+C to stop");
     }
 
-    Ok(Started {
+    Ok(Some(Started {
         state,
         server_addr: server.addr,
         profile_id,
         monitor,
         fullscreen,
+        minimized,
         updater,
         _mock: mock_server,
-    })
+    }))
 }
 
 /// True if the web server could not start because its port is taken or reserved.
@@ -464,7 +517,9 @@ fn run(cli: &Cli) -> anyhow::Result<()> {
     if cli.list_actions {
         return runtime.block_on(list_actions(cli));
     }
-    let started = runtime.block_on(start(cli))?;
+    let Some(started) = runtime.block_on(start(cli))? else {
+        return Ok(());
+    };
 
     #[cfg(feature = "gui")]
     if !cli.headless {

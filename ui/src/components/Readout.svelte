@@ -3,21 +3,31 @@
   // the number ("362.7 km/h") is set smaller, so the figure itself reads at a glance.
   import { telemetry, NO_DATA } from '../lib/telemetry.svelte';
   import { fieldLabel, fieldLongLabel, value } from '../lib/i18n/index.svelte';
+  import { shortAmount } from '../lib/format';
 
   let {
     id,
     label,
     size = 'm',
-  }: { id: string; label?: string; size?: 's' | 'm' | 'l' | 'xl' } = $props();
+    short = false,
+  }: {
+    id: string;
+    label?: string;
+    size?: 's' | 'm' | 'l' | 'xl';
+    /** Large amounts as "8.13M"; the full number is in the tooltip and on the data screen. */
+    short?: boolean;
+  } = $props();
 
   const reading = $derived(telemetry.field(id));
   const def = $derived(telemetry.def(id));
-  const text = $derived(value(reading?.text) ?? NO_DATA);
+  const full = $derived(value(reading?.text) ?? NO_DATA);
+  const amount = $derived(short ? shortAmount(reading?.value) : null);
+  const text = $derived(amount ?? full);
   // "362.7 km/h" → 362.7 + km/h; "273.5°" and words stay whole.
   const parts = $derived(/^([-+−]?[\d.,]+)\s+(\S.*)$/.exec(text));
 </script>
 
-<div class={["readout", `size-${size}`, reading?.level, { empty: !reading }]} title={fieldLongLabel(def, id)}>
+<div class={["readout", `size-${size}`, reading?.level, { empty: !reading }]} title={amount ? `${fieldLongLabel(def, id)}: ${full}` : fieldLongLabel(def, id)}>
   <span class="label">{label ?? fieldLabel(def, id)}</span>
   {#if parts}
     <span class="value">{parts[1]}<span class="unit">{parts[2]}</span></span>

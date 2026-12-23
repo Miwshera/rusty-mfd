@@ -53,6 +53,9 @@
   .loc.inline { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .path { font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); min-width: 0; }
   .last { color: var(--text); font-weight: 600; }
+  /* Where you are is what counts: larger than the places around it. */
+  .inline .path { font-size: calc(var(--fs) * 1.1); line-height: 1.2; }
+  .inline .last { font-size: var(--fs-l); }
   .big { gap: calc(var(--u) * 1.5); }
   /* Large, so it may wrap: the last part (where you are) must stay readable. */
   .big .path { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 600; line-height: 1.1; display: flex; flex-wrap: wrap; align-items: baseline; }
@@ -78,14 +81,12 @@
   .safe svg path:first-child { fill: color-mix(in srgb, #021f0d 15%, transparent); }
   .open { color: var(--accent-text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .chip {
-    font-family: var(--font-display);
-    font-size: var(--fs-s);
-    font-weight: 600;
-    letter-spacing: 0.06em;
+    font-size: calc(var(--fs) * 1.1);
+    font-weight: 500;
     padding: 0.2em 0.6em;
     border: 1px solid var(--line);
     border-radius: calc(var(--radius) * 0.6);
-    color: var(--muted);
+    color: var(--text);
     background: var(--raised);
   }
   .crit { color: #fff; background: var(--crit); border-color: var(--crit); }

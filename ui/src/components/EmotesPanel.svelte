@@ -50,6 +50,9 @@
 
 <style>
   .emotes { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--u); }
+  /* The bar has no room to scroll: with a contract below, the rows give way a little. */
+  :global([data-layout='bar']) .emotes { --row: calc(var(--hit) * 0.88); }
+  :global([data-layout='bar']) .emotes > div { --hit: var(--row); }
   .favs {
     flex: 1 1 0;
     min-height: var(--hit);

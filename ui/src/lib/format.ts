@@ -34,6 +34,14 @@ export function duration(seconds: number | undefined): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
+/** Large amounts short, with at most two decimals: "8.13M". Rounded down, so it never promises more
+ * than there is. Below 100,000 the full number fits: `null`. */
+export function shortAmount(n: number | undefined): string | null {
+  if (n === undefined || !Number.isFinite(n) || n < 1e5) return null;
+  const [size, suffix] = n >= 1e9 ? [1e9, 'B'] : n >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
+  return `${Math.floor(n / (size / 100)) / 100}${suffix}`;
+}
+
 /** Metres in the units of the in-game HUD. */
 export function distance(m: number | undefined): string {
   if (m === undefined || !Number.isFinite(m)) return '—';

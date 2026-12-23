@@ -61,7 +61,8 @@
 
 <style>
   .strip {
-    --line-h: calc(var(--fs-s) * 2);
+    --size: calc(var(--fs-s) + 2px);
+    --line-h: calc(var(--size) * 2);
     flex: none;
     display: flex;
     flex-wrap: wrap;
@@ -71,13 +72,14 @@
     overflow: hidden;
     padding: 0 calc(var(--u) * 1.6);
     background: var(--panel);
-    font-family: var(--font-display);
-    font-size: var(--fs-s);
+    /* The wide font, not bold: the condensed one closes up at this size. */
+    font-family: var(--font-body);
+    font-size: var(--size);
     white-space: nowrap;
   }
   .item { display: inline-flex; align-items: baseline; gap: calc(var(--u) * 0.7); height: var(--line-h); line-height: var(--line-h); }
-  .k { color: var(--muted); font-weight: 600; letter-spacing: 0.08em; }
-  .v { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .k { color: var(--muted); font-size: 0.88em; font-weight: 400; letter-spacing: 0.04em; }
+  .v { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
   .warning .v { color: var(--warn); }
   .danger .v { color: var(--danger); }
   .critical .v { color: var(--crit); }

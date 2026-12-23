@@ -29,7 +29,7 @@
     <div class="tile"><Readout id="ext_temp" size="l" /></div>
     <div class="tile"><Readout id="gravity" size="l" /></div>
     <div class="tile"><Readout id="pressure" size="l" /></div>
-    <div class="tile"><Readout id="uec" label={t('location.balance')} size="l" /></div>
+    <div class="tile"><Readout id="uec" label={t('location.balance')} size="l" short /></div>
   </div>
 </Panel>
 

@@ -14,7 +14,7 @@
   {#if jurisdiction}<span class="chip">{jurisdiction}</span>{/if}
 {/snippet}
 {#snippet money()}
-  <div class="row"><Readout id="uec" label={t('location.balance')} size="l" /></div>
+  <div class="row"><Readout id="uec" label={t('location.balance')} size="l" short /></div>
 {/snippet}
 
 <Panel title={t('panel.location')} stretch center aside={chip} foot={balance ? money : undefined}>
@@ -23,7 +23,8 @@
 
 <style>
   .chip {
-    font-size: var(--fs-s);
+    font-size: calc(var(--fs) * 1.1);
+    font-weight: 500;
     padding: 0.15em 0.6em;
     border: 1px solid var(--line);
     border-radius: calc(var(--radius) * 0.6);

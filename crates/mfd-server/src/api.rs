@@ -35,6 +35,8 @@ pub struct Info {
     version: &'static str,
     mode: Mode,
     game_addr: String,
+    /// The address in use, which the command line can set for one run.
+    active_addr: String,
     has_passphrase: bool,
     profile: String,
     units: mfd_core::units::Units,
@@ -42,6 +44,40 @@ pub struct Info {
     /// The app window, when RustyMFD runs with one.
     #[serde(skip_serializing_if = "Option::is_none")]
     window: Option<WindowInfo>,
+    launcher: LauncherInfo,
+}
+
+#[derive(Serialize)]
+struct LauncherInfo {
+    /// The button can start it.
+    found: bool,
+    /// This request may set the path (it comes from the computer that runs RustyMFD).
+    can_change: bool,
+    /// The program, only for this computer: other devices need no paths from it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
+    /// The path is the usual one, not one from the settings.
+    default: bool,
+}
+
+/// Where the launcher is, and whether it is there.
+async fn launcher_info(
+    config: mfd_core::launcher::LauncherConfig,
+    startable: bool,
+    local: bool,
+) -> LauncherInfo {
+    let default = config.path.is_empty();
+    // A path on a sleeping network drive can block.
+    let (found, target) =
+        tokio::task::spawn_blocking(move || (config.locate().is_ok(), config.target()))
+            .await
+            .unwrap_or((false, None));
+    LauncherInfo {
+        found: found && startable,
+        can_change: local,
+        path: target.filter(|_| local).map(|p| p.display().to_string()),
+        default,
+    }
 }
 
 #[derive(Serialize)]
@@ -87,10 +123,18 @@ pub async fn info(
         }
         _ => false,
     };
+    let local = crate::auth::is_local_request(peer, &headers);
+    let launcher = launcher_info(
+        config.launcher.clone(),
+        state.launcher.get().is_some(),
+        local,
+    )
+    .await;
     Json(Info {
         version: env!("CARGO_PKG_VERSION"),
         mode: state.mode.clone(),
         game_addr: config.game_addr.clone(),
+        active_addr: addr,
         has_passphrase,
         profile: state.default_profile_id(),
         units: config.units,
@@ -108,7 +152,7 @@ pub async fn info(
                 .map_or(config.server.bind, |a| a.ip())
                 .is_loopback()
                 .not(),
-            can_change: crate::auth::is_local_request(peer, &headers),
+            can_change: local,
             port_in_use: state.listening.unavailable().map(|a| a.port()),
         },
         window: state.window.get().map(|_| WindowInfo {
@@ -119,6 +163,7 @@ pub async fn info(
             on_close: config.window.on_close,
             start_minimized: config.window.start_minimized,
         }),
+        launcher,
     })
 }
 
@@ -153,6 +198,7 @@ pub struct ConfigPatch {
     profile: Option<String>,
     units: Option<mfd_core::units::Units>,
     updates: Option<mfd_core::update::UpdateConfig>,
+    weather: Option<mfd_core::weather::WeatherConfig>,
 }
 
 fn valid_addr(addr: &str) -> bool {
@@ -161,8 +207,14 @@ fn valid_addr(addr: &str) -> bool {
 
 pub async fn put_config(
     State(state): State<Arc<AppState>>,
-    Json(patch): Json<ConfigPatch>,
+    Json(mut patch): Json<ConfigPatch>,
 ) -> Response {
+    if let Some(weather) = &mut patch.weather {
+        match mfd_core::weather::clean_location(&weather.location) {
+            Ok(location) => weather.location = location,
+            Err(e) => return error(StatusCode::BAD_REQUEST, e),
+        }
+    }
     if let Some(profile) = &patch.profile
         && state.profiles().get(profile).is_none()
     {
@@ -201,6 +253,9 @@ pub async fn put_config(
         }
         if let Some(u) = &patch.updates {
             c.updates = u.clone();
+        }
+        if let Some(w) = patch.weather {
+            c.weather = w;
         }
         match patch.game_addr {
             Some(addr) if addr != c.game_addr => {
@@ -624,6 +679,118 @@ pub async fn delete_layout(
         }
     });
     StatusCode::NO_CONTENT.into_response()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Standby screen: weather and launcher
+
+fn weather(state: &AppState, refresh: bool) -> Json<mfd_core::weather::WeatherView> {
+    let (location, units) = {
+        let config = state.config();
+        (config.weather.location.clone(), config.units)
+    };
+    // Without a place nobody is asked.
+    let status = match state.weather.get() {
+        Some(source) if !location.is_empty() => {
+            if refresh {
+                source.refresh(&location)
+            } else {
+                source.get(&location)
+            }
+        }
+        _ => mfd_core::weather::WeatherStatus::default(),
+    };
+    Json(mfd_core::weather::WeatherView::new(location, status, units))
+}
+
+pub async fn get_weather(State(state): State<Arc<AppState>>) -> Response {
+    weather(&state, false).into_response()
+}
+
+pub async fn refresh_weather(State(state): State<Arc<AppState>>) -> Response {
+    weather(&state, true).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct LauncherPatch {
+    /// Empty: back to the usual place.
+    path: String,
+}
+
+/// Sets which program the launcher button starts. Only from this computer: another device must
+/// not be able to choose what runs here.
+pub async fn put_launcher(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Result<Json<LauncherPatch>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    if !crate::auth::is_local_request(peer, &headers) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "the launcher can only be chosen on the computer that runs RustyMFD",
+        );
+    }
+    let path = match body {
+        Ok(Json(b)) => mfd_core::launcher::clean_path(&b.path),
+        Err(e) => return error(StatusCode::BAD_REQUEST, e.body_text()),
+    };
+    if !path.is_empty() {
+        let file = std::path::PathBuf::from(&path);
+        let checked = tokio::task::spawn_blocking(move || mfd_core::launcher::check(&file)).await;
+        if let Ok(Err(e)) = checked {
+            return error(StatusCode::BAD_REQUEST, e);
+        }
+    }
+    state.update_config(|c| c.launcher.path = path);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+/// A second tap within this time belongs to the first.
+const LAUNCHER_PAUSE: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Starts the RSI Launcher, for a press of the button on any device with access. The request
+/// cannot say what to start.
+pub async fn start_launcher(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+) -> Response {
+    let Some(start) = state.launcher.get().cloned() else {
+        return error(StatusCode::CONFLICT, "this copy cannot start programs");
+    };
+    let last = || {
+        state
+            .launcher_started
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    };
+    {
+        let mut last = last();
+        if last.is_some_and(|t| t.elapsed() < LAUNCHER_PAUSE) {
+            return StatusCode::NO_CONTENT.into_response();
+        }
+        *last = Some(std::time::Instant::now());
+    }
+    let config = state.config().launcher.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        let path = config
+            .locate()
+            .map_err(|_| (StatusCode::NOT_FOUND, "launcher not found".to_owned()))?;
+        start(&path).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))
+    })
+    .await
+    .unwrap_or_else(|e| Err((StatusCode::INTERNAL_SERVER_ERROR, e.to_string())));
+    match result {
+        Ok(()) => {
+            tracing::info!(%peer, "RSI Launcher started");
+            StatusCode::NO_CONTENT.into_response()
+        }
+        Err((status, e)) => {
+            tracing::warn!(%peer, "cannot start the RSI Launcher: {e}");
+            *last() = None;
+            error(status, e)
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

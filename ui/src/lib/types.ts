@@ -185,6 +185,8 @@ export interface Info {
   version: string;
   mode: Mode;
   game_addr: string;
+  /** The address in use, which the command line can set for one run. */
+  active_addr: string;
   has_passphrase: boolean;
   profile: string;
   units: Units;
@@ -208,6 +210,49 @@ export interface Info {
     on_close: OnClose;
     start_minimized: boolean;
   };
+  launcher: {
+    /** The button can start it. */
+    found: boolean;
+    /** This device may set the path (it is the computer that runs RustyMFD). */
+    can_change: boolean;
+    /** Only on that computer. */
+    path?: string;
+    /** The usual path, not one from the settings. */
+    default: boolean;
+  };
+}
+
+/** The weather in groups, see mfd-core weather.rs. */
+export type Condition =
+  | 'clear' | 'partly_cloudy' | 'cloudy' | 'fog' | 'light_rain' | 'rain' | 'sleet' | 'snow' | 'thunder';
+
+/** `/api/weather`, in the units of the settings. */
+export interface Weather {
+  /** Empty: no place chosen, the weather is off. */
+  location: string;
+  loading: boolean;
+  temp_unit: string;
+  /** Seconds since 1970. */
+  updated: number | null;
+  error: 'not_found' | 'unavailable' | null;
+  report: {
+    /** The place wttr.in found. */
+    place: string;
+    condition: Condition;
+    temp: number;
+    feels: number;
+    wind: number;
+    wind_unit: string;
+    wind_dir: string;
+    humidity: number;
+    pressure: number;
+    precip: number;
+    sunrise: string | null;
+    sunset: string | null;
+    today: { condition: Condition; max: number; min: number };
+    tonight: { condition: Condition; temp: number };
+    tomorrow: { condition: Condition; max: number; min: number };
+  } | null;
 }
 
 /** What closing the app window does. */

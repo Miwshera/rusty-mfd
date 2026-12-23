@@ -67,7 +67,7 @@
   // their own (Ground), the rest fly (Pilot).
   const pilotScreen = $derived(pilotVariant(telemetry.snap));
   // Panels can be arranged on the game screens; the arrangement belongs to the profile.
-  const canArrange = $derived(arrangeable(screen, pilotScreen));
+  const canArrange = $derived(telemetry.link === 'unauthorized' ? null : arrangeable(screen, pilotScreen));
   let aboutOpen = $state(false);
   $effect(() => {
     if (profile) layout.load(profile.id);

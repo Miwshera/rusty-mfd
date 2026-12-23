@@ -20,9 +20,9 @@
 
   const ctx = $derived(telemetry.snap?.context);
   const game = $derived(telemetry.snap?.status.state);
-  const dot = $derived(
-    telemetry.link !== 'open' ? 'bad' : game === 'connected' ? 'ok' : game === 'connecting' ? 'wait' : 'bad',
-  );
+  // While the game is closed, "offline" and "connecting" alternate: both are standby.
+  const waiting = $derived(telemetry.link === 'open' && (ctx?.kind === 'offline' || ctx?.kind === 'connecting'));
+  const dot = $derived(waiting ? 'wait' : telemetry.link === 'open' && game === 'connected' ? 'ok' : 'bad');
 
   const ITEMS: { id: ScreenId; label: MessageKey; icon: string }[] = [
     { id: 'explorer', label: 'rail.data', icon: 'M4 6h16M4 12h16M4 18h10' },
@@ -34,7 +34,7 @@
 <nav class={['rail', position, { horizontal }]}>
   <button class={['auto', { active: nav.pinned === null }]} onclick={() => nav.pin(null)} title={t('rail.auto.hint')}>
     <span class="dot {dot}"></span>
-    <span class="lbl">{ctx ? t(ctx.kind === 'pilot' && (ctx.vehicle === 'ground' || ctx.vehicle === 'gravlev') ? 'context.ground' : `context.${ctx.kind}`) : '…'}</span>
+    <span class="lbl">{waiting ? t('context.standby') : ctx ? t(ctx.kind === 'pilot' && (ctx.vehicle === 'ground' || ctx.vehicle === 'gravlev') ? 'context.ground' : `context.${ctx.kind}`) : '…'}</span>
     <span class="sub">{t('rail.auto')}</span>
   </button>
   {#each ITEMS as item (item.id)}
@@ -166,6 +166,6 @@
   .horizontal svg { width: calc(var(--fs) * 1.2); height: calc(var(--fs) * 1.2); }
   .dot { flex: none; width: 0.7em; height: 0.7em; border-radius: 50%; }
   .ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
-  .wait { background: var(--warn); animation: blink 1s steps(2) infinite; }
+  .wait { background: var(--accent); }
   .bad { background: var(--crit); }
 </style>

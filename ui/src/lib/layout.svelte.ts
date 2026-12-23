@@ -11,7 +11,7 @@ import type { Snapshot } from './types';
  * The screens whose panels can be arranged; EVA shares the on-foot arrangement. The pilot screen
  * comes in three variants with arrangements of their own (see `pilotVariant`).
  */
-export type ArrangeableScreen = 'pilot' | 'ground' | 'seat' | 'on_foot' | 'turret' | 'crew';
+export type ArrangeableScreen = 'pilot' | 'ground' | 'seat' | 'on_foot' | 'turret' | 'crew' | 'offline';
 
 /** The pilot screen variants: flying, driving, or a seat without vehicle data. */
 export type PilotVariant = 'pilot' | 'ground' | 'seat';
@@ -29,6 +29,7 @@ export function arrangeable(screen: ScreenId, variant: PilotVariant = 'pilot'): 
     case 'on_foot':
     case 'turret':
     case 'crew':
+    case 'offline':
       return screen;
     case 'eva':
       return 'on_foot';

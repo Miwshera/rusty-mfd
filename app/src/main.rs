@@ -13,9 +13,11 @@
 mod console;
 #[cfg(feature = "gui")]
 mod gui;
+mod launcher;
 #[cfg(feature = "gui")]
 mod tray;
 mod update;
+mod weather;
 
 use std::io::IsTerminal;
 use std::net::{IpAddr, SocketAddr};
@@ -345,6 +347,10 @@ async fn start(cli: &Cli) -> anyhow::Result<Option<Started>> {
     };
     let updater = update::AppUpdater::start(&tokio::runtime::Handle::current(), install, checks);
     let _ = state.updater.set(updater.clone());
+    let _ = state
+        .weather
+        .set(weather::Weather::new(&tokio::runtime::Handle::current()));
+    let _ = state.launcher.set(Arc::new(launcher::start));
     let server = match start_server(&state, bind).await {
         // With a window, a taken port is no dead end: the settings offer to choose another.
         Err(e) if has_window && port_taken(&e) => {

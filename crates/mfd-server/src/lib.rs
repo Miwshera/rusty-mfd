@@ -61,7 +61,16 @@ pub struct AppState {
     pub window_fullscreen: std::sync::atomic::AtomicBool,
     /// Whether the app window can hide in a system tray.
     pub window_tray: std::sync::atomic::AtomicBool,
+    /// Fetches the weather; set by the app.
+    pub weather: std::sync::OnceLock<Arc<dyn mfd_core::weather::WeatherSource>>,
+    /// Starts the RSI Launcher; set by the app.
+    pub launcher: std::sync::OnceLock<LauncherHook>,
+    /// When the launcher was last started, so that a double tap starts it once.
+    pub(crate) launcher_started: std::sync::Mutex<Option<std::time::Instant>>,
 }
+
+/// Starts the program at this path.
+pub type LauncherHook = Arc<dyn Fn(&std::path::Path) -> Result<(), String> + Send + Sync>;
 
 /// What the settings ask of the app window.
 #[derive(Debug, PartialEq)]
@@ -107,6 +116,9 @@ impl AppState {
             window: std::sync::OnceLock::new(),
             window_fullscreen: std::sync::atomic::AtomicBool::new(false),
             window_tray: std::sync::atomic::AtomicBool::new(false),
+            weather: std::sync::OnceLock::new(),
+            launcher: std::sync::OnceLock::new(),
+            launcher_started: std::sync::Mutex::new(None),
         }
     }
 
@@ -197,6 +209,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/window/fullscreen", put(api::window_fullscreen))
         .route("/api/window/tray", put(api::window_tray))
         .route("/api/window/action", post(api::window_action))
+        .route("/api/weather", get(api::get_weather))
+        .route("/api/weather/refresh", post(api::refresh_weather))
+        .route("/api/launcher", put(api::put_launcher))
+        .route("/api/launcher/start", post(api::start_launcher))
         .route("/api/actions", get(api::get_actions).put(api::put_actions))
         .route("/api/actions/{name}", post(api::trigger_action))
         .route("/api/layouts/{profile}", get(api::get_layouts))

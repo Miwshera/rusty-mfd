@@ -16,6 +16,8 @@ EVA, flying, driving, in a turret or at a crew station.
   short debounce so that they do not flicker. Pin any screen by tapping it in the navigation
   bar. The bar sits on top, at the bottom or at a side (per device, `?rail=top`) and shows health,
   money, frame rates and ping.
+- **Standby screen** while the game is closed: the time, the weather at a place you choose, and a
+  button that starts the RSI Launcher. See [Standby screen](#standby-screen).
 - **Quantum travel**: spool and calibration, then destination, progress, ETA and distance left,
   then the cooldown.
 - **Breathing alerts**: a warning when the air around you is not breathable, and an alarm (with
@@ -140,6 +142,22 @@ For computers without a graphical desktop, and for development: `--headless` run
 server, with the access and port chosen in Setup. On Windows it opens a console window with the
 log. Ctrl+C stops it. All settings can be changed while it runs: open `http://127.0.0.1:2943/` in a
 browser on the same computer.
+
+### Standby screen
+
+While the game sends no telemetry, RustyMFD shows the state of the connection, the local time and,
+if you want it, the weather. Set it up in **Setup › Standby screen**:
+
+- **Place for the weather**: a city, a postcode or coordinates (`52.52,13.41`). Setup shows which
+  place [wttr.in](https://wttr.in) found. Without a place the weather is off and nothing is sent.
+- **Path of the RSI Launcher**: RustyMFD looks in the usual place, on Windows
+  `C:\Program Files\Roberts Space Industries\RSI Launcher\RSI Launcher.exe`, on Linux the start
+  script of the [LUG Helper](https://github.com/starcitizen-lug/lug-helper),
+  `~/Games/star-citizen/sc-launch.sh`. If yours is elsewhere, enter the path of the program (on
+  Linux: of an executable script). Only the computer that runs RustyMFD can change it.
+
+The launcher starts only when you press the button, on that computer, also from a tablet or phone
+with access. RustyMFD does nothing else with it: no arguments, no login, no automatic start.
 
 ### Game actions
 
@@ -303,7 +321,8 @@ What RustyMFD does with your data, so you know before you install it:
 
 - **What it reads**: the telemetry stream of your own game session through the official
   telemetry service (vitals, location, vehicle state, contract, and so on; the
-  [data explorer](#features) shows every field). It reads nothing else from the game or your PC.
+  [data explorer](#features) shows every field). It reads nothing else from the game or your PC; it
+  only checks whether the RSI Launcher's file exists, for the button that starts it.
 - **Where it goes**: only to the screens you open. The integrated web server listens on this
   computer only (`127.0.0.1`) unless you allow other devices in Setup (or with `--bind`), and
   those then need the access token. There is no cloud service, no account, no analytics and no
@@ -316,7 +335,12 @@ What RustyMFD does with your data, so you know before you install it:
   project's key.
   Like the game's own service, the local network connection is not encrypted: allow other
   devices only on a network you trust.
-- **What it stores**: settings in `config.toml` (game address, profile, web server token), your
+- **Weather**: off until you enter a place. Then RustyMFD asks [wttr.in](https://wttr.in) for the
+  weather there, at most every 30 minutes (or when you press refresh), and only while a standby
+  screen or the settings are open. wttr.in sees the place and your IP address; no telemetry is sent.
+  To stop it, press *Switch weather off* in *Setup › Standby screen*.
+- **What it stores**: settings in `config.toml` (game address, profile, web server token, the place
+  for the weather, the launcher's path if you set one), your
   own display profiles, and the passphrase in the OS keyring if you tick *Remember*. The
   passphrase is never written to a file or a log. `--record` writes a capture file only when
   you ask for it; captures contain your telemetry, so share them with care.

@@ -11,6 +11,8 @@
   import { display } from '../lib/profile.svelte';
   import { debugBar, DEBUG_SETTINGS, type DebugSetting } from '../lib/debugbar.svelte';
   import { updates } from '../lib/update.svelte';
+  import { nav } from '../lib/nav.svelte';
+  import { standby } from '../lib/standby.svelte';
   import { actions } from '../lib/actions.svelte';
   import type { Density, DisplayProfile, Info, Layout, OnClose, ProfileEntry, Units } from '../lib/types';
 
@@ -24,6 +26,8 @@
   let selected = $state('');
   let remote = $state(false);
   let port = $state<number | null>(null);
+  let place = $state('');
+  let launcherPath = $state('');
   let custom = $state<DisplayProfile>({
     id: 'custom', name: 'Custom', width: 1280, height: 720, touch: false, layout: 'wide', density: 'normal',
   });
@@ -38,6 +42,7 @@
       gameAddr = info.game_addr;
       remote = info.server.remote;
       port = info.server.port_in_use ?? info.server.port;
+      launcherPath = info.launcher.path ?? '';
       selected = current?.id ?? info.profile;
       const c = profiles.find((p) => p.id === 'custom');
       if (c) custom = { ...c };
@@ -46,6 +51,27 @@
     }
   }
   load();
+
+  // The weather's state, also while a new place is looked up.
+  $effect(() => standby.watch());
+  const weather = $derived(standby.weather);
+  let placeLoaded = false;
+  $effect(() => {
+    if (!weather || placeLoaded) return;
+    placeLoaded = true;
+    place = weather.location;
+  });
+  const savePlace = () =>
+    run(async () => {
+      await api.putConfig({ weather: { location: place } });
+      await standby.load();
+      place = standby.weather?.location ?? place;
+    }, t('settings.msg.saved'));
+  const saveLauncher = (path: string) =>
+    run(async () => {
+      await api.putLauncher(path);
+      await standby.load();
+    }, t('settings.msg.saved'));
 
   // A success fades after a few seconds; an error stays until the next action.
   $effect(() => {
@@ -125,9 +151,15 @@
 
   // Three columns on monitors, a category list with one group at a time on bar displays,
   // one scrolling column on small and portrait screens.
-  type Group = 'connection' | 'display' | 'device' | 'alerts' | 'devices' | 'actions' | 'updates';
+  type Group = 'connection' | 'standby' | 'display' | 'device' | 'alerts' | 'devices' | 'actions' | 'updates';
   const shape = $derived(display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
-  let group = $state<Group>('connection');
+  // Another screen may lead to one part.
+  const target = nav.target;
+  nav.target = null;
+  let group = $state<Group>(target === 'weather' || target === 'launcher' ? 'standby' : 'connection');
+  $effect(() => {
+    if (info && target) document.getElementById(`set-${target}`)?.scrollIntoView({ block: 'center' });
+  });
   // The custom display folds into the profile panel; open while it is the profile in use.
   let customOpen = $state(false);
   $effect(() => {
@@ -143,6 +175,7 @@
   const tempUnit = $derived(info?.units.temperature === 'fahrenheit' ? '°F' : '°C');
   const groups = $derived<{ id: Group; title: string; summary: string }[]>([
     { id: 'connection', title: t('settings.connection'), summary: `${gameText} · ${info?.game_addr ?? ''}` },
+    { id: 'standby', title: t('settings.standby.title'), summary: weather?.location || t('settings.standby.no_place') },
     { id: 'display', title: t('settings.group.display'), summary: current ? `${current.name}${current.fill ? '' : ` · ${current.width}×${current.height}`}` : '' },
     { id: 'device', title: t('settings.group.device'), summary: `${i18n.locale.name} · ${speedUnit} · ${tempUnit}` },
     { id: 'alerts', title: t('settings.group.alerts'), summary: `${t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')}` },
@@ -189,6 +222,44 @@
           <button onclick={() => run(api.forgetPassphrase, t('settings.msg.forgotten'))}>{t('settings.forget')}</button>
         {/if}
       </div>
+    {/if}
+  </Panel>
+{/snippet}
+
+{#snippet standbyPanel()}
+  <Panel title={t('settings.standby.title')}>
+    <label id="set-weather">{t('settings.standby.place')}
+      <input bind:value={place} maxlength="100" placeholder={t('settings.standby.place_example')} spellcheck="false"
+        onkeydown={(e) => e.key === 'Enter' && savePlace()} />
+    </label>
+    <div class="row">
+      <button class="primary" disabled={place.trim() === (weather?.location ?? '')} onclick={savePlace}>{t('settings.standby.save_place')}</button>
+      {#if weather?.location}
+        <button onclick={() => { place = ''; savePlace(); }}>{t('settings.standby.no_weather')}</button>
+      {/if}
+    </div>
+    {#if weather?.location}
+      {#if weather.error === 'not_found'}<p class="msg error">{t('weather.not_found', { place: weather.location })}</p>
+      {:else if weather.error}<p class="msg error">{t('weather.unavailable')}</p>
+      {:else if weather.report?.place}<p class="msg">{t('settings.standby.found', { place: weather.report.place })}</p>
+      {:else}<p class="hint">{t('weather.loading')}</p>{/if}
+    {/if}
+    <p class="hint">{t('settings.standby.privacy')}</p>
+    {#if info}
+      {#if info.launcher.can_change}
+        <label id="set-launcher">{t('settings.launcher.path')}
+          <input bind:value={launcherPath} spellcheck="false" onkeydown={(e) => e.key === 'Enter' && saveLauncher(launcherPath)} />
+        </label>
+        <div class="row">
+          <button class="primary" disabled={launcherPath.trim() === (info.launcher.path ?? '')} onclick={() => saveLauncher(launcherPath)}>{t('settings.launcher.save')}</button>
+          {#if !info.launcher.default}
+            <button onclick={() => saveLauncher('')}>{t('settings.launcher.default')}</button>
+          {/if}
+        </div>
+      {/if}
+      <p class={['msg', { error: !info.launcher.found }]}>{t(info.launcher.found ? 'settings.launcher.found' : 'settings.launcher.missing')}</p>
+      {#if !info.launcher.can_change}<p class="hint">{t('settings.launcher.host_only', { addr: hostAddr })}</p>{/if}
+      <p class="hint">{t('settings.launcher.hint')}</p>
     {/if}
   </Panel>
 {/snippet}
@@ -440,6 +511,7 @@
     </nav>
     <div class="detail">
       {#if group === 'connection'}{@render connectionPanel()}
+      {:else if group === 'standby'}{@render standbyPanel()}
       {:else if group === 'display'}{@render displayPanel()}
       {:else if group === 'device'}{@render devicePanel()}{@render unitsPanel()}
       {:else if group === 'alerts'}{@render alertsPanel()}
@@ -452,13 +524,14 @@
 {:else if shape === 'columns'}
   <div class="settings columns">
     <div class="col">{@render connectionPanel()}{@render actionsPanel()}{@render devicesPanel()}</div>
-    <div class="col">{@render displayPanel()}{@render devicePanel()}</div>
-    <div class="col">{@render unitsPanel()}{@render alertsPanel()}{@render updatesPanel()}</div>
+    <div class="col">{@render displayPanel()}{@render devicePanel()}{@render unitsPanel()}</div>
+    <div class="col">{@render standbyPanel()}{@render alertsPanel()}{@render updatesPanel()}</div>
   </div>
 {:else}
   <div class="settings column">
     {@render connectionPanel()}
     {@render actionsPanel()}
+    {@render standbyPanel()}
     {@render displayPanel()}
     {@render devicePanel()}
     {@render unitsPanel()}

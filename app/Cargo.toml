@@ -40,6 +40,8 @@ tar = { version = "0.4", default-features = false }
 flate2 = "1"
 
 [target.'cfg(windows)'.dependencies]
+# Starts the RSI Launcher, also without the window.
+open = "5.4.5"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_UI_WindowsAndMessaging"] }
 
 # Is there a system tray? The same versions the tray and the keyring use.

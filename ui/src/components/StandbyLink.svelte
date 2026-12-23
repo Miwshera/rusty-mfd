@@ -1,0 +1,132 @@
+<script lang="ts">
+  // The game's side of the standby screen: what RustyMFD waits for, the RSI Launcher and the
+  // way to the settings. "Offline" and "connecting" alternate while the game is closed, so both
+  // show the same calm text.
+  import Panel from './Panel.svelte';
+  import { api } from '../lib/api';
+  import { ICONS } from '../lib/icons';
+  import { nav } from '../lib/nav.svelte';
+  import { press } from '../lib/press';
+  import { display } from '../lib/profile.svelte';
+  import { sound } from '../lib/sound.svelte';
+  import { standby } from '../lib/standby.svelte';
+  import { telemetry } from '../lib/telemetry.svelte';
+  import { t } from '../lib/i18n/index.svelte';
+
+  const status = $derived(telemetry.snap?.status);
+  const addr = $derived(standby.info?.active_addr ?? '');
+  const launcher = $derived(standby.info?.launcher);
+  const profile = $derived(telemetry.hello?.profile);
+  const low = $derived(display.layout === 'bar' && display.height < 600);
+
+  const view = $derived.by(() => {
+    if (telemetry.link === 'unauthorized')
+      return { kind: 'token', tag: '', title: t('offline.token.title'), text: t('offline.token.text') };
+    if (telemetry.link !== 'open') return { kind: 'link', tag: '', title: t('offline.link'), text: '' };
+    switch (status?.state) {
+      case 'auth_failed':
+        return { kind: 'auth', tag: t('context.auth_failed'), title: t('offline.auth_failed'), text: status.error ?? '' };
+      case 'connected':
+        return { kind: 'connected', tag: t('offline.connected.title'), title: t('offline.connected.title'), text: t('offline.connected.text') };
+      default:
+        return { kind: 'standby', tag: t('context.standby'), title: t('standby.title'), text: addr ? t('standby.text', { addr }) : '' };
+    }
+  });
+
+  let start = $state<'idle' | 'busy' | 'started'>('idle');
+  let failed = $state('');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(timer));
+
+  async function launch() {
+    if (start !== 'idle') return;
+    start = 'busy';
+    failed = '';
+    try {
+      await api.startLauncher();
+      start = 'started';
+      timer = setTimeout(() => (start = 'idle'), 6000);
+    } catch (e) {
+      start = 'idle';
+      failed = t('standby.launch.failed', { message: (e as Error).message });
+      void standby.load();
+    }
+  }
+</script>
+
+<Panel title={t('standby.link')} accent stretch>
+  {#snippet aside()}{#if view.tag}<span class={['tag', { warn: view.kind === 'standby', crit: view.kind === 'auth', ok: view.kind === 'connected' }]}>{view.tag}</span>{/if}{/snippet}
+  <div class={['main', { low }]}>
+    <div class="title">{view.title}</div>
+    {#if view.text}<p>{view.text}</p>{/if}
+    {#if view.kind === 'standby'}<p class="small">{t('standby.telemetry_hint')}</p>{/if}
+    {#if view.kind === 'standby' || view.kind === 'auth'}
+      <div class="buttons">
+        {#if view.kind === 'standby' && launcher?.found}
+          <button class="primary" disabled={start !== 'idle'} {@attach press({ onpress: launch })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.rocket} /></svg>
+            <span>{start === 'idle' ? t('standby.launch') : t('standby.launch.starting')}</span>
+          </button>
+        {:else if view.kind === 'standby' && launcher?.can_change}
+          <button {@attach press({ onpress: () => nav.openSettings('launcher') })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.rocket} /></svg>
+            <span>{t('standby.launch.choose')}</span>
+          </button>
+        {/if}
+        <button class={{ primary: view.kind === 'auth' }} {@attach press({ onpress: () => nav.openSettings('connection') })}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.sliders} /></svg>
+          <span>{t('offline.open_settings')}</span>
+        </button>
+      </div>
+      {#if failed}<p class="small error" role="status">{failed}</p>
+      {:else if start === 'started'}<p class="small" role="status">{t('standby.launch.started')}</p>
+      {:else if view.kind === 'standby' && launcher && !launcher.found && !launcher.can_change}<p class="small">{t('standby.launch.missing')}</p>{/if}
+    {/if}
+  </div>
+  {#if view.kind !== 'token' && !low}
+    <div class="facts">
+      <div class="tile"><span class="lbl">{t('settings.address')}</span><span class="val">{addr || '—'}</span></div>
+      <div class="tile"><span class="lbl">{t('settings.profile.title')}</span><span class="val">{profile?.name ?? '—'}</span></div>
+      <div class="tile"><span class="lbl">{t('settings.alerts.title')}</span><span class={['val', { on: sound.enabled }]}>{t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')}</span></div>
+    </div>
+  {/if}
+</Panel>
+
+<style>
+  .main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2); container-type: inline-size; min-height: min-content; }
+  .main.low { gap: calc(var(--u) * 1.2); }
+  .title { font-family: var(--font-display); font-size: min(var(--fs-hero), 11cqi); font-weight: 700; line-height: 1.02; text-transform: uppercase; max-width: 16ch; text-wrap: balance; }
+  :global([data-layout='bar']) .title { max-width: none; font-size: min(var(--fs-xxl), 9cqi); }
+  p { margin: 0; max-width: 62ch; font-size: calc(var(--fs) * 1.1); line-height: 1.4; color: var(--muted); }
+  p.small { font-size: var(--fs-s); }
+  p.error { color: var(--danger); }
+  .buttons { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1.6); margin-top: var(--u); }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6em;
+    min-height: calc(var(--hit) * 1.15);
+    padding: 0 calc(var(--u) * 3.4);
+    font-family: var(--font-display);
+    font-size: calc(var(--fs) * 1.1);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid color-mix(in srgb, var(--muted) 45%, var(--panel));
+    border-radius: calc(var(--radius) * 0.6);
+    cursor: pointer;
+  }
+  :global([data-layout='portrait']) button { flex: 1 1 40%; }
+  button.primary { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  button:global([data-pressed]) { filter: brightness(1.25); }
+  button:disabled { opacity: 0.65; cursor: default; }
+  svg { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .facts { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 1.4); padding-top: calc(var(--u) * 1.8); border-top: 1px solid var(--line); }
+  .facts .tile { display: flex; flex-direction: column; gap: calc(var(--u) * 0.4); }
+  .lbl { font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .val.on { color: var(--ok-text); }
+</style>

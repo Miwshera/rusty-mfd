@@ -41,6 +41,20 @@ fn pubkey() -> String {
         .unwrap_or_default()
 }
 
+/// The HTTP client for the update check and the weather.
+pub fn http_client(timeout: Duration) -> reqwest::Client {
+    // reqwest without a built-in TLS provider (see Cargo.toml); the first caller sets ring,
+    // as tauri-plugin-updater does. rustls deprecates ring only for lacking post-quantum key
+    // exchange, which public files do not need.
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    reqwest::Client::builder()
+        .user_agent(concat!("rusty-mfd/", env!("CARGO_PKG_VERSION")))
+        .timeout(timeout)
+        .build()
+        .unwrap_or_default()
+}
+
 pub struct AppUpdater {
     me: Weak<AppUpdater>,
     cell: StatusCell,
@@ -68,16 +82,7 @@ impl AppUpdater {
         install: InstallKind,
         enabled: bool,
     ) -> Arc<Self> {
-        // reqwest without a built-in TLS provider (see Cargo.toml); the first caller sets ring,
-        // as tauri-plugin-updater does. rustls deprecates ring only for lacking post-quantum key
-        // exchange, which a public release file does not need.
-        #[allow(deprecated)]
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        let client = reqwest::Client::builder()
-            .user_agent(concat!("rusty-mfd/", env!("CARGO_PKG_VERSION")))
-            .timeout(TIMEOUT)
-            .build()
-            .unwrap_or_default();
+        let client = http_client(TIMEOUT);
         let updater = Arc::new_cyclic(|me| Self {
             me: me.clone(),
             cell: StatusCell::new(UpdateStatus::new(install, enabled)),

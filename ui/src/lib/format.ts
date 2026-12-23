@@ -60,3 +60,8 @@ export function percent(ratio: number | undefined): string {
 export function clamp01(v: number | undefined): number {
   return v === undefined || !Number.isFinite(v) ? 0 : Math.min(1, Math.max(0, v));
 }
+
+/** The time of day as this device writes it, with 12 or 24 hours. */
+export function clockTime(date: Date): string {
+  return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(date);
+}

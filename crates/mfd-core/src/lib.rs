@@ -6,6 +6,7 @@ pub mod alerts;
 pub mod config;
 pub mod context;
 pub mod hub;
+pub mod launcher;
 pub mod mock_scenarios;
 pub mod names;
 pub mod profiles;
@@ -14,6 +15,7 @@ pub mod secret;
 pub mod snapshot;
 pub mod units;
 pub mod update;
+pub mod weather;
 
 pub use sc_telemetry_client::{ConnectionStatus, PASSPHRASE_HINT, Passphrase};
 pub use sc_telemetry_mock as mock;

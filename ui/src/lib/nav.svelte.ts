@@ -48,9 +48,20 @@ function initialPin(): ScreenId | null {
   return SCREENS.includes(wanted as ScreenId) ? (wanted as ScreenId) : null;
 }
 
+/** A part of the settings that other screens lead to. */
+export type SettingsTarget = 'connection' | 'weather' | 'launcher';
+
 class Nav {
   /** `null` follows the context. */
   pinned = $state<ScreenId | null>(initialPin());
+
+  /** The part the settings show when they open next. */
+  target: SettingsTarget | null = null;
+
+  openSettings(target: SettingsTarget): void {
+    this.target = target;
+    this.pin('settings');
+  }
 
   pin(screen: ScreenId | null): void {
     this.pinned = screen;

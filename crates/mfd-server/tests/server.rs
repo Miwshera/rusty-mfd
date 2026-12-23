@@ -791,3 +791,107 @@ async fn a_substitute_port_is_reported_until_a_port_is_chosen() {
     let (_, info) = send(addr, "GET", "/api/info", "", "").await;
     assert!(!info.contains("port_in_use"), "{info}");
 }
+
+/// Counts how often the weather is asked for.
+struct FakeWeather(std::sync::atomic::AtomicU32);
+
+impl mfd_core::weather::WeatherSource for FakeWeather {
+    fn get(&self, _: &str) -> mfd_core::weather::WeatherStatus {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        mfd_core::weather::WeatherStatus {
+            loading: true,
+            ..Default::default()
+        }
+    }
+    fn refresh(&self, location: &str) -> mfd_core::weather::WeatherStatus {
+        self.get(location)
+    }
+}
+
+#[tokio::test]
+async fn weather_is_asked_for_only_with_a_place() {
+    let state = Arc::new(AppState::new(
+        Hub::new(None),
+        Mode::Live,
+        Config::default(),
+        None,
+    ));
+    let fake = Arc::new(FakeWeather(std::sync::atomic::AtomicU32::new(0)));
+    assert!(state.weather.set(fake.clone()).is_ok());
+    let addr = mfd_server::start(state.clone(), "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap()
+        .addr;
+    let asked = || fake.0.load(std::sync::atomic::Ordering::SeqCst);
+
+    for (method, path) in [("GET", "/api/weather"), ("POST", "/api/weather/refresh")] {
+        let (code, body) = send(addr, method, path, "", "").await;
+        assert_eq!(code, 200);
+        assert!(body.contains(r#""location":"""#), "{body}");
+    }
+    assert_eq!(asked(), 0, "no place, no request");
+
+    let place = |p: &str| format!(r#"{{"weather":{{"location":"{p}"}}}}"#);
+    let (code, _) = send(addr, "PUT", "/api/config", "", &place(":help")).await;
+    assert_eq!(code, 400);
+    let (code, _) = send(addr, "PUT", "/api/config", "", &place(" Berlin ")).await;
+    assert_eq!(code, 204);
+    let (_, body) = send(addr, "GET", "/api/weather", "", "").await;
+    assert!(body.contains(r#""location":"Berlin""#), "{body}");
+    assert_eq!(asked(), 1);
+}
+
+#[tokio::test]
+async fn any_device_starts_the_launcher_but_only_this_computer_chooses_it() {
+    let mut config = Config::default();
+    config.server.token = "test-token-123".into();
+    let state = Arc::new(AppState::new(Hub::new(None), Mode::Live, config, None));
+    let started = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = started.clone();
+    let hook: mfd_server::LauncherHook = Arc::new(move |path| {
+        seen.lock().unwrap().push(path.to_owned());
+        Ok(())
+    });
+    assert!(state.launcher.set(hook).is_ok());
+    let addr = mfd_server::start(state.clone(), "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap()
+        .addr;
+    let local = format!("127.0.0.1:{}", addr.port());
+    let token = "Authorization: Bearer test-token-123\r\n";
+    // The test program itself is a file every system can start.
+    let exe = std::env::current_exe().unwrap();
+    let body = serde_json::json!({ "path": format!("\"{}\"", exe.display()) }).to_string();
+
+    let foreign = format!("{token}Origin: http://pc.lan\r\n");
+    let (code, _) = send(addr, "PUT", "/api/launcher", &foreign, &body).await;
+    assert_eq!(code, 403, "another device cannot choose the program");
+    let missing = r#"{"path":"/no/such/launcher.exe"}"#;
+    let (code, _) = send(addr, "PUT", "/api/launcher", "", missing).await;
+    assert_eq!(code, 400);
+    let (code, _) = send(addr, "PUT", "/api/launcher", "", &body).await;
+    assert_eq!(code, 204);
+    assert_eq!(state.config().launcher.path, exe.display().to_string());
+
+    let (_, info) = request(addr, "GET", "/api/info", "pc.lan", token).await;
+    let info: serde_json::Value = serde_json::from_str(&info).unwrap();
+    assert_eq!(info["launcher"]["found"], true);
+    assert_eq!(info["launcher"]["can_change"], false);
+    assert!(info["launcher"]["path"].is_null(), "{info}");
+    let (_, info) = request(addr, "GET", "/api/info", &local, "").await;
+    let info: serde_json::Value = serde_json::from_str(&info).unwrap();
+    assert_eq!(info["launcher"]["path"], exe.display().to_string());
+
+    let (code, _) = request(addr, "POST", "/api/launcher/start", "pc.lan", "").await;
+    assert_eq!(code, 401, "no token");
+    assert!(started.lock().unwrap().is_empty());
+    for _ in 0..2 {
+        let (code, _) = request(addr, "POST", "/api/launcher/start", "pc.lan", token).await;
+        assert_eq!(code, 204);
+    }
+    assert_eq!(
+        *started.lock().unwrap(),
+        [exe],
+        "a double tap starts it once"
+    );
+}

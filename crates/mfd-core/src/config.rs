@@ -31,6 +31,10 @@ pub struct Config {
     pub window: WindowConfig,
     /// Game actions from touch controls.
     pub actions: ActionsConfig,
+    /// The weather on the standby screen.
+    pub weather: crate::weather::WeatherConfig,
+    /// The RSI Launcher that the standby screen can start.
+    pub launcher: crate::launcher::LauncherConfig,
     /// Panel arrangements chosen by the user: profile id → screen → panel ids in slot order.
     /// A screen without an entry uses its designed order.
     pub layouts: BTreeMap<String, Layouts>,
@@ -40,7 +44,9 @@ pub struct Config {
 pub type Layouts = BTreeMap<String, Vec<String>>;
 
 /// The screens whose panels can be arranged.
-pub const ARRANGEABLE_SCREENS: [&str; 6] = ["pilot", "ground", "seat", "on_foot", "turret", "crew"];
+pub const ARRANGEABLE_SCREENS: [&str; 7] = [
+    "pilot", "ground", "seat", "on_foot", "turret", "crew", "offline",
+];
 
 /// Checks a panel order sent by a client: a few short ids, no duplicates.
 ///
@@ -141,6 +147,8 @@ impl Default for Config {
             server: ServerConfig::default(),
             window: WindowConfig::default(),
             actions: ActionsConfig::default(),
+            weather: crate::weather::WeatherConfig::default(),
+            launcher: crate::launcher::LauncherConfig::default(),
             layouts: BTreeMap::new(),
         }
     }

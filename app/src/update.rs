@@ -41,7 +41,7 @@ fn pubkey() -> String {
         .unwrap_or_default()
 }
 
-/// The HTTP client for the update check and the weather.
+/// The HTTP client for the update check, the weather and RSI's status.
 pub fn http_client(timeout: Duration) -> reqwest::Client {
     // reqwest without a built-in TLS provider (see Cargo.toml); the first caller sets ring,
     // as tauri-plugin-updater does. rustls deprecates ring only for lacking post-quantum key

@@ -1,5 +1,5 @@
 import { token } from './params';
-import type { ActionsInfo, DisplayProfile, Info, OnClose, ProfileEntry, TriggerStatus, Units, UpdateStatus, Weather } from './types';
+import type { ActionsInfo, DisplayProfile, Info, OnClose, ProfileEntry, RsiStatus, TriggerStatus, Units, UpdateStatus, Weather } from './types';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
@@ -27,13 +27,14 @@ export const api = {
   info: () => call<Info>('GET', '/api/info'),
   profiles: () => call<ProfileEntry[]>('GET', '/api/profiles'),
   putCustomProfile: (p: DisplayProfile) => call<DisplayProfile>('PUT', '/api/profiles/custom', p),
-  putConfig: (patch: { game_addr?: string; profile?: string; units?: Units; updates?: { check: boolean }; weather?: { location: string } }) => call<void>('PUT', '/api/config', patch),
+  putConfig: (patch: { game_addr?: string; profile?: string; units?: Units; updates?: { check: boolean }; weather?: { location: string }; rsi_status?: { show: boolean } }) => call<void>('PUT', '/api/config', patch),
   /** Opens the web server to other devices or closes it, and sets its port; takes effect at once. */
   putServer: (server: { remote: boolean; port: number }) => call<{ port: number }>('PUT', '/api/server', server),
   setPassphrase: (passphrase: string, remember: boolean) =>
     call<{ ok: boolean; warning: string | null }>('POST', '/api/passphrase', { passphrase, remember }),
   forgetPassphrase: () => call<void>('DELETE', '/api/passphrase'),
   reconnect: () => call<void>('POST', '/api/reconnect'),
+  rsiStatus: () => call<RsiStatus>('GET', '/api/rsi-status'),
   weather: () => call<Weather>('GET', '/api/weather'),
   refreshWeather: () => call<Weather>('POST', '/api/weather/refresh'),
   /** Which program the launcher button starts; empty: the usual one. Only on the host. */

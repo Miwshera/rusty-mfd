@@ -203,6 +203,7 @@ pub struct ConfigPatch {
     units: Option<mfd_core::units::Units>,
     updates: Option<mfd_core::update::UpdateConfig>,
     weather: Option<mfd_core::weather::WeatherConfig>,
+    rsi_status: Option<mfd_core::rsi_status::RsiStatusConfig>,
 }
 
 fn valid_addr(addr: &str) -> bool {
@@ -260,6 +261,9 @@ pub async fn put_config(
         }
         if let Some(w) = patch.weather {
             c.weather = w;
+        }
+        if let Some(r) = patch.rsi_status {
+            c.rsi_status = r;
         }
         match patch.game_addr {
             Some(addr) if addr != c.game_addr => {
@@ -736,6 +740,16 @@ fn weather(state: &AppState, refresh: bool) -> Json<mfd_core::weather::WeatherVi
         _ => mfd_core::weather::WeatherStatus::default(),
     };
     Json(mfd_core::weather::WeatherView::new(location, status, units))
+}
+
+/// How RSI's services are. Switched off, the status page is not asked.
+pub async fn get_rsi_status(State(state): State<Arc<AppState>>) -> Response {
+    let show = state.config().rsi_status.show;
+    let status = match state.rsi_status.get() {
+        Some(source) if show => source.get(),
+        _ => mfd_core::rsi_status::RsiStatus::default(),
+    };
+    Json(mfd_core::rsi_status::RsiStatusView { show, status }).into_response()
 }
 
 pub async fn get_weather(State(state): State<Arc<AppState>>) -> Response {

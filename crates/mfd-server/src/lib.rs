@@ -61,6 +61,8 @@ pub struct AppState {
     pub window_fullscreen: std::sync::atomic::AtomicBool,
     /// Whether the app window can hide in a system tray.
     pub window_tray: std::sync::atomic::AtomicBool,
+    /// Asks RSI's status page; set by the app.
+    pub rsi_status: std::sync::OnceLock<Arc<dyn mfd_core::rsi_status::RsiStatusSource>>,
     /// Fetches the weather; set by the app.
     pub weather: std::sync::OnceLock<Arc<dyn mfd_core::weather::WeatherSource>>,
     /// Starts the RSI Launcher; set by the app.
@@ -126,6 +128,7 @@ impl AppState {
             window: std::sync::OnceLock::new(),
             window_fullscreen: std::sync::atomic::AtomicBool::new(false),
             window_tray: std::sync::atomic::AtomicBool::new(false),
+            rsi_status: std::sync::OnceLock::new(),
             weather: std::sync::OnceLock::new(),
             launcher: std::sync::OnceLock::new(),
             autostart: std::sync::OnceLock::new(),
@@ -221,6 +224,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/window/tray", put(api::window_tray))
         .route("/api/window/autostart", put(api::window_autostart))
         .route("/api/window/action", post(api::window_action))
+        .route("/api/rsi-status", get(api::get_rsi_status))
         .route("/api/weather", get(api::get_weather))
         .route("/api/weather/refresh", post(api::refresh_weather))
         .route("/api/launcher", put(api::put_launcher))

@@ -18,12 +18,14 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 
 /// How long to wait after `failures` failures in a row. Right after the computer has started, the
 /// network may take a moment: the first retries come quickly, later ones rarely.
+pub fn quick_retry(failures: u32) -> Duration {
+    Duration::from_secs(10 << failures.saturating_sub(1).min(5)).min(RETRY)
+}
+
 fn retry_after(error: WeatherError, failures: u32) -> Duration {
     match error {
         WeatherError::NotFound => RETRY,
-        WeatherError::Unavailable => {
-            Duration::from_secs(10 << failures.saturating_sub(1).min(5)).min(RETRY)
-        }
+        WeatherError::Unavailable => quick_retry(failures),
     }
 }
 

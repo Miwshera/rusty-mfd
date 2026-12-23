@@ -16,6 +16,7 @@ mod console;
 #[cfg(feature = "gui")]
 mod gui;
 mod launcher;
+mod rsi_status;
 #[cfg(feature = "gui")]
 mod tray;
 mod update;
@@ -352,6 +353,9 @@ async fn start(cli: &Cli) -> anyhow::Result<Option<Started>> {
     let _ = state
         .weather
         .set(weather::Weather::new(&tokio::runtime::Handle::current()));
+    let _ = state.rsi_status.set(rsi_status::StatusPage::new(
+        &tokio::runtime::Handle::current(),
+    ));
     let _ = state.launcher.set(Arc::new(launcher::start));
     #[cfg(feature = "gui")]
     if has_window && let Some(autostart) = autostart::Autostart::new(cli.config.as_deref()) {

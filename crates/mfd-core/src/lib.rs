@@ -10,6 +10,7 @@ pub mod launcher;
 pub mod mock_scenarios;
 pub mod names;
 pub mod profiles;
+pub mod rsi_status;
 pub mod seat;
 pub mod secret;
 pub mod snapshot;

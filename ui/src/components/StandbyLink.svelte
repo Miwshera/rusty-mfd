@@ -3,6 +3,7 @@
   // way to the settings. "Offline" and "connecting" alternate while the game is closed, so both
   // show the same calm text.
   import Panel from './Panel.svelte';
+  import RsiServices from './RsiServices.svelte';
   import { api } from '../lib/api';
   import { ICONS } from '../lib/icons';
   import { nav } from '../lib/nav.svelte';
@@ -82,6 +83,7 @@
       {:else if start === 'started'}<p class="small" role="status">{t('standby.launch.started')}</p>
       {:else if view.kind === 'standby' && launcher && !launcher.found && !launcher.can_change}<p class="small">{t('standby.launch.missing')}</p>{/if}
     {/if}
+    {#if telemetry.link === 'open'}<RsiServices />{/if}
   </div>
   {#if view.kind !== 'token' && !low}
     <div class="facts">

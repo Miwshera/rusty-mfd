@@ -224,6 +224,20 @@ export interface Info {
   };
 }
 
+/** `/api/rsi-status`: RSI's services, see mfd-core rsi_status.rs. */
+export interface RsiStatus {
+  /** Off in the settings: nothing is asked or shown. */
+  show: boolean;
+  loading: boolean;
+  /** The last request failed; there is no report then. */
+  failed: boolean;
+  report: {
+    services: { name: string; level: 'operational' | 'maintenance' | 'degraded' | 'partial' | 'major' | 'unknown' }[];
+    /** Titles of the open incidents, in English. */
+    issues: string[];
+  } | null;
+}
+
 /** The weather in groups, see mfd-core weather.rs. */
 export type Condition =
   | 'clear' | 'partly_cloudy' | 'cloudy' | 'fog' | 'light_rain' | 'rain' | 'sleet' | 'snow' | 'thunder';

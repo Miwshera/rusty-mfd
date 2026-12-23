@@ -245,6 +245,17 @@
       {:else}<p class="hint">{t('weather.loading')}</p>{/if}
     {/if}
     <p class="hint">{t('settings.standby.privacy')}</p>
+    {#if standby.rsi}
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={standby.rsi.show}
+          onchange={(e) => run(async () => { await api.putConfig({ rsi_status: { show: e.currentTarget.checked } }); await standby.loadRsi(); }, t('settings.msg.saved'))}
+        />
+        {t('settings.standby.rsi')}
+      </label>
+      <p class="hint">{t('settings.standby.rsi_hint')}</p>
+    {/if}
     {#if info}
       {#if info.launcher.can_change}
         <label id="set-launcher">{t('settings.launcher.path')}

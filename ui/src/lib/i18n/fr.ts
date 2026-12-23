@@ -72,6 +72,14 @@ export const fr: Locale = {
     'standby.launch.failed': "Le launcher n'a pas démarré : {message}",
     'standby.launch.choose': 'Configurer le RSI Launcher',
     'standby.launch.missing': "RSI Launcher introuvable. Indiquez son chemin sur l'ordinateur sur lequel RustyMFD fonctionne.",
+    'standby.rsi': 'Services RSI',
+    'standby.rsi.operational': 'Disponible',
+    'standby.rsi.maintenance': 'Maintenance',
+    'standby.rsi.degraded': 'Dégradé',
+    'standby.rsi.partial': 'Panne partielle',
+    'standby.rsi.major': 'Panne',
+    'standby.rsi.unknown': 'Inconnu',
+    'standby.rsi.failed': "La page d'état de RSI ne répond pas",
     'standby.time': 'Heure locale',
     'weather.title': 'Météo',
     'weather.refresh': 'Actualiser la météo',
@@ -378,6 +386,8 @@ export const fr: Locale = {
     'settings.standby.no_weather': 'Désactiver la météo',
     'settings.standby.found': 'Trouvé : {place}',
     'settings.standby.privacy': "RustyMFD envoie ce lieu à wttr.in, qui voit aussi votre adresse IP, et seulement tant qu'un écran de veille ou ces réglages sont ouverts. Sans lieu, rien n'est envoyé.",
+    'settings.standby.rsi': "Afficher l'état des services RSI",
+    'settings.standby.rsi_hint': "Interroge status.robertsspaceindustries.com toutes les 5 minutes tant qu'un écran de veille ou ces réglages sont ouverts. RSI voit votre adresse IP ; aucune télémétrie n'est envoyée.",
     'settings.launcher.path': 'Chemin du RSI Launcher',
     'settings.launcher.save': 'Enregistrer le chemin',
     'settings.launcher.default': 'Utiliser le chemin habituel',
@@ -425,7 +435,7 @@ export const fr: Locale = {
     'settings.about.independent':
       "Ce projet est non officiel et indépendant. Il n'est ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games.",
     'settings.about.privacy':
-      "Votre télémétrie reste sur cet ordinateur et sur les appareils que vous connectez. Pas de cloud, pas d'analyse ; seules la vérification des mises à jour, désactivable, et, si vous indiquez un lieu, la météo de wttr.in passent par Internet. Les parties issues du Star Citizen SDK sont sous licence pour un usage gratuit et non commercial uniquement.",
+      "Votre télémétrie reste sur cet ordinateur et sur les appareils que vous connectez. Pas de cloud, pas d'analyse ; seuls la vérification des mises à jour et l'état des services RSI, désactivables, et, si vous indiquez un lieu, la météo de wttr.in passent par Internet. Les parties issues du Star Citizen SDK sont sous licence pour un usage gratuit et non commercial uniquement.",
     'settings.about.trademarks':
       'Star Citizen®, Squadron 42®, Roberts Space Industries® et Cloud Imperium® sont des marques déposées de Cloud Imperium Rights LLC.',
     'settings.window.fullscreen': 'Plein écran sans cadre',

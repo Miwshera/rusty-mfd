@@ -70,6 +70,14 @@ export const en = {
   'standby.launch.failed': 'The launcher did not start: {message}',
   'standby.launch.choose': 'Set up RSI Launcher',
   'standby.launch.missing': 'RSI Launcher not found. Set its path on the computer that runs RustyMFD.',
+  'standby.rsi': 'RSI services',
+  'standby.rsi.operational': 'Available',
+  'standby.rsi.maintenance': 'Maintenance',
+  'standby.rsi.degraded': 'Degraded',
+  'standby.rsi.partial': 'Partial outage',
+  'standby.rsi.major': 'Outage',
+  'standby.rsi.unknown': 'Unknown',
+  'standby.rsi.failed': "RSI's status page does not answer",
   'standby.time': 'Local time',
   'weather.title': 'Weather',
   'weather.refresh': 'Refresh the weather',
@@ -374,6 +382,8 @@ export const en = {
   'settings.standby.no_weather': 'Switch weather off',
   'settings.standby.found': 'Found: {place}',
   'settings.standby.privacy': 'RustyMFD sends this place to wttr.in, which also sees your IP address, and only while a standby screen or these settings are open. Without a place nothing is sent.',
+  'settings.standby.rsi': 'Show the status of the RSI services',
+  'settings.standby.rsi_hint': 'Asks status.robertsspaceindustries.com every 5 minutes while a standby screen or these settings are open. RSI sees your IP address; no telemetry is sent.',
   'settings.launcher.path': 'Path of the RSI Launcher',
   'settings.launcher.save': 'Save path',
   'settings.launcher.default': 'Use the usual path',
@@ -421,7 +431,7 @@ export const en = {
   'settings.about.independent':
     'This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.',
   'settings.about.privacy':
-    'Your telemetry stays on this computer and the devices you connect. No cloud, no analytics; the only connections to the internet are the optional update check and, once you enter a place, the weather from wttr.in. The Star Citizen SDK parts are licensed for free, non-commercial use only.',
+    'Your telemetry stays on this computer and the devices you connect. No cloud, no analytics; the only connections to the internet are the optional update check, the optional status of the RSI services and, once you enter a place, the weather from wttr.in. The Star Citizen SDK parts are licensed for free, non-commercial use only.',
   'settings.about.trademarks':
     'Star Citizen®, Squadron 42®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.',
   'settings.window.fullscreen': 'Fullscreen without frame',

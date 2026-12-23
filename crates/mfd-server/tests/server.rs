@@ -937,3 +937,43 @@ async fn only_this_computer_switches_autostart() {
     let (_, info) = send(addr, "GET", "/api/info", "", "").await;
     assert!(info.contains(r#""autostart":true"#), "{info}");
 }
+
+/// Counts how often RSI's status is asked for.
+struct FakeRsiStatus(std::sync::atomic::AtomicU32);
+
+impl mfd_core::rsi_status::RsiStatusSource for FakeRsiStatus {
+    fn get(&self) -> mfd_core::rsi_status::RsiStatus {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        mfd_core::rsi_status::RsiStatus {
+            failed: true,
+            ..Default::default()
+        }
+    }
+}
+
+#[tokio::test]
+async fn rsi_status_is_not_asked_for_when_switched_off() {
+    let state = Arc::new(AppState::new(
+        Hub::new(None),
+        Mode::Live,
+        Config::default(),
+        None,
+    ));
+    let fake = Arc::new(FakeRsiStatus(std::sync::atomic::AtomicU32::new(0)));
+    assert!(state.rsi_status.set(fake.clone()).is_ok());
+    let addr = mfd_server::start(state.clone(), "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap()
+        .addr;
+    let (_, body) = send(addr, "GET", "/api/rsi-status", "", "").await;
+    assert!(body.contains(r#""show":true"#), "{body}");
+    assert!(body.contains(r#""failed":true"#), "{body}");
+
+    let off = r#"{"rsi_status":{"show":false}}"#;
+    let (code, _) = send(addr, "PUT", "/api/config", "", off).await;
+    assert_eq!(code, 204);
+    let (_, body) = send(addr, "GET", "/api/rsi-status", "", "").await;
+    assert!(body.contains(r#""show":false"#), "{body}");
+    assert!(body.contains(r#""failed":false"#), "{body}");
+    assert_eq!(fake.0.load(std::sync::atomic::Ordering::SeqCst), 1);
+}

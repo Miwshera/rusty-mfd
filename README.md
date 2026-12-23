@@ -16,8 +16,8 @@ EVA, flying, driving, in a turret or at a crew station.
   short debounce so that they do not flicker. Pin any screen by tapping it in the navigation
   bar. The bar sits on top, at the bottom or at a side (per device, `?rail=top`) and shows health,
   money, frame rates and ping.
-- **Standby screen** while the game is closed: the time, the weather at a place you choose, and a
-  button that starts the RSI Launcher. See [Standby screen](#standby-screen).
+- **Standby screen** while the game is closed: the time, the weather at a place you choose, the
+  status of the RSI services, and a button that starts the RSI Launcher. See [Standby screen](#standby-screen).
 - **Quantum travel**: spool and calibration, then destination, progress, ETA and distance left,
   then the cooldown.
 - **Breathing alerts**: a warning when the air around you is not breathable, and an alarm (with
@@ -157,6 +157,10 @@ if you want it, the weather. Set it up in **Setup › Standby screen**:
 
 - **Place for the weather**: a city, a postcode or coordinates (`52.52,13.41`). Setup shows which
   place [wttr.in](https://wttr.in) found. Without a place the weather is off and nothing is sent.
+- **Status of the RSI services**: a lamp for each service on
+  [RSI's status page](https://status.robertsspaceindustries.com): green available, yellow degraded,
+  orange partial outage, red outage, blue maintenance, gray if there is no answer. The names of open
+  incidents appear below. You can switch it off.
 - **Path of the RSI Launcher**: RustyMFD looks in the usual place, on Windows
   `C:\Program Files\Roberts Space Industries\RSI Launcher\RSI Launcher.exe`, on Linux the start
   script of the [LUG Helper](https://github.com/starcitizen-lug/lug-helper),
@@ -346,6 +350,9 @@ What RustyMFD does with your data, so you know before you install it:
   weather there, at most every 30 minutes (or when you press refresh), and only while a standby
   screen or the settings are open. wttr.in sees the place and your IP address; no telemetry is sent.
   To stop it, press *Switch weather off* in *Setup › Standby screen*.
+- **Status of the RSI services**: while a standby screen or the settings are open, RustyMFD asks
+  `status.robertsspaceindustries.com` every 5 minutes. RSI sees your IP address; no telemetry is
+  sent. To stop it, untick *Show the status of the RSI services* in *Setup › Standby screen*.
 - **What it stores**: settings in `config.toml` (game address, profile, web server token, the place
   for the weather, the launcher's path if you set one), your
   own display profiles, and the passphrase in the OS keyring if you tick *Remember*. The

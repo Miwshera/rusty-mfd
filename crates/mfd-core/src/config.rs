@@ -33,6 +33,8 @@ pub struct Config {
     pub actions: ActionsConfig,
     /// The weather on the standby screen.
     pub weather: crate::weather::WeatherConfig,
+    /// RSI's services on the standby screen.
+    pub rsi_status: crate::rsi_status::RsiStatusConfig,
     /// The RSI Launcher that the standby screen can start.
     pub launcher: crate::launcher::LauncherConfig,
     /// Panel arrangements chosen by the user: profile id → screen → panel ids in slot order.
@@ -148,6 +150,7 @@ impl Default for Config {
             window: WindowConfig::default(),
             actions: ActionsConfig::default(),
             weather: crate::weather::WeatherConfig::default(),
+            rsi_status: crate::rsi_status::RsiStatusConfig::default(),
             launcher: crate::launcher::LauncherConfig::default(),
             layouts: BTreeMap::new(),
         }

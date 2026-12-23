@@ -72,6 +72,14 @@ export const es: Locale = {
     'standby.launch.failed': 'El launcher no se ha iniciado: {message}',
     'standby.launch.choose': 'Configurar RSI Launcher',
     'standby.launch.missing': 'No se encuentra RSI Launcher. Indica su ruta en el ordenador en el que funciona RustyMFD.',
+    'standby.rsi': 'Servicios de RSI',
+    'standby.rsi.operational': 'Disponible',
+    'standby.rsi.maintenance': 'Mantenimiento',
+    'standby.rsi.degraded': 'Degradado',
+    'standby.rsi.partial': 'Interrupción parcial',
+    'standby.rsi.major': 'Interrupción',
+    'standby.rsi.unknown': 'Desconocido',
+    'standby.rsi.failed': 'La página de estado de RSI no responde',
     'standby.time': 'Hora local',
     'weather.title': 'Tiempo',
     'weather.refresh': 'Actualizar el tiempo',
@@ -377,6 +385,8 @@ export const es: Locale = {
     'settings.standby.no_weather': 'Desactivar el tiempo',
     'settings.standby.found': 'Encontrado: {place}',
     'settings.standby.privacy': 'RustyMFD envía este lugar a wttr.in, que también ve tu dirección IP, y solo mientras está abierta una pantalla de espera o estos ajustes. Sin lugar no se envía nada.',
+    'settings.standby.rsi': 'Mostrar el estado de los servicios de RSI',
+    'settings.standby.rsi_hint': 'Consulta status.robertsspaceindustries.com cada 5 minutos mientras esté abierta una pantalla de espera o estos ajustes. RSI ve tu dirección IP; no se envía telemetría.',
     'settings.launcher.path': 'Ruta de RSI Launcher',
     'settings.launcher.save': 'Guardar ruta',
     'settings.launcher.default': 'Usar la ruta habitual',
@@ -424,7 +434,7 @@ export const es: Locale = {
     'settings.about.independent':
       'Este proyecto es no oficial e independiente. No está respaldado ni apoyado por Roberts Space Industries ni por Cloud Imperium Games.',
     'settings.about.privacy':
-      'Tu telemetría se queda en este ordenador y en los dispositivos que conectes. Sin nube ni analíticas; solo salen a internet la comprobación de actualizaciones, que se puede desactivar, y, si indicas un lugar, la consulta del tiempo a wttr.in. Las partes del Star Citizen SDK solo tienen licencia para un uso gratuito y no comercial.',
+      'Tu telemetría se queda en este ordenador y en los dispositivos que conectes. Sin nube ni analíticas; solo salen a internet la comprobación de actualizaciones y el estado de los servicios de RSI, que se pueden desactivar, y, si indicas un lugar, la consulta del tiempo a wttr.in. Las partes del Star Citizen SDK solo tienen licencia para un uso gratuito y no comercial.',
     'settings.about.trademarks':
       'Star Citizen®, Squadron 42®, Roberts Space Industries® y Cloud Imperium® son marcas registradas de Cloud Imperium Rights LLC.',
     'settings.window.fullscreen': 'Pantalla completa sin marco',

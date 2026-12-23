@@ -34,10 +34,10 @@
   const master = $derived(telemetry.field('master_mode'));
   // In SCM the quantum drive is offline: hydrogen takes its place in the lead box.
   const scm = $derived(master?.text === 'SCM' && !quantum);
-  // The bar has room for few panels: power and flight control share one there.
   const bar = $derived(display.layout === 'bar');
-  // Tall bars (Xeneon Edge, 720 px) have room for power and flight control as two panels.
-  const shortBar = $derived(bar && display.height < 600);
+  // Bars from 440 px (Lian Li 480, Xeneon Edge 720) have room for power and flight control as two
+  // panels; on lower ones they share one.
+  const shortBar = $derived(bar && display.height < 440);
   // Small screens (800×480, tablets) keep the flowing panels: the grid would cramp them.
   const grid = $derived(display.layout === 'wide');
   const POWER = ['pwr_plants', 'pwr_engines', 'pwr_shields', 'pwr_weapons', 'pwr_coolers', 'pwr_life_support', 'pwr_sensors', 'pwr_shield_emitters', 'pwr_gravity_gen'];
@@ -51,8 +51,8 @@
   const barActions = $derived(tr(SHIP.filter((a) => ['v_flightready', 'v_invoke_ping', 'v_scanning_trigger_scan', 'v_atc_request'].includes(a.name))));
   const weaponSettings = $derived(WEAPON_SETTINGS.some((id) => { const s = SWITCHES[id]; return typeof s === 'string' && actions.has(s); }));
 
-  // Slots in their designed order; the bar has its own set (power and flight control share one,
-  // weapons and contract stack in `side`).
+  // Slots in their designed order; the bar has its own set (weapons and contract stack in
+  // `side`).
   const designed = $derived(
     bar ? ['nav', 'ship', 'systems', 'side'] : ['nav', 'ship', 'systems', 'contract', ...(hasWeapons ? ['weapons'] : [])],
   );

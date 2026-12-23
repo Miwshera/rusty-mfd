@@ -316,6 +316,20 @@ async fn the_window_takes_a_profile_only_from_this_computer() {
     let (_, info) = send(addr, "GET", "/api/info", "", "").await;
     assert!(info.contains(r#""always_on_top":true"#), "{info}");
 
+    // Taps leave the focus with the game unless the user wants it otherwise.
+    assert!(info.contains(r#""tap_takes_focus":false"#), "{info}");
+    let takes = r#"{"tap_takes_focus":true}"#;
+    let path = "/api/window/tap-focus";
+    assert_eq!(send(addr, "PUT", path, &foreign, takes).await.0, 403);
+    assert_eq!(send(addr, "PUT", path, "", takes).await.0, 204);
+    assert_eq!(applied.lock().unwrap().last().unwrap(), "TapFocus");
+    assert!(state.config().window.tap_takes_focus);
+    let keyboard = r#"{"action":"keyboard","wanted":true}"#;
+    let path = "/api/window/action";
+    assert_eq!(send(addr, "POST", path, &foreign, keyboard).await.0, 403);
+    assert_eq!(send(addr, "POST", path, "", keyboard).await.0, 204);
+    assert_eq!(applied.lock().unwrap().last().unwrap(), "Keyboard(true)");
+
     // The tray: what closing does is remembered, hiding needs a tray.
     let action = "/api/window/action";
     let hide = r#"{"action":"hide"}"#;

@@ -442,6 +442,8 @@ export const fr: Locale = {
     'settings.window.fullscreen_hint': 'Remplit l\'écran où se trouve la fenêtre, aussi au prochain démarrage. F11 l\'active et le désactive.',
     'settings.window.on_top': 'Toujours au premier plan',
     'settings.window.on_top_hint': 'En plein écran, la fenêtre couvre aussi la barre des tâches. Les autres fenêtres du même écran restent derrière, le jeu aussi.',
+    'settings.window.game_focus': 'Le jeu reste actif quand vous touchez',
+    'settings.window.game_focus_hint': 'En plein écran : la souris et le clavier restent dans le jeu. Seuls Réglages et Données les prennent, car on peut y écrire.',
     'settings.window.autostart': "Démarrer avec l'ordinateur",
     'settings.window.autostart_hint': "RustyMFD démarre à l'ouverture de votre session et s'ouvre sur le même écran ou, s'il démarre réduit, dans la zone de notification.",
     'settings.window.on_close': 'À la fermeture de la fenêtre',

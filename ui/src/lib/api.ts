@@ -56,10 +56,12 @@ export const api = {
   windowTray: (change: { on_close?: OnClose; start_minimized?: boolean }) => call<void>('PUT', '/api/window/tray', change),
   /** Keeps the app window in front of all others, or not. */
   windowOnTop: (always_on_top: boolean) => call<void>('PUT', '/api/window/on-top', { always_on_top }),
+  /** Whether taps in the fullscreen window take the focus from the game. */
+  windowTapFocus: (tap_takes_focus: boolean) => call<void>('PUT', '/api/window/tap-focus', { tap_takes_focus }),
   /** Starts RustyMFD when the user logs in, or not. */
   windowAutostart: (enabled: boolean) => call<void>('PUT', '/api/window/autostart', { enabled }),
   windowAction: (
-    action: { action: 'show' | 'hide' | 'quit' | 'asked' } | { action: 'labels'; show: string; quit: string },
+    action: { action: 'show' | 'hide' | 'quit' | 'asked' } | { action: 'keyboard'; wanted: boolean } | { action: 'labels'; show: string; quit: string },
   ) => call<void>('POST', '/api/window/action', action),
   actions: () => call<ActionsInfo>('GET', '/api/actions'),
   setActions: (enabled: boolean) => call<void>('PUT', '/api/actions', { enabled }),

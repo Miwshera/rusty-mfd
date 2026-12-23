@@ -108,6 +108,9 @@ pub struct WindowConfig {
     pub fullscreen: bool,
     /// In front of all other windows; with `fullscreen` also in front of the taskbar.
     pub always_on_top: bool,
+    /// Taps in the fullscreen window take the keyboard and mouse away from the game, as in any
+    /// other window. Off: the game stays in the foreground.
+    pub tap_takes_focus: bool,
     /// The monitor the window was on when it was last closed. It opens there again unless
     /// `monitor` or the profile's resolution picks another.
     pub last_monitor: Option<MonitorRef>,

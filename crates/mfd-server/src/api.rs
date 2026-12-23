@@ -88,6 +88,7 @@ struct WindowInfo {
     on_close: OnClose,
     start_minimized: bool,
     always_on_top: bool,
+    tap_takes_focus: bool,
     /// Starts when the user logs in; missing if the system has no way to do that.
     #[serde(skip_serializing_if = "Option::is_none")]
     autostart: Option<bool>,
@@ -167,6 +168,7 @@ pub async fn info(
             on_close: config.window.on_close,
             start_minimized: config.window.start_minimized,
             always_on_top: config.window.always_on_top,
+            tap_takes_focus: config.window.tap_takes_focus,
             autostart: state.autostart.get().map(|a| a.enabled()),
         }),
         launcher,
@@ -616,6 +618,31 @@ pub async fn window_on_top(
 }
 
 #[derive(Deserialize)]
+pub struct WindowTapFocus {
+    tap_takes_focus: bool,
+}
+
+/// Whether taps in the fullscreen window take the focus from the game. Only from this computer.
+pub async fn window_tap_focus(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    body: Result<Json<WindowTapFocus>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    let apply = match own_window(&state, peer, &headers) {
+        Ok(w) => w,
+        Err(refused) => return refused,
+    };
+    let takes = match body {
+        Ok(Json(b)) => b.tap_takes_focus,
+        Err(e) => return error(StatusCode::BAD_REQUEST, e.body_text()),
+    };
+    state.update_config(|c| c.window.tap_takes_focus = takes);
+    apply(crate::WindowCommand::TapFocus);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+#[derive(Deserialize)]
 pub struct WindowAutostart {
     enabled: bool,
 }
@@ -653,7 +680,14 @@ pub enum WindowAction {
     Hide,
     Quit,
     Asked,
-    Labels { show: String, quit: String },
+    Labels {
+        show: String,
+        quit: String,
+    },
+    /// The page shows text fields, or no longer.
+    Keyboard {
+        wanted: bool,
+    },
 }
 
 /// Shows or hides the app window or ends the program. Only from this computer.
@@ -677,6 +711,7 @@ pub async fn window_action(
             WindowCommand::Hide
         }
         Ok(Json(WindowAction::Quit)) => WindowCommand::Quit,
+        Ok(Json(WindowAction::Keyboard { wanted })) => WindowCommand::Keyboard(wanted),
         Ok(Json(WindowAction::Asked)) => WindowCommand::Asked,
         Ok(Json(WindowAction::Labels { show, quit })) => {
             if [&show, &quit].iter().any(|s| s.is_empty() || s.len() > 100) {

@@ -211,6 +211,8 @@ export interface Info {
     start_minimized: boolean;
     /** In front of all other windows. */
     always_on_top: boolean;
+    /** Taps in the fullscreen window take the focus from the game. */
+    tap_takes_focus: boolean;
     /** Starts when the user logs in; missing if the system has no way to do that. */
     autostart?: boolean;
   };

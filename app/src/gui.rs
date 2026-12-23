@@ -199,6 +199,8 @@ struct AppWindow {
     placed: AtomicBool,
     /// On a substitute monitor, until the right one turns up.
     waiting: AtomicBool,
+    /// The page shows text fields: the window needs the keyboard.
+    keyboard: AtomicBool,
     /// The page was told to ask what closing should do and has not answered yet.
     asking: AtomicBool,
 }
@@ -336,6 +338,7 @@ impl AppWindow {
             }
         }
         self.set_on_top();
+        self.set_focusable();
         warn("show the window", self.window.show());
         warn("restore the window", self.window.unminimize());
         warn("focus the window", self.window.set_focus());
@@ -365,6 +368,31 @@ impl AppWindow {
     fn set_on_top(&self) {
         let on = self.state.config().window.always_on_top;
         warn("keep the window on top", self.window.set_always_on_top(on));
+    }
+
+    /// Taps leave the game in the foreground: a fullscreen window on a display of its own, while
+    /// it has nothing to type into.
+    fn leaves_focus(&self) -> bool {
+        self.state.window_fullscreen.load(Ordering::Relaxed)
+            && !self.keyboard.load(Ordering::Relaxed)
+            && !self.state.config().window.tap_takes_focus
+    }
+
+    fn set_focusable(&self) {
+        let focusable = !self.leaves_focus();
+        warn("change the focus", self.window.set_focusable(focusable));
+    }
+
+    /// The window got the focus although it is to leave it to the game: gives it back.
+    #[cfg_attr(not(windows), allow(clippy::unused_self))]
+    fn give_focus_back(&self) {
+        #[cfg(windows)]
+        if self.leaves_focus()
+            && !self.hidden.load(Ordering::Relaxed)
+            && let Ok(window) = self.window.hwnd()
+        {
+            crate::foreground::give_back(window.0);
+        }
     }
 
     /// The window covers its monitor and is to stay in front, so the taskbar must not cover it.
@@ -488,7 +516,14 @@ impl AppWindow {
                 if !on {
                     self.replace();
                 }
+                self.set_focusable();
                 self.above_taskbar();
+            }
+            WindowCommand::TapFocus => self.set_focusable(),
+            WindowCommand::Keyboard(wanted) => {
+                self.keyboard.store(wanted, Ordering::Relaxed);
+                self.set_focusable();
+                self.give_focus_back();
             }
             WindowCommand::OnTop(_) => {
                 self.set_on_top();
@@ -561,6 +596,7 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                 hidden: AtomicBool::new(true),
                 placed: AtomicBool::new(false),
                 waiting: AtomicBool::new(false),
+                keyboard: AtomicBool::new(false),
                 asking: AtomicBool::new(false),
             });
             let _ = loaded.set(Arc::downgrade(&me));
@@ -582,13 +618,21 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                         api.prevent_close();
                     }
                     tauri::WindowEvent::Moved(_) => closing.moved(),
-                    tauri::WindowEvent::Focused(_) => closing.above_taskbar(),
+                    tauri::WindowEvent::Focused(focused) => {
+                        if *focused {
+                            closing.give_focus_back();
+                        }
+                        closing.above_taskbar();
+                    }
                     _ => {}
                 }
             });
 
             #[cfg(windows)]
-            me.watch_taskbar();
+            {
+                me.watch_taskbar();
+                crate::foreground::watch();
+            }
 
             let tray = me.ensure_tray();
             if started.minimized && tray {

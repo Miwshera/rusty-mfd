@@ -101,6 +101,9 @@ If the taskbar covers it, also tick **Always in front**. Other windows on that m
 behind RustyMFD, so do not use it on the monitor you play on. On Linux it depends on the desktop:
 Wayland desktops often ignore it.
 
+In fullscreen, **The game stays active when you tap** is on: tapping a control leaves mouse and
+keyboard with the game. Only the screens Setup and Data take them, because you can type there.
+
 **Start with the computer**: tick **Setup › Display profile › Start with the computer** in the app
 window. RustyMFD then starts when you log in and opens on the same monitor as before; if that display
 turns up a little later, the window moves there. On Windows this is an entry for your user, also

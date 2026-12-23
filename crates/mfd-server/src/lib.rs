@@ -93,6 +93,10 @@ pub enum WindowCommand {
     Fullscreen(bool),
     /// In front of all other windows, or not.
     OnTop(bool),
+    /// Whether taps take the focus changed in the config.
+    TapFocus,
+    /// The page shows text fields and needs the keyboard, or no longer.
+    Keyboard(bool),
     /// Out of the tray, to the front.
     Show,
     /// Into the tray.
@@ -225,6 +229,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/window/fullscreen", put(api::window_fullscreen))
         .route("/api/window/tray", put(api::window_tray))
         .route("/api/window/on-top", put(api::window_on_top))
+        .route("/api/window/tap-focus", put(api::window_tap_focus))
         .route("/api/window/autostart", put(api::window_autostart))
         .route("/api/window/action", post(api::window_action))
         .route("/api/rsi-status", get(api::get_rsi_status))

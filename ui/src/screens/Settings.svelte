@@ -313,6 +313,15 @@
         {t('settings.window.on_top')}
       </label>
       <p class="hint">{t('settings.window.on_top_hint')}</p>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={!info.window.tap_takes_focus}
+          onchange={(e) => run(() => api.windowTapFocus(!e.currentTarget.checked), t('settings.msg.saved'))}
+        />
+        {t('settings.window.game_focus')}
+      </label>
+      <p class="hint">{t('settings.window.game_focus_hint')}</p>
       {#if info.window.autostart !== undefined}
         <label class="check">
           <input

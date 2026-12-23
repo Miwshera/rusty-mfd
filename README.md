@@ -189,8 +189,8 @@ screen gets character actions and emotes. Off by default.
 `rusty-mfd --list-actions` prints what the game currently allows. RustyMFD offers only a fixed
 selection of them, checked by its server: nothing that destroys, ejects or dumps cargo
 (self-destruct, eject, emergency exit, jettison) and no device settings (VR, head tracking, FOIP).
-A control acts when your finger comes up on it after a short moment, so brushing past it or
-sliding off does nothing; while panels are being arranged, nothing acts. While game actions are on,
+A control acts when your finger comes up on it, however short the tap was. A slip of a few pixels
+over the edge still counts, sliding further off does nothing; while panels are being arranged, nothing acts. While game actions are on,
 every device with the access token can trigger them: share RustyMFD only on a network you trust.
 
 ### Display profiles

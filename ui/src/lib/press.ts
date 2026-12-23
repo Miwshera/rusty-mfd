@@ -1,13 +1,23 @@
-// A deliberate press: the control acts when the finger (or mouse button) comes up on the same
-// control. On touch the finger must have rested a short moment first, so brushing past on the
-// way to a neighbour does nothing. Sliding off cancels. Never acts in arrange mode.
+// A deliberate press: the control acts when the finger (or mouse button) comes up on the control
+// it went down on, however short the tap was. A little slip over the edge still counts; sliding
+// further off cancels. Never acts in arrange mode.
 //
 // For holdable actions (radar ping, scan) `onpress` gets how long the control was held.
 import type { Attachment } from 'svelte/attachments';
 import { layout } from './layout.svelte';
 
-/** On touch, shorter contacts are slips, not presses. */
-const MIN_TOUCH_MS = 80;
+/** How far (CSS px) the pointer may leave the control: a fingertip rolls when it lifts. */
+const SLIP_PX = 12;
+
+function slippedOff(node: HTMLElement, e: PointerEvent): boolean {
+  const r = node.getBoundingClientRect();
+  return (
+    e.clientX < r.left - SLIP_PX ||
+    e.clientX > r.right + SLIP_PX ||
+    e.clientY < r.top - SLIP_PX ||
+    e.clientY > r.bottom + SLIP_PX
+  );
+}
 
 export interface PressOptions {
   onpress: (heldMs: number) => void;
@@ -17,7 +27,7 @@ export interface PressOptions {
 /** Attach with `{@attach press({ onpress })}`. */
 export function press(opts: PressOptions): Attachment<HTMLElement> {
   return (node) => {
-    let down: { id: number; at: number; touch: boolean } | null = null;
+    let down: { id: number; at: number } | null = null;
 
     const cancel = () => {
       down = null;
@@ -25,18 +35,22 @@ export function press(opts: PressOptions): Attachment<HTMLElement> {
     };
     const onDown = (e: PointerEvent) => {
       if (opts.disabled || layout.editing || e.button > 0) return;
-      down = { id: e.pointerId, at: performance.now(), touch: e.pointerType === 'touch' };
+      down = { id: e.pointerId, at: e.timeStamp };
       node.dataset.pressed = '';
-      // Touch captures the pointer implicitly: release it, so sliding off is noticed.
-      if (down.touch && node.hasPointerCapture?.(e.pointerId)) node.releasePointerCapture(e.pointerId);
+      // Keep getting the pointer's events beyond the edge, to measure how far it slipped.
+      node.setPointerCapture(e.pointerId);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (down?.id === e.pointerId && slippedOff(node, e)) cancel();
+    };
+    const onEnd = (e: PointerEvent) => {
+      if (down?.id === e.pointerId) cancel();
     };
     const onUp = (e: PointerEvent) => {
       if (!down || e.pointerId !== down.id) return;
-      const held = performance.now() - down.at;
-      const touch = down.touch;
+      const held = e.timeStamp - down.at;
       cancel();
-      if (opts.disabled || layout.editing) return;
-      if (touch && held < MIN_TOUCH_MS) return;
+      if (opts.disabled || layout.editing || slippedOff(node, e)) return;
       opts.onpress(Math.round(held));
     };
     // Keyboard (Enter/Space on a focused control) arrives as a click without a pointer.
@@ -46,14 +60,16 @@ export function press(opts: PressOptions): Attachment<HTMLElement> {
 
     node.addEventListener('pointerdown', onDown);
     node.addEventListener('pointerup', onUp);
-    node.addEventListener('pointerleave', cancel);
-    node.addEventListener('pointercancel', cancel);
+    node.addEventListener('pointermove', onMove);
+    node.addEventListener('pointercancel', onEnd);
+    node.addEventListener('lostpointercapture', onEnd);
     node.addEventListener('click', onClick);
     return () => {
       node.removeEventListener('pointerdown', onDown);
       node.removeEventListener('pointerup', onUp);
-      node.removeEventListener('pointerleave', cancel);
-      node.removeEventListener('pointercancel', cancel);
+      node.removeEventListener('pointermove', onMove);
+      node.removeEventListener('pointercancel', onEnd);
+      node.removeEventListener('lostpointercapture', onEnd);
       node.removeEventListener('click', onClick);
     };
   };

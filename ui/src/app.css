@@ -68,6 +68,8 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Swiping sideways off a control must not trigger the browser's "back". */
+html { overscroll-behavior-x: none; }
 [data-touch='true'] body { touch-action: manipulation; }
 
 button, input, select { font: inherit; color: inherit; }

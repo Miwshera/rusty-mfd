@@ -61,11 +61,26 @@
     telemetry.link === 'open' ? screenFor(telemetry.snap?.context, telemetry.snap?.sub) : 'offline',
   );
   const screen = $derived(nav.pinned ?? auto);
-  // Only these screens have text fields. On the others, taps leave the focus with the game.
-  const typing = $derived(screen === 'settings' || screen === 'explorer');
+  // Taps leave the focus with the game, except on Setup and on the filter of the data screen:
+  // there one can type.
+  let inField = $state(false);
+  const onTap = $derived(screen === 'explorer');
+  const typing = $derived(screen === 'settings' || (onTap && inField));
   $effect(() => {
-    if (inAppWindow) api.windowAction({ action: 'keyboard', wanted: typing }).catch(() => {});
+    if (inAppWindow) api.windowAction({ action: 'keyboard', wanted: typing, on_tap: onTap }).catch(() => {});
   });
+  $effect(() => {
+    if (!onTap) inField = false;
+  });
+  const isField = (t: EventTarget | null) => t instanceof HTMLInputElement && t.type !== 'checkbox';
+  function onpointerdown(e: PointerEvent) {
+    inField = isField(e.target);
+  }
+  function onfocusout(e: FocusEvent) {
+    inField = false;
+    // Else the field would get the keyboard again with the next tap anywhere in the window.
+    if (onTap && isField(e.target)) (e.target as HTMLInputElement).blur();
+  }
   const scale = $derived(canvas?.scale ?? 1);
   const railAt = $derived(railPosition(rail.setting, display.layout));
   // Which pilot screen: some vehicles send no vehicle data (Seat), ground and hover vehicles get
@@ -86,7 +101,7 @@
   });
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} {onpointerdown} {onfocusout} />
 
 <div class="viewport">
   <div class="stage" style:transform="translate(-50%, -50%) scale({scale})">

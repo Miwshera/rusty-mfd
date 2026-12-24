@@ -21,7 +21,7 @@
 {/if}
 
 <style>
-  .rsi { display: flex; flex-direction: column; gap: calc(var(--u) * 0.9); margin-top: var(--u); }
+  .rsi { flex: none; display: flex; flex-direction: column; gap: calc(var(--u) * 0.9); margin: var(--u) 0; }
   .lbl { font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   ul { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1.2); margin: 0; padding: 0; list-style: none; }
   li {

@@ -433,7 +433,7 @@ export const pl: Locale = {
     'settings.window.on_top': 'Zawsze na wierzchu',
     'settings.window.on_top_hint': 'Na pełnym ekranie okno zasłania też pasek zadań. Inne okna na tym samym monitorze pozostają pod nim, także gra.',
     'settings.window.game_focus': 'Gra pozostaje aktywna przy dotknięciu',
-    'settings.window.game_focus_hint': 'Na pełnym ekranie mysz i klawiatura zostają w grze. Przejmują je tylko Ustawienia i Dane, bo tam można pisać.',
+    'settings.window.game_focus_hint': 'Na pełnym ekranie mysz i klawiatura zostają w grze. Przejmują je tylko Ustawienia i filtr w Danych, bo tam można pisać.',
     'settings.window.autostart': 'Uruchamiaj z komputerem',
     'settings.window.autostart_hint': 'RustyMFD uruchamia się po zalogowaniu i otwiera na tym samym monitorze albo w zasobniku, jeśli startuje zminimalizowany.',
     'settings.window.on_close': 'Po zamknięciu okna',

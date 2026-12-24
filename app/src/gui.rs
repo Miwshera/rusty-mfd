@@ -179,6 +179,10 @@ fn place(
 const MONITOR_CHECK: Duration = Duration::from_secs(2);
 const MONITOR_CHECKS: u32 = 90;
 
+/// How long a page may take to tell that a tap was on its text field.
+#[cfg(windows)]
+const FIELD_PAUSE: Duration = Duration::from_millis(200);
+
 /// How often to look whether the taskbar has come in front of the window.
 #[cfg(windows)]
 const TASKBAR_CHECK: Duration = Duration::from_secs(2);
@@ -201,6 +205,9 @@ struct AppWindow {
     waiting: AtomicBool,
     /// The page shows text fields: the window needs the keyboard.
     keyboard: AtomicBool,
+    /// The page has a text field that asks for the keyboard when it is tapped.
+    #[cfg(windows)]
+    field: AtomicBool,
     /// The page was told to ask what closing should do and has not answered yet.
     asking: AtomicBool,
 }
@@ -395,6 +402,23 @@ impl AppWindow {
         }
     }
 
+    /// The window got the focus. If the page has a text field, the tap may have been on it: the
+    /// page tells in a moment.
+    fn focused(self: &Arc<Self>) {
+        #[cfg(windows)]
+        if self.field.load(Ordering::Relaxed) {
+            let me = self.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(FIELD_PAUSE).await;
+                let target = me.clone();
+                let back = move || target.give_focus_back();
+                warn("reach the window", me.window.run_on_main_thread(back));
+            });
+            return;
+        }
+        self.give_focus_back();
+    }
+
     /// The window covers its monitor and is to stay in front, so the taskbar must not cover it.
     #[cfg(windows)]
     fn beats_taskbar(&self) -> bool {
@@ -520,10 +544,21 @@ impl AppWindow {
                 self.above_taskbar();
             }
             WindowCommand::TapFocus => self.set_focusable(),
-            WindowCommand::Keyboard(wanted) => {
+            #[cfg_attr(not(windows), allow(unused_variables))]
+            WindowCommand::Keyboard { wanted, on_tap } => {
                 self.keyboard.store(wanted, Ordering::Relaxed);
                 self.set_focusable();
                 self.give_focus_back();
+                #[cfg(windows)]
+                {
+                    self.field.store(on_tap, Ordering::Relaxed);
+                    if wanted
+                        && on_tap
+                        && let Ok(window) = self.window.hwnd()
+                    {
+                        crate::foreground::take(window.0);
+                    }
+                }
             }
             WindowCommand::OnTop(_) => {
                 self.set_on_top();
@@ -597,6 +632,8 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                 placed: AtomicBool::new(false),
                 waiting: AtomicBool::new(false),
                 keyboard: AtomicBool::new(false),
+                #[cfg(windows)]
+                field: AtomicBool::new(false),
                 asking: AtomicBool::new(false),
             });
             let _ = loaded.set(Arc::downgrade(&me));
@@ -620,7 +657,7 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                     tauri::WindowEvent::Moved(_) => closing.moved(),
                     tauri::WindowEvent::Focused(focused) => {
                         if *focused {
-                            closing.give_focus_back();
+                            closing.focused();
                         }
                         closing.above_taskbar();
                     }

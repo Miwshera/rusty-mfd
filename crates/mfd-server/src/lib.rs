@@ -95,8 +95,9 @@ pub enum WindowCommand {
     OnTop(bool),
     /// Whether taps take the focus changed in the config.
     TapFocus,
-    /// The page shows text fields and needs the keyboard, or no longer.
-    Keyboard(bool),
+    /// The page needs the keyboard, or no longer. `on_tap`: it has a text field that asks for the
+    /// keyboard when it is tapped.
+    Keyboard { wanted: bool, on_tap: bool },
     /// Out of the tray, to the front.
     Show,
     /// Into the tray.

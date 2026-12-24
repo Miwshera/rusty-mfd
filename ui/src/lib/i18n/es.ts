@@ -442,7 +442,7 @@ export const es: Locale = {
     'settings.window.on_top': 'Siempre en primer plano',
     'settings.window.on_top_hint': 'Con la pantalla completa, la ventana cubre también la barra de tareas. Las demás ventanas del mismo monitor quedan detrás, también el juego.',
     'settings.window.game_focus': 'El juego sigue activo al tocar',
-    'settings.window.game_focus_hint': 'Con la pantalla completa: el ratón y el teclado siguen en el juego. Solo Ajustes y Datos los toman, porque ahí se puede escribir.',
+    'settings.window.game_focus_hint': 'Con la pantalla completa: el ratón y el teclado siguen en el juego. Solo Ajustes y el filtro de Datos los toman, porque ahí se puede escribir.',
     'settings.window.autostart': 'Iniciar con el ordenador',
     'settings.window.autostart_hint': 'RustyMFD se inicia cuando inicias sesión y se abre en el mismo monitor o, si se inicia minimizado, en la bandeja.',
     'settings.window.on_close': 'Al cerrar la ventana',

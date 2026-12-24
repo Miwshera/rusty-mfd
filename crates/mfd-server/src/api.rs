@@ -687,6 +687,9 @@ pub enum WindowAction {
     /// The page shows text fields, or no longer.
     Keyboard {
         wanted: bool,
+        /// The page has a text field that wants the keyboard only once it is tapped.
+        #[serde(default)]
+        on_tap: bool,
     },
 }
 
@@ -711,7 +714,9 @@ pub async fn window_action(
             WindowCommand::Hide
         }
         Ok(Json(WindowAction::Quit)) => WindowCommand::Quit,
-        Ok(Json(WindowAction::Keyboard { wanted })) => WindowCommand::Keyboard(wanted),
+        Ok(Json(WindowAction::Keyboard { wanted, on_tap })) => {
+            WindowCommand::Keyboard { wanted, on_tap }
+        }
         Ok(Json(WindowAction::Asked)) => WindowCommand::Asked,
         Ok(Json(WindowAction::Labels { show, quit })) => {
             if [&show, &quit].iter().any(|s| s.is_empty() || s.len() > 100) {

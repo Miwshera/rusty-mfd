@@ -328,7 +328,16 @@ async fn the_window_takes_a_profile_only_from_this_computer() {
     let path = "/api/window/action";
     assert_eq!(send(addr, "POST", path, &foreign, keyboard).await.0, 403);
     assert_eq!(send(addr, "POST", path, "", keyboard).await.0, 204);
-    assert_eq!(applied.lock().unwrap().last().unwrap(), "Keyboard(true)");
+    assert_eq!(
+        applied.lock().unwrap().last().unwrap(),
+        "Keyboard { wanted: true, on_tap: false }"
+    );
+    let field = r#"{"action":"keyboard","wanted":false,"on_tap":true}"#;
+    assert_eq!(send(addr, "POST", path, "", field).await.0, 204);
+    assert_eq!(
+        applied.lock().unwrap().last().unwrap(),
+        "Keyboard { wanted: false, on_tap: true }"
+    );
 
     // The tray: what closing does is remembered, hiding needs a tray.
     let action = "/api/window/action";

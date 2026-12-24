@@ -439,7 +439,7 @@ export const en = {
   'settings.window.on_top': 'Always in front',
   'settings.window.on_top_hint': 'With fullscreen, the window also covers the taskbar. Other windows on the same monitor stay behind it, the game too.',
   'settings.window.game_focus': 'The game stays active when you tap',
-  'settings.window.game_focus_hint': 'With fullscreen: mouse and keyboard stay with the game. Only Setup and Data take them, because you can type there.',
+  'settings.window.game_focus_hint': 'With fullscreen: mouse and keyboard stay with the game. Only Setup and the filter under Data take them, because you can type there.',
   'settings.window.autostart': 'Start with the computer',
   'settings.window.autostart_hint': 'RustyMFD starts when you log in and opens on the same monitor, or in the tray if it starts minimized.',
   'settings.window.on_close': 'When the window is closed',

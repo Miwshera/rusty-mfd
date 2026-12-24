@@ -87,7 +87,7 @@
     border-radius: calc(var(--radius) * 0.6);
     background: var(--raised);
   }
-  .boxed .rdy { color: var(--ok); }
+  .boxed .ready .rdy { color: var(--ok); }
   .boxed .partial .rdy { color: var(--warn); }
   /* The bar has room for few rows: the list keeps the smaller type there. */
   :global([data-layout='bar']) li { font-size: var(--fs-m); }

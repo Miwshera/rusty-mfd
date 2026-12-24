@@ -66,7 +66,11 @@
         {#if view.kind === 'standby' && launcher?.found}
           <button class="primary" disabled={start !== 'idle'} {@attach press({ onpress: launch })}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.rocket} /></svg>
-            <span>{start === 'idle' ? t('standby.launch') : t('standby.launch.starting')}</span>
+            <!-- Both texts share the place, so the button keeps its width. -->
+            <span class="swap">
+              <span class={{ off: start !== 'idle' }}>{t('standby.launch')}</span>
+              <span class={{ off: start === 'idle' }}>{t('standby.launch.starting')}</span>
+            </span>
           </button>
         {:else if view.kind === 'standby' && launcher?.can_change}
           <button {@attach press({ onpress: () => nav.openSettings('launcher') })}>
@@ -79,12 +83,17 @@
           <span>{t('offline.open_settings')}</span>
         </button>
       </div>
-      {#if failed}<p class="small error" role="status">{failed}</p>
-      {:else if start === 'started'}<p class="small" role="status">{t('standby.launch.started')}</p>
+      {#if view.kind === 'standby' && launcher?.found}
+        <!-- Keeps its room while it has nothing to say: the screen must not jump. -->
+        <div class="swap" role="status">
+          <p class={['small', { off: failed || start !== 'started' }]}>{t('standby.launch.started')}</p>
+          {#if failed}<p class="small error">{failed}</p>{/if}
+        </div>
+      {:else if failed}<p class="small error" role="status">{failed}</p>
       {:else if view.kind === 'standby' && launcher && !launcher.found && !launcher.can_change}<p class="small">{t('standby.launch.missing')}</p>{/if}
     {/if}
-    {#if telemetry.link === 'open'}<RsiServices />{/if}
   </div>
+  {#if telemetry.link === 'open'}<RsiServices />{/if}
   {#if view.kind !== 'token' && !low}
     <div class="facts">
       <div class="tile"><span class="lbl">{t('settings.address')}</span><span class="val">{addr || '—'}</span></div>
@@ -126,6 +135,9 @@
   button:global([data-pressed]) { filter: brightness(1.25); }
   button:disabled { opacity: 0.65; cursor: default; }
   svg { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .swap { display: grid; }
+  .swap > * { grid-area: 1 / 1; }
+  .off { visibility: hidden; }
   .facts { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 1.4); padding-top: calc(var(--u) * 1.8); border-top: 1px solid var(--line); }
   .facts .tile { display: flex; flex-direction: column; gap: calc(var(--u) * 0.4); }
   .lbl { font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }

@@ -442,7 +442,7 @@ export const de: Locale = {
     'settings.window.on_top': 'Immer im Vordergrund',
     'settings.window.on_top_hint': 'Zusammen mit dem Vollbild liegt das Fenster auch vor der Taskleiste. Andere Fenster auf demselben Monitor bleiben dahinter, auch das Spiel.',
     'settings.window.game_focus': 'Spiel bleibt beim Antippen aktiv',
-    'settings.window.game_focus_hint': 'Im Vollbild: Maus und Tastatur bleiben beim Spiel. Nur Setup und Daten übernehmen sie, weil man dort tippen kann.',
+    'settings.window.game_focus_hint': 'Im Vollbild: Maus und Tastatur bleiben beim Spiel. Nur Setup und das Filterfeld unter Daten übernehmen sie, weil man dort tippen kann.',
     'settings.window.autostart': 'Mit dem Computer starten',
     'settings.window.autostart_hint': 'RustyMFD startet, wenn du dich anmeldest, und öffnet sich auf demselben Monitor oder, wenn es minimiert startet, im Infobereich.',
     'settings.window.on_close': 'Beim Schließen des Fensters',

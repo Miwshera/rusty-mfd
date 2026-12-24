@@ -67,6 +67,17 @@ pub fn watch() {
     }
 }
 
+/// Brings our window to the front for typing. Windows may refuse; then the next tap does it,
+/// because the window takes the focus by then.
+pub fn take(ours: HWND) {
+    // SAFETY: plain values; fails harmlessly.
+    unsafe {
+        if GetForegroundWindow() != ours {
+            SetForegroundWindow(ours);
+        }
+    }
+}
+
 /// Puts the program that was in front before back there, if `ours` is in front now. Not if it is
 /// on the same monitor, where it would cover our window.
 pub fn give_back(ours: HWND) {

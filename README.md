@@ -102,7 +102,7 @@ behind RustyMFD, so do not use it on the monitor you play on. On Linux it depend
 Wayland desktops often ignore it.
 
 In fullscreen, **The game stays active when you tap** is on: tapping a control leaves mouse and
-keyboard with the game. Only the screens Setup and Data take them, because you can type there.
+keyboard with the game. Only Setup and the filter on the Data screen take them, because you can type there.
 
 **Start with the computer**: tick **Setup › Display profile › Start with the computer** in the app
 window. RustyMFD then starts when you log in and opens on the same monitor as before; if that display

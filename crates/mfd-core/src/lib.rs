@@ -6,6 +6,7 @@ pub mod alerts;
 pub mod config;
 pub mod context;
 pub mod hub;
+pub mod last_place;
 pub mod launcher;
 pub mod mock_scenarios;
 pub mod names;

@@ -2,7 +2,7 @@
   // The data screen's "Data" tab: what the catalog has no single field for (location, seat,
   // contract, weapon list, quantum, game session, events), readable, plus the raw JSON to copy.
   import { telemetry } from '../lib/telemetry.svelte';
-  import { has, t, value } from '../lib/i18n/index.svelte';
+  import { lastSeen, has, t, value } from '../lib/i18n/index.svelte';
   import { distance, duration, percent } from '../lib/format';
 
   const snap = $derived(telemetry.snap);
@@ -53,6 +53,7 @@
         id: 'location',
         rows: [
           [t('data.place'), a?.location.length ? a.location.join(' › ') : undefined],
+          [t('data.last_place'), a?.last_place ? `${a.last_place.name} (${lastSeen(a.last_place.age_s)})` : undefined],
           [t('data.jurisdiction'), a?.jurisdiction],
           [t('data.armistice'), yesNo(a?.armistice_zone), 'info'],
         ],

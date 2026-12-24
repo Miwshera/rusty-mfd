@@ -20,6 +20,7 @@ use serde::Serialize;
 
 use crate::alerts::{Alert, AlertTracker};
 use crate::context::{Context, ContextEngine, QuantumPhase, SubState};
+use crate::last_place::{LastPlace, PlaceMemory};
 
 // ---------------------------------------------------------------------------------------------
 // Catalog definitions
@@ -373,6 +374,9 @@ pub struct ActorData {
     pub player_name: String,
     /// Outermost first: system, planet, moon, local location.
     pub location: Vec<String>,
+    /// The last exact place, while the game only names the star system (aboard ships).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_place: Option<LastPlace>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub jurisdiction: Option<String>,
     pub armistice_zone: bool,
@@ -567,6 +571,7 @@ pub struct Snapshotter {
     /// The last shard name the game sent, with its shard id: the game sends the id in every
     /// debug frame but the name only now and then.
     shard_name: Option<(String, String)>,
+    places: PlaceMemory,
 }
 
 impl Snapshotter {
@@ -613,6 +618,7 @@ impl Snapshotter {
             }
         }
 
+        let last_place = self.places.update(frame, now);
         let data = Data {
             present: Present {
                 vehicle: frame.vehicle.is_some(),
@@ -624,7 +630,7 @@ impl Snapshotter {
             },
             quantum: self.quantum(frame, &mut sub, now),
             vehicle: vehicle_data(frame),
-            actor: actor_data(frame),
+            actor: actor_data(frame).map(|a| ActorData { last_place, ..a }),
             weapons: weapons_data(frame),
             contract: contract.and_then(contract_data),
             events: self.events.iter().cloned().collect(),
@@ -765,6 +771,7 @@ fn actor_data(frame: &TelemetryStreamResponse) -> Option<ActorData> {
         location: loc
             .map(|l| l.hierarchy.iter().map(|n| n.display_name.clone()).collect())
             .unwrap_or_default(),
+        last_place: None,
         jurisdiction: loc
             .and_then(|l| l.jurisdiction.as_ref())
             .map(|j| j.display_name.clone()),

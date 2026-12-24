@@ -152,6 +152,8 @@ export const en = {
   'contract.none': 'No tracked contract',
 
   'location.unknown': 'Location unknown',
+  'location.last_seen': 'Last seen {age}',
+  'location.last_now': 'Last seen just now',
   'location.armistice': 'ARMISTICE',
   'location.no_armistice': 'NO ARMISTICE',
   'location.balance': 'Balance',
@@ -229,6 +231,7 @@ export const en = {
   'data.frame': 'Frame',
   'data.location': 'Location',
   'data.place': 'Place',
+  'data.last_place': 'Last place',
   'data.jurisdiction': 'Jurisdiction',
   'data.armistice': 'Armistice zone',
   'data.seat': 'Seat',

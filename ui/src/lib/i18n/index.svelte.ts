@@ -57,6 +57,17 @@ export function has(key: string): key is MessageKey {
   return key in en;
 }
 
+/** How long ago, short and in whole minutes or hours: "2 min. ago", "vor 2 Min.". From 60 s on. */
+function ago(seconds: number): string {
+  const format = new Intl.RelativeTimeFormat(i18n.locale.id, { style: 'short' });
+  return seconds < 3600 ? format.format(-Math.floor(seconds / 60), 'minute') : format.format(-Math.floor(seconds / 3600), 'hour');
+}
+
+/** When the remembered place was last certain: "Last seen 2 min. ago". */
+export function lastSeen(seconds: number): string {
+  return seconds < 60 ? t('location.last_now') : t('location.last_seen', { age: ago(seconds) });
+}
+
 /** A catalog field's short label. */
 export function fieldLabel(def: FieldDef | undefined, id: string): string {
   return i18n.locale.fields?.[id]?.[0] ?? def?.label ?? id;

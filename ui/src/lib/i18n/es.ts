@@ -154,6 +154,8 @@ export const es: Locale = {
     'contract.none': 'Ningún contrato seguido',
 
     'location.unknown': 'Ubicación desconocida',
+    'location.last_seen': 'Última vez {age}',
+    'location.last_now': 'Última vez ahora mismo',
     'location.armistice': 'ARMISTICIO',
     'location.no_armistice': 'SIN ARMISTICIO',
     'location.balance': 'Saldo',
@@ -231,6 +233,7 @@ export const es: Locale = {
     'data.frame': 'Trama',
     'data.location': 'Ubicación',
     'data.place': 'Lugar',
+    'data.last_place': 'Último lugar',
     'data.jurisdiction': 'Jurisdicción',
     'data.armistice': 'Zona de armisticio',
     'data.seat': 'Asiento',

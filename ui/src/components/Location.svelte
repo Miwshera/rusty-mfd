@@ -2,7 +2,7 @@
   // Where the player is, and whether that is an armistice zone: the zone badge is meant to be
   // read at a glance, so inside and outside look clearly different (filled green / amber outline).
   import { telemetry } from '../lib/telemetry.svelte';
-  import { t } from '../lib/i18n/index.svelte';
+  import { lastSeen, t } from '../lib/i18n/index.svelte';
   import { arenaMode } from '../lib/format';
 
   // `inline`: path left, zone and jurisdiction right, in one row. `big`: a large path, for a panel
@@ -16,12 +16,19 @@
   const actor = $derived(telemetry.snap?.data.actor);
   const known = $derived(!!actor && actor.location.length > 0);
   const cs = $derived(telemetry.field('crime_stat'));
+  // Aboard a ship the game only names the system; the last exact place says more.
+  const last = $derived(actor?.last_place);
   // Arena Commander and Star Marine have no location: their mode says where you are.
   const arena = $derived(known ? null : arenaMode(telemetry.snap));
 </script>
 
 <div class={['loc', { inline, big }]}>
-  {#if known && actor}
+  {#if known && actor && last}
+    <div class="path remembered">
+      <span class="since">{actor.location[0]} · {lastSeen(last.age_s)}</span>
+      <span class="last">{last.name}</span>
+    </div>
+  {:else if known && actor}
     <div class="path">
       {#each actor.location as name, i (i)}
         {#if i > 0}<span class="sep">›</span>{/if}<span class={{ last: i === actor.location.length - 1 }}>{name}</span>
@@ -59,6 +66,12 @@
   .big { gap: calc(var(--u) * 1.5); }
   /* Large, so it may wrap: the last part (where you are) must stay readable. */
   .big .path { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 600; line-height: 1.1; display: flex; flex-wrap: wrap; align-items: baseline; }
+  /* Two lines: the system and the age small, below them the place. */
+  .path.remembered { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .remembered span { overflow: hidden; text-overflow: ellipsis; }
+  .since { font-family: var(--font-body); font-size: var(--fs-s); font-weight: 400; line-height: 1.2; }
+  .big .remembered .last { white-space: normal; }
+  .inline .remembered { flex: 1 1 0; min-width: min(100%, calc(var(--fs) * 13)); }
   .sep { margin: 0 0.35em; color: var(--dim); }
   .dim { color: var(--dim); }
   .law { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 0.8); }
@@ -87,7 +100,7 @@
   :global([data-tall='true']) .chip { font-size: var(--fs-m); }
   :global([data-tall='true']) .big { gap: calc(var(--u) * 1.2); }
   :global([data-tall='true']) .big .path { font-family: var(--font-body); font-size: var(--fs-m); font-weight: 400; }
-  :global([data-tall='true']) .big .last { flex-basis: 100%; font-size: calc(var(--fs) * 1.7); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  :global([data-tall='true']) .big .last { flex: 0 0 auto; width: 100%; font-size: calc(var(--fs) * 1.7); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .chip {
     font-size: calc(var(--fs) * 1.1);
     font-weight: 500;

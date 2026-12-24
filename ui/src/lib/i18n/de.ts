@@ -154,6 +154,8 @@ export const de: Locale = {
     'contract.none': 'Kein verfolgter Auftrag',
 
     'location.unknown': 'Ort unbekannt',
+    'location.last_seen': 'Zuletzt {age}',
+    'location.last_now': 'Zuletzt gerade eben',
     'location.armistice': 'WAFFENSTILLSTAND',
     'location.no_armistice': 'KEIN WAFFENSTILLSTAND',
     'location.balance': 'Guthaben',
@@ -231,6 +233,7 @@ export const de: Locale = {
     'data.frame': 'Frame',
     'data.location': 'Ort',
     'data.place': 'Ort',
+    'data.last_place': 'Letzter Ort',
     'data.jurisdiction': 'Rechtsraum',
     'data.armistice': 'Waffenstillstandszone',
     'data.seat': 'Sitz',

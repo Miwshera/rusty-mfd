@@ -96,6 +96,8 @@ export interface Data {
   actor?: {
     player_name: string;
     location: string[];
+    /** The last exact place, while the game only names the star system (aboard ships). */
+    last_place?: { name: string; age_s: number };
     jurisdiction?: string;
     armistice_zone: boolean;
     seat_name: string;

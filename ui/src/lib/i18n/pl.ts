@@ -155,6 +155,8 @@ export const pl: Locale = {
     'contract.none': 'Brak śledzonego kontraktu',
 
     'location.unknown': 'Lokalizacja nieznana',
+    'location.last_seen': 'Ostatnio {age}',
+    'location.last_now': 'Ostatnio przed chwilą',
     'location.armistice': 'ROZEJM',
     'location.no_armistice': 'BRAK ROZEJMU',
     'location.balance': 'Saldo',
@@ -233,6 +235,7 @@ export const pl: Locale = {
     'data.frame': 'Ramka',
     'data.location': 'Lokalizacja',
     'data.place': 'Miejsce',
+    'data.last_place': 'Ostatnie miejsce',
     'data.jurisdiction': 'Jurysdykcja',
     'data.armistice': 'Strefa rozejmu',
     'data.seat': 'Stanowisko',

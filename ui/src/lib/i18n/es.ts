@@ -123,6 +123,15 @@ export const es: Locale = {
     'pilot.no_vehicle_data': 'El juego no envía datos del vehículo para este asiento.',
 
     'crew.station': 'Puesto de tripulación',
+    'shield.front': 'Frente',
+    'shield.back': 'Atrás',
+    'shield.left': 'Izq.',
+    'shield.right': 'Der.',
+    'act.salvage.group.head': 'Cabezal',
+    'act.salvage.group.beam': 'Haz',
+    'act.salvage.group.aim': 'Apuntado',
+    'act.salvage.group.tractor': 'Haz tractor',
+    'ship.no_data': 'El juego no envía datos de la nave en este momento.',
 
     'quantum.travel': 'Salto cuántico',
     'quantum.navigation': 'Navegación cuántica',

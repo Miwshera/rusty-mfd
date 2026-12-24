@@ -61,18 +61,21 @@
     grid-auto-rows: minmax(calc(var(--fs) * 2.4), auto);
     gap: calc(var(--u) * 0.8);
   }
+  :global([data-tall='true']) .flags { grid-auto-rows: minmax(var(--hit), auto); gap: var(--u); }
   .flags.fill {
     flex: 1;
     min-height: 0;
     grid-auto-rows: minmax(calc(var(--fs) * 2.2), calc(var(--fs) * 3.4));
     align-content: start;
   }
+  :global([data-tall='true']) .flags.fill { flex: none; grid-auto-rows: calc(var(--fs) * 3.2); }
   .flags.stretch {
     flex: 1;
     min-height: 0;
     grid-auto-rows: minmax(calc(var(--fs) * 2.2), 1fr);
     gap: var(--u);
   }
+  :global([data-tall='true']) .flags.stretch { grid-auto-rows: minmax(var(--hit), 1fr); }
   /* Large tiles: a state ("LOCKED") may go to a second line rather than out of the tile. */
   .stretch .flag { flex-wrap: wrap; align-content: center; column-gap: 0.3em; white-space: normal; line-height: 1.15; }
   .flag {

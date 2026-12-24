@@ -295,43 +295,43 @@
     </div>
     <p class="hint">{t(inAppWindow ? 'settings.profile.hint_app' : 'settings.profile.hint')}</p>
     {#if inAppWindow && info?.window}
-      <label class="check">
+      <label class="check opt">
         <input
           type="checkbox"
           checked={info.window.fullscreen}
           onchange={(e) => run(() => api.windowFullscreen(e.currentTarget.checked), t('settings.msg.saved'))}
         />
-        {t('settings.window.fullscreen')}
+        <span>{t('settings.window.fullscreen')}</span>
+        <span class="hint">{t('settings.window.fullscreen_hint')}</span>
       </label>
-      <p class="hint">{t('settings.window.fullscreen_hint')}</p>
-      <label class="check">
+      <label class="check opt">
         <input
           type="checkbox"
           checked={info.window.always_on_top}
           onchange={(e) => run(() => api.windowOnTop(e.currentTarget.checked), t('settings.msg.saved'))}
         />
-        {t('settings.window.on_top')}
+        <span>{t('settings.window.on_top')}</span>
+        <span class="hint">{t('settings.window.on_top_hint')}</span>
       </label>
-      <p class="hint">{t('settings.window.on_top_hint')}</p>
-      <label class="check">
+      <label class="check opt">
         <input
           type="checkbox"
           checked={!info.window.tap_takes_focus}
           onchange={(e) => run(() => api.windowTapFocus(!e.currentTarget.checked), t('settings.msg.saved'))}
         />
-        {t('settings.window.game_focus')}
+        <span>{t('settings.window.game_focus')}</span>
+        <span class="hint">{t('settings.window.game_focus_hint')}</span>
       </label>
-      <p class="hint">{t('settings.window.game_focus_hint')}</p>
       {#if info.window.autostart !== undefined}
-        <label class="check">
+        <label class="check opt">
           <input
             type="checkbox"
             checked={info.window.autostart}
             onchange={(e) => run(() => api.windowAutostart(e.currentTarget.checked), t('settings.msg.saved'))}
           />
-          {t('settings.window.autostart')}
-        </label>
-        <p class="hint">{t('settings.window.autostart_hint')}</p>
+        <span>{t('settings.window.autostart')}</span>
+        <span class="hint">{t('settings.window.autostart_hint')}</span>
+      </label>
       {/if}
       {#if info.window.tray}
         <label>{t('settings.window.on_close')}
@@ -339,15 +339,15 @@
             {#each ON_CLOSE as c (c)}<option value={c}>{t(`settings.window.on_close.${c}`)}</option>{/each}
           </select>
         </label>
-        <label class="check">
+        <label class="check opt">
           <input
             type="checkbox"
             checked={info.window.start_minimized}
             onchange={(e) => run(() => api.windowTray({ start_minimized: e.currentTarget.checked }), t('settings.msg.saved'))}
           />
-          {t('settings.window.start_minimized')}
-        </label>
-        <p class="hint">{t('settings.window.tray_hint')}</p>
+        <span>{t('settings.window.start_minimized')}</span>
+        <span class="hint">{t('settings.window.tray_hint')}</span>
+      </label>
       {:else}
         <p class="hint">{t('settings.window.no_tray')}</p>
       {/if}
@@ -549,7 +549,7 @@
         </button>
       {/each}
     </nav>
-    <div class="detail">
+    <div class={['detail', { two: group === 'display' }]}>
       {#if group === 'connection'}{@render connectionPanel()}
       {:else if group === 'standby'}{@render standbyPanel()}
       {:else if group === 'display'}{@render displayPanel()}
@@ -666,6 +666,15 @@
     text-transform: none;
     color: var(--text);
   }
+  /* A check box with its explanation under it. */
+  label.opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--u) * 2) calc(var(--u) * 1.4); }
+  label.opt .hint { grid-column: 1 / -1; }
+  /* High bars: every check box is a tile of touch size, the display settings in two columns. */
+  :global([data-tall='true']) label.check { min-height: var(--hit); padding: var(--u) calc(var(--u) * 1.8); background: var(--raised); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.6); }
+  :global([data-tall='true']) label.opt { row-gap: calc(var(--u) * 0.3); }
+  :global([data-tall='true']) label.opt .hint { grid-column: 2; }
+  :global([data-tall='true']) .detail.two > :global(.panel > .body) { display: block; columns: 2; column-gap: calc(var(--u) * 3); }
+  :global([data-tall='true']) .detail.two > :global(.panel > .body > *) { break-inside: avoid; margin-bottom: calc(var(--u) * 1.4); }
   input:not([type='checkbox']), select {
     min-height: var(--hit);
     padding: 0 calc(var(--u) * 1.6);
@@ -720,6 +729,7 @@
     font-size: var(--fs-s);
     letter-spacing: 0.08em;
   }
+  :global([data-tall='true']) .fold { min-height: var(--hit); }
   .fold svg { width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 120ms; }
   .fold[aria-expanded='true'] svg { transform: rotate(180deg); }
   .msg { font-size: var(--fs-m); color: var(--ok); }
@@ -762,4 +772,5 @@
   .copy { display: flex; align-items: stretch; gap: var(--u); }
   .copy .box { flex: 1; min-width: 0; color: var(--text); display: flex; align-items: center; }
   .copy button { min-height: 0; padding: 0 calc(var(--u) * 1.8); font-size: var(--fs-s); }
+  :global([data-tall='true']) .copy button { min-height: var(--hit); }
 </style>

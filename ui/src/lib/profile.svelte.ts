@@ -49,15 +49,20 @@ export function canvasFor(p: DisplayProfile): Canvas {
 }
 
 /** The layout in use, for screens that arrange panels differently per layout. */
-export const display = $state<{ layout: Layout; height: number }>({ layout: 'wide', height: 1080 });
+export const display = $state<{ layout: Layout; height: number; tall: boolean }>({ layout: 'wide', height: 1080, tall: false });
+
+/** A bar high enough for panels above each other (Xeneon Edge, 720 px): it has layouts of its own. */
+const TALL_BAR = 600;
 
 export function applyProfile(p: DisplayProfile, c: Canvas): void {
   display.layout = c.layout;
   display.height = c.height;
+  display.tall = c.layout === 'bar' && c.height >= TALL_BAR;
   const root = document.documentElement;
   root.style.setProperty('--w', `${c.width}px`);
   root.style.setProperty('--h', `${c.height}px`);
   root.dataset.layout = c.layout;
+  root.dataset.tall = String(display.tall);
   root.dataset.density = p.density;
   root.dataset.touch = String(p.touch);
   root.dataset.fill = String(!!p.fill);

@@ -123,6 +123,15 @@ export const de: Locale = {
     'pilot.no_vehicle_data': 'Das Spiel sendet für diesen Sitz keine Fahrzeugdaten.',
 
     'crew.station': 'Crew-Station',
+    'shield.front': 'Vorn',
+    'shield.back': 'Hinten',
+    'shield.left': 'Links',
+    'shield.right': 'Rechts',
+    'act.salvage.group.head': 'Kopf',
+    'act.salvage.group.beam': 'Strahl',
+    'act.salvage.group.aim': 'Zielen',
+    'act.salvage.group.tractor': 'Traktorstrahl',
+    'ship.no_data': 'Das Spiel sendet gerade keine Schiffsdaten.',
 
     'quantum.travel': 'Quantensprung',
     'quantum.navigation': 'Quantennavigation',

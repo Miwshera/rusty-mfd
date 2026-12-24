@@ -124,6 +124,15 @@ export const pl: Locale = {
     'pilot.no_vehicle_data': 'Gra nie wysyła danych pojazdu dla tego stanowiska.',
 
     'crew.station': 'Stanowisko załogi',
+    'shield.front': 'Przód',
+    'shield.back': 'Tył',
+    'shield.left': 'Lewa',
+    'shield.right': 'Prawa',
+    'act.salvage.group.head': 'Głowica',
+    'act.salvage.group.beam': 'Wiązka',
+    'act.salvage.group.aim': 'Celowanie',
+    'act.salvage.group.tractor': 'Wiązka ściągająca',
+    'ship.no_data': 'Gra nie wysyła teraz danych statku.',
 
     'quantum.travel': 'Skok kwantowy',
     'quantum.navigation': 'Nawigacja kwantowa',

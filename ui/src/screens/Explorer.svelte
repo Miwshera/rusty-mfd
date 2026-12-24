@@ -203,6 +203,8 @@
   }
   .side .cat { justify-content: space-between; min-height: calc(var(--hit) * 0.85); background: none; border-color: transparent; }
   .side .cat.active { border-color: var(--accent); background: var(--raised); }
+  /* High bars have the room for full touch targets. */
+  :global([data-tall='true']) :is(.side .cat, .side .filter, .side .toggle) { min-height: var(--hit); }
   .side-tools { margin-top: auto; display: flex; flex-direction: column; gap: var(--u); padding-top: var(--u); border-top: 1px solid var(--line); }
   .filter {
     min-height: calc(var(--hit) * 0.85);

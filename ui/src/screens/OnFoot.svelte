@@ -34,7 +34,7 @@
   const slots = $derived<Slot[]>(
     touch
       ? bar
-        ? [{ wide: 6, bar: 1 }, { wide: 6, bar: 2.1 }]
+        ? [{ wide: 6, bar: 1 }, { wide: 6, bar: display.tall ? 1.95 : 2.1 }]
         : [
             // Top three fifths, the compact emotes the rest.
             { wide: 6, rows: 3, portrait: 2, bar: 1 },

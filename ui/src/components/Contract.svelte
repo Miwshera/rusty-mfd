@@ -6,7 +6,8 @@
   import { t } from '../lib/i18n/index.svelte';
 
   // `giver`: false when the panel shows the giver in its head.
-  let { full = false, giver = true }: { full?: boolean; giver?: boolean } = $props();
+  // `line`: everything in one row, for the navigation panel of high bars.
+  let { full = false, giver = true, line = false }: { full?: boolean; giver?: boolean; line?: boolean } = $props();
 
   const c = $derived(telemetry.snap?.data.contract);
   const gameNow = $derived(telemetry.snap?.game_time_ms);
@@ -14,7 +15,18 @@
   const done = $derived(c && c.total ? Math.min(1, c.completed / c.total) : 0);
 </script>
 
-{#if c && full}
+{#if c && line}
+  <div class="line">
+    <span class="cap">{t('panel.contract')}</span>
+    <span class="title">{c.title}</span>
+    <span class="what">{c.objective ?? ''}</span>
+    {#if c.total}
+      <span class="num">{c.completed}/{c.total}</span>
+      <div class="track"><div class="fill" style:width="{done * 100}%"></div></div>
+    {/if}
+    {#if left !== undefined}<span class={['left', { late: left < 300 }]}>{duration(left)}</span>{/if}
+  </div>
+{:else if c && full}
   <div class="contract full">
     {#if giver && c.giver}<div class="giver">{c.giver}</div>{/if}
     <div class="title">{c.title}</div>
@@ -81,4 +93,31 @@
   .track { height: var(--bar); background: var(--track); border-radius: calc(var(--bar) / 2); overflow: hidden; }
   .fill { height: 100%; background: var(--ok); border-radius: inherit; }
   .big { font-size: var(--fs-xl); line-height: 1; }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--u);
+    min-width: 0;
+    padding: calc(var(--u) * 0.7) calc(var(--u) * 1.6);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.6);
+  }
+  .line .cap, .line .num { flex: none; font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .line .num { color: var(--info); font-variant-numeric: tabular-nums; }
+  .line .title { flex: 0 1 auto; font-size: var(--fs-m); }
+  .line .what { flex: 1 1 0; min-width: 0; font-size: var(--fs-m); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .line .track { flex: 0 0 calc(var(--fs) * 4); }
+  .line .left { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .line .left.late { color: var(--crit); }
+
+  /* High bars: the contract shares a column with other panels, its time stands in the head. */
+  :global([data-tall='true']) .fill { background: var(--info); }
+  :global([data-tall='true']) .full .title { font-size: calc(var(--fs) * 1.15); }
+  :global([data-tall='true']) .full .obj { margin: 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-m); }
+  :global([data-tall='true']) .full .obj .dot { display: none; }
+  :global([data-tall='true']) .full .obj span:last-child { -webkit-line-clamp: 2; line-clamp: 2; }
+  :global([data-tall='true']) .full .big { display: none; }
+  :global([data-tall='true']) .full .meta { color: var(--info); }
+  :global([data-tall='true']) .full .pct { color: inherit; }
 </style>

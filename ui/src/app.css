@@ -54,6 +54,9 @@
    refers to itself is invalid, and everything sized by it would lose its size.) */
 [data-touch='true'] { --hit: max(var(--hit-base), 52px); }
 
+/* High bars are read at arm's length on small pixels: no text below 16 px, large values 40 px. */
+[data-tall='true'] { --fs-xs: calc(var(--fs) * 0.89); --fs-xl: calc(var(--fs) * 2.25); }
+
 * { box-sizing: border-box; }
 
 html, body {

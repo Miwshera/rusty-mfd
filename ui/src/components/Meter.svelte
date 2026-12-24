@@ -50,6 +50,7 @@
   }
   .size-l .label { font-family: var(--font-body); font-size: var(--fs-m); font-weight: 500; color: var(--text); letter-spacing: 0; }
   .size-l .value { font-size: var(--fs-xl); }
+  :global([data-tall='true']) .size-m .value { font-size: var(--fs-l); line-height: 1; }
   /* xl: a small label and a big value, for panels with few bars. */
   .size-xl .head { align-items: flex-end; }
   .size-xl .value { font-size: var(--fs-xl); line-height: 1; }

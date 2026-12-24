@@ -12,7 +12,8 @@
     icon,
     active = false,
     favourite = false,
-  }: { name: string; label: string; icon?: string; active?: boolean; favourite?: boolean } = $props();
+    toggle = false,
+  }: { name: string; label: string; icon?: string; active?: boolean; favourite?: boolean; toggle?: boolean } = $props();
 
   const state = $derived(actions.states[name]);
   const holdable = $derived(actions.holdable(name));
@@ -20,7 +21,7 @@
 
 <button
   type="button"
-  class={['action', state, { holdable, active, favourite }]}
+  class={['action', state, { holdable, active, favourite, toggle }]}
   title={label}
   {@attach press({ onpress: (held) => actions.trigger(name, { holdMs: holdable ? held : undefined }) })}
 >
@@ -55,10 +56,29 @@
     -webkit-user-select: none;
     cursor: pointer;
   }
+  :global([data-tall='true']) .action { padding-inline: calc(var(--u) * 0.8); }
   span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Long translations take a second line instead of losing their end. */
+  :global([data-tall='true']) .action span { white-space: normal; text-align: center; line-height: 1.1; }
+  :global([data-tall='true']) .toggle { padding-inline: calc(var(--u) * 0.4); letter-spacing: 0.04em; }
   svg { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   /* The current mode of a mode switch. */
   .active { color: var(--accent-text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, var(--panel)); }
+  /* One of several modes: shows its state, with the bar of the switches (Flags.svelte). */
+  .toggle { background: var(--raised); }
+  .toggle::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    width: min(1.6em, 30%);
+    height: 3px;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    background: var(--muted);
+    opacity: 0.7;
+  }
+  .toggle.active::before { background: var(--accent); opacity: 1; }
   /* Favourite emotes: cyan like the shields, so they stand out without looking switched on. */
   .favourite { color: #bae6fd; border-color: color-mix(in srgb, var(--info) 60%, var(--panel)); background: color-mix(in srgb, var(--info) 10%, var(--panel)); }
   .action:global([data-pressed]) {

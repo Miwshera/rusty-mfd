@@ -4,7 +4,8 @@
   import Panel from '../components/Panel.svelte';
   import Weapons from '../components/Weapons.svelte';
   import WeaponsHead from '../components/WeaponsHead.svelte';
-  import SlotGrid, { type Slot } from '../components/SlotGrid.svelte';
+  import { display } from '../lib/profile.svelte';
+  import SlotGrid, { type Slot, type Tall } from '../components/SlotGrid.svelte';
   import VitalsPanel from '../components/VitalsPanel.svelte';
   import LocationPanel from '../components/LocationPanel.svelte';
   import ContractPanel from '../components/ContractPanel.svelte';
@@ -49,9 +50,20 @@
     const below: Slot[] = rest.map((id) => ({ wide: w, portrait: id === 'contract' || rest.length === 1 ? 2 : 1, bar: 1.1 }));
     return armed ? [...top, ...below] : [...top, { wide: 5, portrait: 1, bar: 1 }, ...below];
   });
+  // High bars: the seat (weapons below it), place and contract, vitals.
+  const tall = $derived<Tall>({
+    columns: '1000fr 700fr 704fr',
+    areas: [
+      `1 / 1 / span ${armed ? 6 : 12} / span 1`,
+      ...(armed ? ['7 / 1 / span 6 / span 1'] : []),
+      '1 / 3 / span 12 / span 1',
+      `1 / 2 / span ${contract ? 8 : 12} / span 1`,
+      ...(contract ? ['9 / 2 / span 4 / span 1'] : []),
+    ],
+  });
 </script>
 
-<SlotGrid screen="seat" {designed} {slots} {panel} />
+<SlotGrid screen="seat" {designed} {slots} {panel} {tall} />
 
 <!-- The panels; which slot each one sits in is the user's arrangement (lib/layout.svelte.ts). -->
 {#snippet panel(id: string)}
@@ -61,14 +73,14 @@
         {#if mode}<span class="tag warn" title={t('pilot.seat_mode')}>{mode}</span>{/if}
       {/snippet}
       <div class="box"><div class="position">{value(seat?.position) || t('context.pilot')}</div></div>
-      <ActionGrid items={vehicleActions} columns={3} />
+      <ActionGrid items={vehicleActions} columns={armed && display.tall ? 5 : 3} />
       {#snippet foot()}<p class="note">{t('pilot.no_vehicle_data')}</p>{/snippet}
     </Panel>
   {:else if id === 'weapons' && armed}
     <Panel title={t('panel.weapons')} stretch center>
       {#snippet aside()}<WeaponsHead />{/snippet}
-      <Weapons max={weaponSwitches ? 5 : 8} head={false} boxed />
-      {#if weaponSwitches}<Flags ids={WEAPON_SETTINGS} columns={3} actions={WEAPON_SWITCHES} />{/if}
+      <Weapons max={display.tall ? 6 : weaponSwitches ? 5 : 8} head={false} boxed columns={display.tall ? 2 : 1} />
+      {#if weaponSwitches}<Flags ids={WEAPON_SETTINGS} columns={display.tall ? 6 : 3} actions={WEAPON_SWITCHES} />{/if}
     </Panel>
   {:else if id === 'vitals'}
     <VitalsPanel title={t('panel.vitals')} />

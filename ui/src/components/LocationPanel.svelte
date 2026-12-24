@@ -35,5 +35,6 @@
     text-overflow: ellipsis;
     max-width: 100%;
   }
+  :global([data-tall='true']) .chip { font-size: var(--fs-m); }
   .row :global(.readout) { flex-direction: row; align-items: baseline; justify-content: space-between; }
 </style>

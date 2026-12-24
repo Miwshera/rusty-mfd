@@ -121,6 +121,15 @@ export const en = {
   'pilot.no_vehicle_data': 'The game sends no vehicle data for this seat.',
 
   'crew.station': 'Crew station',
+  'shield.front': 'Front',
+  'shield.back': 'Back',
+  'shield.left': 'Left',
+  'shield.right': 'Right',
+  'act.salvage.group.head': 'Head',
+  'act.salvage.group.beam': 'Beam',
+  'act.salvage.group.aim': 'Aim',
+  'act.salvage.group.tractor': 'Tractor beam',
+  'ship.no_data': 'The game sends no ship data right now.',
 
   'quantum.travel': 'Quantum travel',
   'quantum.navigation': 'Quantum navigation',

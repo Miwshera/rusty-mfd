@@ -6,6 +6,8 @@ export interface ActionDef {
   name: string;
   label: MessageKey;
   icon?: string;
+  /** Heading of the buttons that belong together. */
+  group?: MessageKey;
 }
 
 /** Ship actions without a state of their own. */
@@ -56,19 +58,19 @@ export const MODES: (ActionDef & { mode: string })[] = [
 /** The actions of a seat mode, by operator mode. */
 export const MODE_ACTIONS: Record<string, ActionDef[]> = {
   SALVAGE: [
-    { name: 'v_salvage_focus_all_heads', label: 'act.salvage.focus_all', icon: 'focus' },
-    { name: 'v_salvage_focus_left', label: 'act.salvage.focus_left', icon: 'left' },
-    { name: 'v_salvage_focus_right', label: 'act.salvage.focus_right', icon: 'right' },
-    { name: 'v_salvage_focus_fracture', label: 'act.salvage.fracture', icon: 'fracture' },
-    { name: 'v_salvage_focus_disintegrate', label: 'act.salvage.disintegrate', icon: 'disintegrate' },
-    { name: 'v_salvage_decrease_beam_spacing', label: 'act.salvage.spacing_less', icon: 'minus' },
-    { name: 'v_salvage_increase_beam_spacing', label: 'act.salvage.spacing_more', icon: 'plus' },
-    { name: 'v_salvage_toggle_beam_spacing_axis', label: 'act.salvage.spacing_axis', icon: 'swap' },
-    { name: 'v_salvage_cycle_modifiers_focused', label: 'act.salvage.modifiers', icon: 'sliders' },
-    { name: 'v_salvage_toggle_gimbal_mode', label: 'act.salvage.gimbal', icon: 'gimbal' },
-    { name: 'v_salvage_reset_gimbal', label: 'act.salvage.reset_gimbal', icon: 'reset' },
-    { name: 'tractor_beam_vehicle_decrease_distance', label: 'act.tractor_closer', icon: 'closer' },
-    { name: 'tractor_beam_vehicle_increase_distance', label: 'act.tractor_farther', icon: 'farther' },
+    { name: 'v_salvage_focus_all_heads', label: 'act.salvage.focus_all', icon: 'focus', group: 'act.salvage.group.head' },
+    { name: 'v_salvage_focus_left', label: 'act.salvage.focus_left', icon: 'left', group: 'act.salvage.group.head' },
+    { name: 'v_salvage_focus_right', label: 'act.salvage.focus_right', icon: 'right', group: 'act.salvage.group.head' },
+    { name: 'v_salvage_focus_fracture', label: 'act.salvage.fracture', icon: 'fracture', group: 'act.salvage.group.head' },
+    { name: 'v_salvage_focus_disintegrate', label: 'act.salvage.disintegrate', icon: 'disintegrate', group: 'act.salvage.group.head' },
+    { name: 'v_salvage_decrease_beam_spacing', label: 'act.salvage.spacing_less', icon: 'minus', group: 'act.salvage.group.beam' },
+    { name: 'v_salvage_increase_beam_spacing', label: 'act.salvage.spacing_more', icon: 'plus', group: 'act.salvage.group.beam' },
+    { name: 'v_salvage_toggle_beam_spacing_axis', label: 'act.salvage.spacing_axis', icon: 'swap', group: 'act.salvage.group.beam' },
+    { name: 'v_salvage_cycle_modifiers_focused', label: 'act.salvage.modifiers', icon: 'sliders', group: 'act.salvage.group.beam' },
+    { name: 'v_salvage_toggle_gimbal_mode', label: 'act.salvage.gimbal', icon: 'gimbal', group: 'act.salvage.group.aim' },
+    { name: 'v_salvage_reset_gimbal', label: 'act.salvage.reset_gimbal', icon: 'reset', group: 'act.salvage.group.aim' },
+    { name: 'tractor_beam_vehicle_decrease_distance', label: 'act.tractor_closer', icon: 'closer', group: 'act.salvage.group.tractor' },
+    { name: 'tractor_beam_vehicle_increase_distance', label: 'act.tractor_farther', icon: 'farther', group: 'act.salvage.group.tractor' },
   ],
   MINING: [
     { name: 'v_mining_use_consumable1', label: 'act.mining.consumable1', icon: 'consumable' },

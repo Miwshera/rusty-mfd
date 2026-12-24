@@ -11,17 +11,27 @@
     watch,
     children,
     block = false,
-  }: { name: string; watch?: () => unknown; children: Snippet; block?: boolean } = $props();
+    tile = false,
+  }: {
+    name: string;
+    watch?: () => unknown;
+    children: Snippet;
+    block?: boolean;
+    /** A tile of touch size, like the switches in the panels; without the action it only shows. */
+    tile?: boolean;
+  } = $props();
 </script>
 
 {#if actions.has(name)}
   <button
     type="button"
-    class={['tap', actions.states[name], { block }]}
+    class={['tap', actions.states[name], { block, tile }]}
     {@attach press({ onpress: () => actions.trigger(name, { watch }) })}
   >
     {@render children()}
   </button>
+{:else if tile}
+  <div class="tile show">{@render children()}</div>
 {:else}
   {@render children()}
 {/if}
@@ -45,6 +55,8 @@
     -webkit-user-select: none;
   }
   .block { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
+  /* On high bars the bar of a box sits inside its edge. */
+  :global([data-tall='true']) .block { padding-bottom: 0; }
   .tap::after {
     content: '';
     position: absolute;
@@ -56,6 +68,24 @@
     transform: translateX(-50%);
     background: var(--accent);
   }
+  .tile {
+    display: flex;
+    align-items: center;
+    min-height: var(--hit);
+    padding: 0 calc(var(--u) * 2);
+    font-family: var(--font-display);
+    font-size: var(--fs-m);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--accent-text);
+    background: var(--raised);
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--panel));
+    border-radius: calc(var(--radius) * 0.6);
+  }
+  .tile::after, :global([data-tall='true']) .block::after { bottom: 6px; }
+  .show { color: var(--text); border-color: var(--line); }
   .tap:global([data-pressed]) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
   .waiting { outline: 1px solid var(--info); outline-offset: 2px; }
   .waiting::after { background: var(--info); }

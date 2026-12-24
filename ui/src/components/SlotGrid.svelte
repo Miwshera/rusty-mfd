@@ -10,6 +10,12 @@
     portrait?: 1 | 2;
     bar: number;
   }
+
+  /** High bars: a fixed grid of `columns` and twelve rows; each slot's place as a grid area. */
+  export interface Tall {
+    columns: string;
+    areas: string[];
+  }
 </script>
 
 <script lang="ts">
@@ -17,6 +23,7 @@
   // place; the user's arrangement (lib/layout.svelte.ts) only says which panel sits in which.
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
+  import { display } from '../lib/profile.svelte';
   import { Arranger, layout, type ArrangeableScreen } from '../lib/layout.svelte';
 
   let {
@@ -24,6 +31,7 @@
     designed,
     slots,
     panel,
+    tall,
   }: {
     screen: ArrangeableScreen;
     /** Panel ids in their designed order: the slots' default content. */
@@ -31,13 +39,16 @@
     /** One per designed panel, in slot order. */
     slots: Slot[];
     panel: Snippet<[string]>;
+    /** Used on high bars instead of the shares of the width. */
+    tall?: Tall;
   } = $props();
 
+  const grid = $derived(display.tall ? tall : undefined);
   const order = $derived(layout.order(screen, designed));
   const arr = new Arranger(untrack(() => screen), () => order);
 </script>
 
-<div class="slots">
+<div class={['slots', { tall: grid }]} style:--columns={grid?.columns}>
   {#each order as id, i (id)}
     {const s = $derived(slots[i] ?? slots[slots.length - 1])}
     <div
@@ -48,6 +59,7 @@
       style:--rows={s.rows ?? 1}
       style:--p={s.portrait ?? 2}
       style:--b={s.bar}
+      style:grid-area={grid?.areas[i]}
       onpointerdown={(e) => arr.down(e, i)}
     >
       {@render panel(id)}
@@ -87,6 +99,12 @@
   /* The bar: one row, each slot its share of the width. */
   :global([data-layout='bar']) .slots { display: flex; flex-direction: row; overflow: hidden; }
   :global([data-layout='bar']) .slot { flex: var(--b) 1 0; }
+
+  :global([data-layout='bar']) .slots.tall {
+    display: grid;
+    grid-template-columns: var(--columns);
+    grid-template-rows: repeat(12, minmax(0, 1fr));
+  }
 
   /* Small screens: the panels flow in as many columns as fit, as tall as their content. */
   :global([data-layout='standard']) .slots {

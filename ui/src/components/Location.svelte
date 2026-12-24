@@ -80,6 +80,14 @@
   .safe { color: #021f0d; background: var(--ok); border-color: var(--ok); }
   .safe svg path:first-child { fill: color-mix(in srgb, #021f0d 15%, transparent); }
   .open { color: var(--accent-text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  /* High bars: the badge as an outline, the place on a line of its own. */
+  :global([data-tall='true']) .zone { font-size: var(--fs-m); font-weight: 600; padding: 0.55em 0.9em 0.55em 0.7em; border-width: 1px; }
+  :global([data-tall='true']) .safe { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--panel)); }
+  :global([data-tall='true']) .safe svg path:first-child { fill: none; }
+  :global([data-tall='true']) .chip { font-size: var(--fs-m); }
+  :global([data-tall='true']) .big { gap: calc(var(--u) * 1.2); }
+  :global([data-tall='true']) .big .path { font-family: var(--font-body); font-size: var(--fs-m); font-weight: 400; }
+  :global([data-tall='true']) .big .last { flex-basis: 100%; font-size: calc(var(--fs) * 1.7); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .chip {
     font-size: calc(var(--fs) * 1.1);
     font-weight: 500;

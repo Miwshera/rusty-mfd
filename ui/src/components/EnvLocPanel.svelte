@@ -34,6 +34,7 @@
 </Panel>
 
 <style>
+  :global([data-tall='true'] .aside .flags) { min-width: calc(var(--fs) * 14); grid-auto-rows: calc(var(--fs) * 2.4); }
   .tiles { gap: var(--u); }
   .foot { display: flex; flex-direction: column; gap: var(--u); }
   .foot :global(.flags) { min-width: calc(var(--fs) * 16); }

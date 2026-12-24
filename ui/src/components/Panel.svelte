@@ -72,6 +72,7 @@
     border-color: color-mix(in srgb, var(--accent) 75%, var(--line));
     box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--accent) 10%, transparent) inset;
   }
+  :global([data-tall='true']) .accent { box-shadow: none; }
   header {
     display: flex;
     align-items: center;

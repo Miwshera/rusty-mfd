@@ -74,6 +74,9 @@
     background: color-mix(in srgb, var(--c) 22%, #05070a);
     box-shadow: 0 0 calc(var(--u) * 4) color-mix(in srgb, var(--c) 45%, transparent);
   }
+  :global([data-tall='true']) .alert { padding-block: calc(var(--u) * 0.5); }
+  :global([data-tall='true']) strong { font-size: var(--fs-l); }
+  :global([data-tall='true']) .text span { font-size: var(--fs-m); }
   .warning { --c: var(--warn); }
   .critical { --c: var(--crit); animation: flash 0.8s steps(2) infinite; }
   .critical.muted { animation: none; }

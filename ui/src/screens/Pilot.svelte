@@ -22,6 +22,7 @@
   import { hasWeapons as armed } from '../lib/format';
   import Tap from '../components/Tap.svelte';
   import ActionGrid from '../components/ActionGrid.svelte';
+  import WeaponsHead from '../components/WeaponsHead.svelte';
   import { actions } from '../lib/actions.svelte';
   import { SEATED, SHIP, SWITCHES } from '../lib/actionlists';
 
@@ -38,6 +39,12 @@
   // Bars from 440 px (Lian Li 480, Xeneon Edge 720) have room for power and flight control as two
   // panels; on lower ones they share one.
   const shortBar = $derived(bar && display.height < 440);
+  // High bars (Xeneon Edge) have a design of their own: larger controls, the contract in the
+  // navigation panel, weapons and actions side by side with the switches first.
+  const tall = $derived(display.tall);
+  const POWER_TALL = ['pwr_engines', 'pwr_shields', 'pwr_weapons', 'pwr_plants', 'pwr_coolers', 'pwr_life_support', 'pwr_sensors', 'pwr_shield_emitters', 'pwr_gravity_gen'];
+  const IFCS_TALL = ['ifcs_coupled', 'ifcs_g_safe', 'ifcs_esp', 'ifcs_speed_limiter', 'ifcs_gravity_comp', 'lights', 'ifcs_cruise', 'ifcs_prox_assist', 'doors_lock'];
+  const alert = $derived((snap?.alerts?.length ?? 0) > 0);
   // Small screens (800×480, tablets) keep the flowing panels: the grid would cramp them.
   const grid = $derived(display.layout === 'wide');
   const POWER = ['pwr_plants', 'pwr_engines', 'pwr_shields', 'pwr_weapons', 'pwr_coolers', 'pwr_life_support', 'pwr_sensors', 'pwr_shield_emitters', 'pwr_gravity_gen'];
@@ -60,7 +67,7 @@
   const arr = new Arranger('pilot', () => order);
 </script>
 
-<div class={grid ? 'pilot' : 'panels'}>
+<div class={[grid ? 'pilot' : 'panels', { tall }]}>
   {#each order as id, i (id)}
     <div
       class={['cell', designed[i], { alone: designed[i] === 'contract' && !hasWeapons, picked: arr.from === i, over: arr.from !== null && arr.over === i && arr.over !== arr.from }]}
@@ -75,7 +82,65 @@
 
 <!-- The panels; which slot each one sits in is the user's arrangement (lib/layout.svelte.ts). -->
 {#snippet panel(id: string)}
-  {#if id === 'nav'}
+  {#if id === 'nav' && tall}
+    <Panel title={t('panel.navigation')} accent stretch>
+      {#snippet aside()}
+        {#if master}<Tap tile name="v_master_mode_cycle" watch={() => telemetry.field('master_mode')?.text}>{fieldLabel(telemetry.def('master_mode'), 'master_mode')}: {value(master.text)}</Tap>{/if}
+        {#if mode}<Tap tile name="v_operator_mode_cycle_forward" watch={() => telemetry.snap?.sub.operator_mode}><span title={t('pilot.seat_mode')}>{mode}</span></Tap>{/if}
+      {/snippet}
+      <div class="flight">
+        <Readout id="speed" size="xl" />
+        <div class="cols" style:--n={3}>
+          <Readout id="radar_alt" size="l" />
+          <VerticalSpeed />
+          <Tap name="v_ifcs_reset_gmeter_max"><Readout id="g_current" size="l" /></Tap>
+        </div>
+      </div>
+      <Compass />
+      {#if ship && !scm}
+        <Tap name="v_toggle_qdrive_engagement" block watch={() => telemetry.snap?.sub.quantum}><QuantumBar compact /></Tap>
+      {:else}
+        <div class="box lead"><Meter id="h2_fuel" /></div>
+      {/if}
+      <div class="cols fuels" style:--n={ship ? 2 : 1}>
+        {#if ship && scm}<Meter id="qt_fuel" tone="info" />{:else if ship}<Meter id="h2_fuel" />{/if}
+        <Meter id="boost_reserves" />
+      </div>
+      <Flags ids={['boost_engaged', 'is_landed', 'gear']} columns={3} actions={SWITCHES} />
+      {#if snap?.data.contract}<Contract line />{/if}
+      {#snippet foot()}<Location inline />{/snippet}
+    </Panel>
+  {:else if id === 'ship' && tall}
+    <Panel title={vehicle?.name || t('panel.vehicle')} stretch>
+      {#if ship}<ShieldFaces labels />{/if}
+      <Meter id="hull" />
+      {#if ship}<Meter id="shields" tone="info" />{/if}
+      <Annunciators columns={5} />
+      {#if ship}<ActionGrid items={barActions} columns={2} />{/if}
+    </Panel>
+  {:else if id === 'systems' && tall}
+    <div class="fixed">
+      <Panel title={t('panel.power')}><Flags ids={POWER_TALL} columns={3} fill actions={SWITCHES} /></Panel>
+    </div>
+    <Panel title={t('panel.flight_control')} stretch><Flags ids={IFCS_TALL} columns={3} stretch actions={SWITCHES} /></Panel>
+  {:else if id === 'side' && tall}
+    {#if hasWeapons}
+      <Panel title={t('panel.weapons')} stretch>
+        {#snippet aside()}<WeaponsHead />{/snippet}
+        <Weapons max={!actions.on ? 8 : alert ? 2 : 3} head={false} boxed />
+        <Flags ids={WEAPON_SETTINGS} columns={3} actions={SWITCHES} />
+      </Panel>
+    {/if}
+    {#if actions.on}
+      <div class={hasWeapons ? 'fixed' : 'fill'}>
+        <Panel title={t('panel.actions')} stretch={!hasWeapons}>
+          <ActionGrid items={tr([...(ship ? SHIP.filter((a) => !barActions.some((b) => b.name === a.name)) : []), ...SEATED])} columns={2} />
+        </Panel>
+      </div>
+    {:else if !hasWeapons}
+      <Panel title={t('panel.contract')} stretch><Contract full /></Panel>
+    {/if}
+  {:else if id === 'nav'}
     <Panel title={t('panel.navigation')} span={2} accent stretch>
       {#snippet aside()}
         {#if master}<Tap name="v_master_mode_cycle" watch={() => telemetry.field('master_mode')?.text}><span class="master">{fieldLabel(telemetry.def('master_mode'), 'master_mode')}: <b>{value(master.text)}</b></span></Tap>{/if}
@@ -209,6 +274,19 @@
   :global([data-layout='bar']) .ship { flex: 1.5 1 0; }
   :global([data-layout='bar']) .systems { flex: 1.9 1 0; }
   :global([data-layout='bar']) .side { flex: 2 1 0; }
+
+  /* High bars. */
+  .tall .nav { flex: 920 1 0; }
+  .tall .ship { flex: 516 1 0; }
+  .tall .systems { flex: 480 1 0; }
+  .tall .side { flex: 476 1 0; }
+  .fixed { flex: none; display: flex; flex-direction: column; }
+  .fixed > :global(.panel) { flex: none; }
+  .fill { flex: 1; min-height: 0; display: flex; }
+  .fuels { gap: calc(var(--u) * 2); }
+  .lead { height: calc(var(--fs) * 4.2); padding-block: 0; display: flex; flex-direction: column; justify-content: center; }
+  .tall .flight { flex-wrap: nowrap; }
+  .tall .flight .cols > :global(.tap) { justify-self: start; }
 
   /* The navigation content sizes itself by its own width, wherever the panel ends up. */
   .navc { flex: 1; display: flex; flex-direction: column; gap: var(--u); container-type: inline-size; min-height: 0; }

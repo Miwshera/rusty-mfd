@@ -1,7 +1,8 @@
 <script lang="ts">
   import Panel from '../components/Panel.svelte';
   import Readout from '../components/Readout.svelte';
-  import SlotGrid, { type Slot } from '../components/SlotGrid.svelte';
+  import ShipPanel from '../components/ShipPanel.svelte';
+  import SlotGrid, { type Slot, type Tall } from '../components/SlotGrid.svelte';
   import VitalsPanel from '../components/VitalsPanel.svelte';
   import LocationPanel from '../components/LocationPanel.svelte';
   import ContractPanel from '../components/ContractPanel.svelte';
@@ -23,11 +24,23 @@
   const touch = $derived(actions.on);
   const bar = $derived(display.layout === 'bar');
   const tr = <T extends { label: MessageKey }>(list: T[]) => list.map((a) => ({ ...a, label: t(a.label) }));
-  const modes = $derived(tr(MODES).map((m) => ({ ...m, active: m.mode === opMode })));
+  const modes = $derived(tr(MODES).map((m) => ({ ...m, active: m.mode === opMode, toggle: display.tall })));
   const modeActions = $derived(tr(MODE_ACTIONS[opMode ?? ''] ?? []));
+  // The mode's buttons under their headings (high bars have the room).
+  const modeGroups = $derived.by(() => {
+    const out: { title?: MessageKey; items: typeof modeActions }[] = [];
+    for (const a of modeActions) {
+      const last = out[out.length - 1];
+      if (last && last.title === a.group) last.items.push(a);
+      else out.push({ title: a.group, items: [a] });
+    }
+    return out;
+  });
   const character = $derived(tr(SEATED));
   const designed = $derived(
-    touch
+    display.tall
+      ? ['seat', 'ship', 'location', 'vitals', ...(contract ? ['contract'] : []), ...(touch ? ['actions'] : [])]
+      : touch
       ? bar
         ? ['seat', 'vitals']
         : ['seat', 'vitals', 'actions', 'location', ...(contract ? ['contract'] : [])]
@@ -50,13 +63,43 @@
           { wide: 6, portrait: 2, bar: 1 },
         ],
   );
+  // High bars: station, ship, and the rest in the last column.
+  const tall = $derived<Tall>({
+    columns: touch ? '1000fr 680fr 356fr 356fr' : '640fr 880fr 430fr 430fr',
+    areas: [
+      '1 / 1 / span 12 / span 1',
+      '1 / 2 / span 12 / span 1',
+      `1 / 3 / span 4 / span ${contract ? 1 : 2}`,
+      `5 / 3 / span ${touch ? 5 : 8} / span 2`,
+      ...(contract ? ['1 / 4 / span 4 / span 1'] : []),
+      '10 / 3 / span 3 / span 2',
+    ],
+  });
 </script>
 
-<SlotGrid screen="crew" {designed} {slots} {panel} />
+<SlotGrid screen="crew" {designed} {slots} {panel} {tall} />
 
 <!-- The panels; which slot each one sits in is the user's arrangement (lib/layout.svelte.ts). -->
 {#snippet panel(id: string)}
-  {#if id === 'seat' && touch}
+  {#if id === 'seat' && display.tall}
+    <Panel title={seatTitle(actor, t('panel.seat'))} accent stretch center={!touch}>
+      <div class={['modebox', { small: touch }]}><div class="mode">{mode}</div></div>
+      {#if touch}
+        <div class="label">{t('crew.station_mode')}</div>
+        <ActionGrid items={modes} columns={7} min={7} />
+        <div class="modeacts groups">
+          {#each modeGroups as g, i (i)}
+            <div class={['group', { half: g.items.length < 3 }]}>
+              {#if g.title}<div class="label">{t(g.title)}</div>{/if}
+              <ActionGrid items={g.items} columns={g.items.length} large={!g.title} />
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </Panel>
+  {:else if id === 'ship'}
+    <ShipPanel />
+  {:else if id === 'seat' && touch}
     <Panel title={seatTitle(actor, t('panel.seat'))} accent stretch>
       <div class="modebox small"><div class="mode">{mode}</div></div>
       <div class="label">{t('crew.station_mode')}</div>
@@ -85,7 +128,7 @@
     </Panel>
   {:else if id === 'vitals'}
     <VitalsPanel title={t('panel.vitals')} />
-    {#if touch && bar}
+    {#if touch && bar && !display.tall}
       <div class="fixed"><Panel title={t('panel.character_actions')}><ActionGrid items={character} columns={3} /></Panel></div>
     {/if}
   {:else if id === 'actions'}
@@ -103,6 +146,10 @@
   .small .mode { font-size: min(var(--fs-xxl), 8cqi); }
   .label { font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
   .modeacts { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  /* Two short groups share a row. */
+  .groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: calc(var(--u) * 1.6) var(--u); }
+  .group { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--u); min-width: 0; }
+  .group.half { grid-column: span 1; }
   .fixed { flex: none; display: flex; flex-direction: column; }
   .fixed > :global(.panel) { flex: none; }
   /* The mode as large as the slot allows ("QUANTUM NAVIGATION" is long). */

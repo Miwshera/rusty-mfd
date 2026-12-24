@@ -4,7 +4,12 @@
   // A ship with shields but no face values (only the overall level) gets the closed ring too;
   // the dashed ring means: no shield at all.
   import { telemetry } from '../lib/telemetry.svelte';
-  import { clamp01 } from '../lib/format';
+  import { clamp01, percent } from '../lib/format';
+  import { t } from '../lib/i18n/index.svelte';
+
+  // `labels`: each side with its name and its own value around the ring, instead of the overall
+  // level below it (the shields meter shows that one).
+  let { labels = false }: { labels?: boolean } = $props();
 
   const faces = $derived(telemetry.snap?.data.vehicle?.shield_faces ?? []);
   const level = $derived(telemetry.field('shields'));
@@ -43,7 +48,12 @@
   ];
 </script>
 
-<div class="shields">
+{#snippet side(i: number, area: string, name: string)}
+  {const v = $derived(clamp01(shown[i]))}
+  <div class={['side', area, { weak: v < 0.5, crit: v < 0.25 }]}><span class="name">{name}</span><span class="v">{percent(v)}</span></div>
+{/snippet}
+
+<div class={['shields', { labels }]}>
   <svg viewBox="0 0 100 100" aria-label="shield">
     {#if shown.length === 1}
       <circle cx="50" cy="50" r="42" fill="none" stroke={color(shown[0])} stroke-opacity={o(shown[0])} stroke-width="5" />
@@ -56,12 +66,53 @@
     {/if}
     <path class="ship" d="M50 22 L55 38 L68 52 L68 62 L56 60 L54 72 L46 72 L44 60 L32 62 L32 52 L45 38 Z" />
   </svg>
-  <span class={['pct', level?.level]}>{level?.text ?? '—'}</span>
+  {#if !labels}
+    <span class={['pct', level?.level]}>{level?.text ?? '—'}</span>
+  {:else if shown.length >= 2}
+    {@render side(0, 'front', t('shield.front'))}
+    {@render side(1, 'back', t('shield.back'))}
+    {#if shown.length >= 4}
+      {@render side(2, 'left', t('shield.left'))}
+      {@render side(3, 'right', t('shield.right'))}
+    {/if}
+  {/if}
 </div>
 
 <style>
   .shields { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 0.5); min-height: 0; flex: 1; }
   svg { flex: 1; min-height: 0; width: 100%; max-height: calc(var(--fs) * 13); }
+  /* Fixed rows and columns: no value moves the ring. */
+  .labels {
+    display: grid;
+    grid-template: 'a front b' auto 'left ring right' minmax(0, 1fr) 'c back d' auto / minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: calc(var(--u) * 0.6) calc(var(--u) * 1.5);
+  }
+  .labels svg { grid-area: ring; width: auto; height: 100%; aspect-ratio: 1; justify-self: center; }
+  .side {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.5em;
+    padding: 0 calc(var(--u) * 1.4);
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius) * 0.6);
+    line-height: 1.15;
+    white-space: nowrap;
+    color: var(--info);
+  }
+  .front { grid-area: front; justify-self: center; }
+  .back { grid-area: back; justify-self: center; }
+  .left { grid-area: left; place-self: center end; }
+  .right { grid-area: right; place-self: center start; }
+  .left, .right { flex-direction: column; gap: 0; }
+  .left { align-items: flex-end; }
+  .right { align-items: flex-start; }
+  .name { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .v { font-family: var(--font-display); font-size: calc(var(--fs) * 1.6); font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* A weak side is what the crew has to tell the pilot. */
+  .weak { --c: var(--warn); color: var(--c); border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--panel)); }
+  .weak.crit { --c: var(--crit); }
+  .weak .name { color: inherit; }
   .ship { fill: color-mix(in srgb, var(--muted) 70%, var(--panel)); }
   .pct { font-family: var(--font-display); font-size: calc(var(--fs) * 2.4); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
   .warning { color: var(--warn); }

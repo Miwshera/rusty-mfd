@@ -51,6 +51,7 @@
     letter-spacing: 0.06em;
     white-space: nowrap;
   }
+  :global([data-tall='true']) .label { text-transform: uppercase; }
   .value {
     font-family: var(--font-display);
     font-weight: 600;

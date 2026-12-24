@@ -1,6 +1,7 @@
 <script lang="ts">
   import { telemetry } from '../lib/telemetry.svelte';
   import { t, value } from '../lib/i18n/index.svelte';
+  import { display } from '../lib/profile.svelte';
 
   // `head`: false when the panel shows the preset and the ready count in its head (WeaponsHead).
   // `boxed`: each group as a raised row; `columns`: groups side by side (wide panels).
@@ -9,8 +10,20 @@
     head = true,
     boxed = false,
     columns = 1,
-  }: { max?: number; head?: boolean; boxed?: boolean; columns?: number } = $props();
+    countermeasures = true,
+  }: {
+    max?: number;
+    head?: boolean;
+    boxed?: boolean;
+    columns?: number;
+    /** False outside the pilot seat: the game always says 0 there. */
+    countermeasures?: boolean;
+  } = $props();
   const w = $derived(telemetry.snap?.data.weapons);
+  // Groups that did not fit: the high bars say how many there are.
+  const hidden = $derived(display.tall && w ? Math.max(0, w.groups.length - max) : 0);
+  // Ground vehicles carry none: a 0 there is no warning.
+  const ship = $derived(telemetry.snap?.context.kind === 'pilot' && telemetry.snap.context.vehicle === 'ship');
   const allReady = $derived(!!w && w.groups.length > 0 && w.groups.every((g) => g.ready === g.count));
 </script>
 
@@ -37,17 +50,21 @@
         </li>
       {/each}
     </ul>
-    <div class="cm">
-      {#each w.countermeasures as cm (cm.kind)}
-        <span class={{ low: cm.amount === 0 }}>{value(cm.kind)}<b>{cm.amount}</b></span>
-      {/each}
-    </div>
+    {#if countermeasures}
+      <div class="cm">
+        {#each w.countermeasures as cm (cm.kind)}
+          <span class={{ low: cm.amount === 0 && ship, zero: cm.amount === 0 && !ship }}>{value(cm.kind)}<b>{cm.amount}</b></span>
+        {/each}
+        {#if hidden}<b class="more">+{hidden}</b>{/if}
+      </div>
+    {/if}
   </div>
 {:else}
   <div class="none">{t('weapons.none')}</div>
 {/if}
 
 <style>
+  .cm .more { margin-left: auto; font-size: var(--fs-l); line-height: 1; color: var(--muted); }
   .weapons { display: flex; flex-direction: column; gap: var(--u); min-height: 0; flex: 1; }
   .preset { display: flex; justify-content: space-between; gap: var(--u); font-size: var(--fs-s); font-weight: 500; }
   .count { font-family: var(--font-display); font-size: var(--fs-m); font-weight: 600; color: var(--muted); white-space: nowrap; }
@@ -113,5 +130,12 @@
   .cm span { display: flex; align-items: baseline; gap: 0.4em; }
   .cm b { font-size: var(--fs-xl); color: var(--text); font-variant-numeric: tabular-nums; }
   .low b { color: var(--crit); }
+  .zero b { color: var(--dim); }
+  /* High bars: the rows share the height, between a finger-sized and a large one. */
+  :global([data-tall='true']) .boxed ul { flex: 1; min-height: 0; margin: 0; grid-auto-rows: minmax(calc(var(--fs) * 2.1), calc(var(--fs) * 3.8)); }
+  :global([data-tall='true']) .boxed li { padding-block: 0; }
+  :global([data-tall='true']) .boxed .size { font-size: var(--fs-m); }
+  :global([data-tall='true']) .boxed .rdy { font-size: calc(var(--fs) * 1.6); }
+  :global([data-tall='true']) .cm { padding-top: calc(var(--u) * 0.2); }
   .none { color: var(--dim); font-size: var(--fs-s); }
 </style>

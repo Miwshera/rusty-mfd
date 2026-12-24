@@ -34,4 +34,5 @@
     pointer-events: none;
   }
   svg { width: 1.2em; flex: none; fill: none; stroke: var(--crit); stroke-width: 2; stroke-linecap: round; }
+  :global([data-phone='true']) .hint { width: calc(100% - 24px); }
 </style>

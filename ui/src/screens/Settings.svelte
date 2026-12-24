@@ -1,5 +1,9 @@
 <script lang="ts">
+  import Head from './phone/Head.svelte';
   import Panel from '../components/Panel.svelte';
+  import QrCode from '../components/QrCode.svelte';
+  import { awake } from '../lib/awake.svelte';
+  import { controls, CONTROL_SETTINGS, type ControlSetting } from '../lib/controls.svelte';
   import { api } from '../lib/api';
   import { followServer } from '../lib/move';
   import { telemetry } from '../lib/telemetry.svelte';
@@ -15,6 +19,8 @@
   import { standby } from '../lib/standby.svelte';
   import { actions } from '../lib/actions.svelte';
   import type { Density, DisplayProfile, Info, Layout, OnClose, ProfileEntry, Units } from '../lib/types';
+
+  let { onabout }: { onabout?: () => void } = $props();
 
   let info = $state<Info | null>(null);
   let profiles = $state<ProfileEntry[]>([]);
@@ -152,11 +158,13 @@
   // Three columns on monitors, a category list with one group at a time on bar displays,
   // one scrolling column on small and portrait screens.
   type Group = 'connection' | 'standby' | 'display' | 'device' | 'alerts' | 'devices' | 'actions' | 'updates';
-  const shape = $derived(display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
+  const shape = $derived(display.phone ? 'phone' : display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
   // Another screen may lead to one part.
   const target = nav.target;
   nav.target = null;
   let group = $state<Group>(target === 'weather' || target === 'launcher' ? 'standby' : 'connection');
+  // Phones: the list of groups, or one of them.
+  let groupOpen = $state(target !== null);
   $effect(() => {
     if (info && target) document.getElementById(`set-${target}`)?.scrollIntoView({ block: 'center' });
   });
@@ -176,7 +184,7 @@
   const groups = $derived<{ id: Group; title: string; summary: string }[]>([
     { id: 'connection', title: t('settings.connection'), summary: `${gameText} · ${info?.game_addr ?? ''}` },
     { id: 'standby', title: t('settings.standby.title'), summary: weather?.location || t('settings.standby.no_place') },
-    { id: 'display', title: t('settings.group.display'), summary: current ? `${current.name}${current.fill ? '' : ` · ${current.width}×${current.height}`}` : '' },
+    { id: 'display', title: t('settings.group.display'), summary: current ? `${current.name}${current.fill ? ` · ${t(`kind.${display.kind}`)}` : ` · ${current.width}×${current.height}`}` : '' },
     { id: 'device', title: t('settings.group.device'), summary: `${i18n.locale.name} · ${speedUnit} · ${tempUnit}` },
     { id: 'alerts', title: t('settings.group.alerts'), summary: `${t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')}` },
     { id: 'devices', title: t('settings.devices.title'), summary: t(shared ? 'settings.devices.shared' : 'settings.devices.local_only') },
@@ -190,6 +198,8 @@
   // Copy a token or address; the clipboard API needs a secure page (this computer), so
   // other devices fall back to selecting the text.
   let copied = $state<string | null>(null);
+  // The address whose QR code shows. It holds the access code, so only after a press.
+  let qrFor = $state<string | null>(null);
   async function copy(text: string, el: HTMLElement | null) {
     try {
       await navigator.clipboard.writeText(text);
@@ -388,20 +398,34 @@
           {#each LOCALES as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
         </select>
       </label>
+      {#if !display.phone}
       <label>{t('settings.rail')}
         <select value={rail.setting} onchange={(e) => rail.set(e.currentTarget.value as RailSetting)}>
           {#each RAIL_SETTINGS as r (r)}<option value={r}>{t(`settings.rail.${r}`)}</option>{/each}
         </select>
       </label>
+      {/if}
     </div>
     <p class="hint">{t('settings.language.hint')}</p>
-    <p class="hint">{t('settings.rail.hint')}</p>
+    {#if !display.phone}<p class="hint">{t('settings.rail.hint')}</p>{/if}
     <label>{t('settings.debug')}
       <select value={debugBar.setting} onchange={(e) => debugBar.set(e.currentTarget.value as DebugSetting)}>
         {#each DEBUG_SETTINGS as d (d)}<option value={d}>{t(`settings.debug.${d}`)}</option>{/each}
       </select>
     </label>
     <p class="hint">{t('settings.debug.hint')}</p>
+    <label>{t('settings.controls')}
+      <select value={controls.setting} onchange={(e) => controls.set(e.currentTarget.value as ControlSetting)}>
+        {#each CONTROL_SETTINGS as c (c)}<option value={c}>{t(`settings.controls.${c}`)}</option>{/each}
+      </select>
+    </label>
+    <p class="hint">{t('settings.controls.hint')}</p>
+    {#if awake.available}
+      {#if awake.unsupported}<p class="hint">{t('settings.awake.apple')}</p>
+      {:else}
+        <label class="check"><input type="checkbox" checked={awake.setting} onchange={(e) => awake.set(e.currentTarget.checked)} /> {t('settings.awake')}</label>
+      {/if}
+    {/if}
   </Panel>
 {/snippet}
 
@@ -473,7 +497,12 @@
       {#if shared}
         <p>{t('settings.devices.open')}</p>
         {#each info.server.lan_urls as url (url)}
-          {@render copyBox(`${url}${current ? `&profile=${current.id}` : ''}`, url)}
+          {@render copyBox(url, url)}
+          <div class="row"><button aria-expanded={qrFor === url} onclick={() => (qrFor = qrFor === url ? null : url)}>{t(qrFor === url ? 'settings.devices.qr_hide' : 'settings.devices.qr')}</button></div>
+          {#if qrFor === url}
+            <QrCode text={url} label={t('settings.devices.qr')} />
+            <p class="hint">{t('settings.devices.qr_hint')}</p>
+          {/if}
         {/each}
       {:else}
         <p>{t('settings.devices.local')}</p>
@@ -498,6 +527,7 @@
         />
         {t('settings.actions.enable')}
       </label>
+      {#if a.enabled && !controls.shown}<p class="hint warn">{t('settings.actions.hidden_here')}</p>{/if}
     {:else if a}
       <p class="hint">{t('settings.actions.local_only', { addr: hostAddr })}</p>
     {/if}
@@ -538,7 +568,38 @@
   </Panel>
 {/snippet}
 
-{#if shape === 'bar'}
+{#snippet groupPanels()}
+  {#if group === 'connection'}{@render connectionPanel()}
+  {:else if group === 'standby'}{@render standbyPanel()}
+  {:else if group === 'display'}{@render displayPanel()}
+  {:else if group === 'device'}{@render devicePanel()}{@render unitsPanel()}
+  {:else if group === 'alerts'}{@render alertsPanel()}
+  {:else if group === 'devices'}{@render devicesPanel()}
+  {:else if group === 'actions'}{@render actionsPanel()}
+  {:else}{@render updatesPanel()}
+  {/if}
+{/snippet}
+
+{#if shape === 'phone'}
+  <div class="settings phone">
+    {#if groupOpen}
+      <Head title={groups.find((g) => g.id === group)?.title ?? ''} onback={() => (groupOpen = false)} />
+      <div class="column">{@render groupPanels()}</div>
+    {:else}
+      <Head title={t('rail.setup')}>
+        {#if onabout}<button class="about" onclick={onabout} aria-label={t('about.open')}><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5" /></svg></button>{/if}
+      </Head>
+      <nav class="plist">
+        {#each groups as g (g.id)}
+          <button onclick={() => ((group = g.id), (groupOpen = true))}>
+            <span class="ptext"><span class="ptitle">{g.title}</span><span class="psum">{g.summary}</span></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        {/each}
+      </nav>
+    {/if}
+  </div>
+{:else if shape === 'bar'}
   <!-- Bar displays: the groups as a list, one group's settings beside it. -->
   <div class="settings bar">
     <nav class="groups">
@@ -550,15 +611,7 @@
       {/each}
     </nav>
     <div class={['detail', { two: group === 'display' }]}>
-      {#if group === 'connection'}{@render connectionPanel()}
-      {:else if group === 'standby'}{@render standbyPanel()}
-      {:else if group === 'display'}{@render displayPanel()}
-      {:else if group === 'device'}{@render devicePanel()}{@render unitsPanel()}
-      {:else if group === 'alerts'}{@render alertsPanel()}
-      {:else if group === 'devices'}{@render devicesPanel()}
-      {:else if group === 'actions'}{@render actionsPanel()}
-      {:else}{@render updatesPanel()}
-      {/if}
+      {@render groupPanels()}
     </div>
   </div>
 {:else if shape === 'columns'}
@@ -773,4 +826,18 @@
   .copy .box { flex: 1; min-width: 0; color: var(--text); display: flex; align-items: center; }
   .copy button { min-height: 0; padding: 0 calc(var(--u) * 1.8); font-size: var(--fs-s); }
   :global([data-tall='true']) .copy button { min-height: var(--hit); }
+  /* Phones: a list of large rows, and one group at a time below its title. */
+  .phone { display: flex; flex-direction: column; gap: 8px; }
+  .phone .column, .plist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .phone svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .plist button { flex: none; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 12px; text-align: left; text-transform: none; letter-spacing: 0; border-color: var(--line); border-radius: 10px; }
+  .ptext { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-family: var(--font-body); }
+  .ptitle { font-size: 18px; font-weight: 600; }
+  .psum { font-size: 14px; font-weight: 500; color: var(--muted); line-height: 1.25; }
+  .about { width: 52px; padding: 0; margin-right: -12px; border: 0; background: none; }
+  :global([data-phone='true']) .cols { grid-template-columns: minmax(0, 1fr); }
+  :global([data-phone='true']) label.check { min-height: 52px; }
+  :global([data-phone='true']) input:not([type='checkbox']), :global([data-phone='true']) select { font-size: 16px; min-width: 0; max-width: 100%; }
+  :global([data-phone='true']) .copy button { min-height: 52px; }
+  :global([data-phone='true']) [aria-expanded] { min-height: 52px; }
 </style>

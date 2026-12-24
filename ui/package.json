@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test --experimental-strip-types --disable-warning=ExperimentalWarning src/lib/*.test.ts",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "devDependencies": {
@@ -15,6 +16,7 @@
     "@tauri-apps/cli": "^2.13.1",
     "@tsconfig/svelte": "^5.0.9",
     "@types/node": "^22.20.8",
+    "qrcode-generator": "^2.0.4",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.1",
     "typescript": "~5.9",

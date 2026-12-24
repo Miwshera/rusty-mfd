@@ -130,4 +130,8 @@
   .refresh { display: flex; align-items: center; justify-content: center; width: calc(var(--hit) * 0.8); height: calc(var(--hit) * 0.8); padding: 0; }
   :global([data-tall='true']) .refresh { width: var(--hit); height: var(--hit); }
   .setup { min-height: var(--hit); padding: 0 calc(var(--u) * 2.6); font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  :global([data-phone='true']) .refresh { width: 52px; height: 52px; }
+  :global([data-phone='true']) .now { margin-top: 0; }
+  :global([data-phone='true']) .facts { margin-bottom: 0; }
+  :global([data-phone='true']) .box { flex-direction: column; align-items: flex-start; padding: 8px 10px; }
 </style>

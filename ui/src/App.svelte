@@ -29,6 +29,8 @@
   import About from './components/About.svelte';
   import DebugStrip from './components/DebugStrip.svelte';
   import { debugBar } from './lib/debugbar.svelte';
+  import Phone from './screens/phone/Phone.svelte';
+  import { awake } from './lib/awake.svelte';
 
   telemetry.start();
   actions.start();
@@ -45,6 +47,11 @@
       /* not the app window, or the server is gone */
     }
   }
+
+  // Only while there is something to see: in standby the screen may go dark.
+  $effect(() => {
+    awake.want(awake.available && awake.setting && telemetry.link === 'open' && telemetry.snap?.status.state === 'connected');
+  });
 
   // The tray menu speaks the language of this window.
   $effect(() => {
@@ -87,7 +94,7 @@
   // their own (Ground), the rest fly (Pilot).
   const pilotScreen = $derived(pilotVariant(telemetry.snap));
   // Panels can be arranged on the game screens; the arrangement belongs to the profile.
-  const canArrange = $derived(telemetry.link === 'unauthorized' ? null : arrangeable(screen, pilotScreen));
+  const canArrange = $derived(telemetry.link === 'unauthorized' || display.phone ? null : arrangeable(screen, pilotScreen));
   let aboutOpen = $state(false);
   $effect(() => {
     if (profile) layout.load(profile.id);
@@ -106,6 +113,11 @@
 <div class="viewport">
   <div class="stage" style:transform="translate(-50%, -50%) scale({scale})">
     {#if debugBar.setting === 'top'}<DebugStrip />{/if}
+    {#if display.phone}
+      <Phone {screen} {pilotScreen} onabout={() => (aboutOpen = true)}>
+        {#snippet overlays()}<UpdateBanner /><ActionHint />{/snippet}
+      </Phone>
+    {:else}
     <div class="frame rail-{railAt}">
       <Rail position={railAt} canArrange={!!canArrange} onabout={() => (aboutOpen = true)} />
       <main>
@@ -137,6 +149,7 @@
         <Alerts />
       </main>
     </div>
+    {/if}
     {#if debugBar.setting === 'bottom'}<DebugStrip />{/if}
   </div>
 </div>

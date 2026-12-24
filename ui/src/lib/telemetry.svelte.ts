@@ -1,7 +1,8 @@
 // The WebSocket connection to rusty-mfd and the newest snapshot, as reactive state.
 
+import { reloadIfOutdated } from './fresh';
 import { followServer } from './move';
-import { profileParam, rateParam, token } from './params';
+import { inAppWindow, profileParam, rateParam, token, touchDevice } from './params';
 import type { FieldDef, Hello, Reading, Snapshot } from './types';
 
 export type LinkState = 'connecting' | 'open' | 'closed' | 'unauthorized';
@@ -21,6 +22,8 @@ class Telemetry {
   start(): void {
     const q = new URLSearchParams();
     if (profileParam) q.set('profile', profileParam);
+    // A phone or tablet fits itself; the default profile is meant for the computer's display.
+    else if (touchDevice && !inAppWindow) q.set('fit', 'true');
     if (rateParam) q.set('rate', rateParam);
     if (token) q.set('token', token);
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -35,6 +38,7 @@ class Telemetry {
       const msg = JSON.parse(ev.data);
       if (msg.type === 'hello') {
         greeted = true;
+        if (this.hello) void reloadIfOutdated(); // not the first connection of this page
         this.#retry = 0;
         this.hello = msg as Hello;
         this.link = 'open';

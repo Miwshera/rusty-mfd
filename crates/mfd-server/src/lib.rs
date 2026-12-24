@@ -196,6 +196,23 @@ impl AppState {
             .unwrap_or_else(|| self.config().profile.clone())
     }
 
+    /// The profile for a page: the one it names, else the default. A page that asks to `fit`
+    /// (phones, tablets) fills its own window instead: the default is made for the display of this
+    /// computer. A profile given for this run (`--profile`) is meant for the browsers and stays.
+    #[must_use]
+    pub fn profile_for(&self, id: Option<&str>, fit: bool) -> DisplayProfile {
+        let named = id.is_some_and(|id| self.profiles().get(id).is_some());
+        let overridden = self
+            .profile_override
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_some();
+        if fit && !named && !overridden {
+            return self.profile_or_default(Some(mfd_core::profiles::FIT_WINDOW_ID));
+        }
+        self.profile_or_default(id)
+    }
+
     /// The profile by id, or the default.
     #[must_use]
     pub fn profile_or_default(&self, id: Option<&str>) -> DisplayProfile {

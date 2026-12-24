@@ -55,6 +55,8 @@ class Nav {
   /** `null` follows the context. */
   pinned = $state<ScreenId | null>(initialPin());
 
+  /** Phones: the second page of the situation is open. */
+  more = $state(false);
   /** The part the settings show when they open next. */
   target: SettingsTarget | null = null;
 

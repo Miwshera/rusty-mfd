@@ -529,6 +529,25 @@ async fn a_headless_profile_is_the_default_until_the_settings_choose_one() {
 }
 
 #[tokio::test]
+async fn phones_and_tablets_fit_themselves() {
+    let config = Config {
+        profile: "corsair-xeneon-edge".into(),
+        ..Config::default()
+    };
+    let state = AppState::new(Hub::new(None), Mode::Live, config, None);
+    let profile = |id: Option<&str>, fit: bool| state.profile_for(id, fit).id;
+
+    assert_eq!(profile(None, false), "corsair-xeneon-edge");
+    assert_eq!(profile(None, true), "fit-window");
+    // Old bookmarks name a profile, which still counts; one that is gone does not.
+    assert_eq!(profile(Some("tablet-portrait"), true), "tablet-portrait");
+    assert_eq!(profile(Some("gone"), true), "fit-window");
+    // `--headless --profile …` sets up displays that open the plain address.
+    state.set_profile_override(Some("generic-800x480".into()));
+    assert_eq!(profile(None, true), "generic-800x480");
+}
+
+#[tokio::test]
 async fn game_actions_only_when_on_and_allowed() {
     // The game offers one allowed action, one holdable and one RustyMFD never triggers.
     let mock = mfd_core::mock::MockServer::builder()

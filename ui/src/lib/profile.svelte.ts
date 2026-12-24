@@ -5,6 +5,8 @@
 // shape, so it works at 1920×1080 as well as 3440×1440.
 
 import type { DisplayProfile, Layout } from './types';
+import { kindOf, type Kind } from './kind';
+import { touchDevice } from './params';
 
 /** The layout for a size, the same rule as the server's `Layout::from_size`. */
 export function layoutFor(w: number, h: number): Layout {
@@ -49,21 +51,43 @@ export function canvasFor(p: DisplayProfile): Canvas {
 }
 
 /** The layout in use, for screens that arrange panels differently per layout. */
-export const display = $state<{ layout: Layout; height: number; tall: boolean }>({ layout: 'wide', height: 1080, tall: false });
+export const display = $state<{
+  layout: Layout;
+  height: number;
+  kind: Kind;
+  /** A finger can press something here. */
+  touch: boolean;
+  /** A high bar: it has layouts of its own. */
+  tall: boolean;
+  /** A phone in portrait: it has screens of its own (screens/phone). */
+  phone: boolean;
+}>({ layout: 'wide', height: 1080, kind: 'monitor', touch: false, tall: false, phone: false });
 
-/** A bar high enough for panels above each other (Xeneon Edge, 720 px): it has layouts of its own. */
-const TALL_BAR = 600;
+/** Wider than this a phone lies on its side. By width alone: a keyboard on the screen may take half the height. */
+const PORTRAIT_PHONE = 560;
+
+/** Any touch screen, also beside a mouse: a window that fills a monitor does not know which it is on. */
+const anyTouch = matchMedia('(any-pointer: coarse)').matches;
 
 export function applyProfile(p: DisplayProfile, c: Canvas): void {
   display.layout = c.layout;
   display.height = c.height;
-  display.tall = c.layout === 'bar' && c.height >= TALL_BAR;
+  // A profile that fills the window fits any display, so the device has to say it.
+  display.touch = p.touch || (!!p.fill && anyTouch);
+  const finger = p.touch || (!!p.fill && touchDevice);
+  display.kind = kindOf(c.width, c.height, finger, c.layout);
+  display.tall = display.kind === 'bar';
+  display.phone = display.kind === 'phone' && c.width < PORTRAIT_PHONE;
   const root = document.documentElement;
   root.style.setProperty('--w', `${c.width}px`);
   root.style.setProperty('--h', `${c.height}px`);
   root.dataset.layout = c.layout;
   root.dataset.tall = String(display.tall);
+  root.dataset.phone = String(display.phone);
   root.dataset.density = p.density;
+  root.dataset.kind = display.kind;
+  // Larger tap targets come with the profile; phones and tablets keep their sizes until they get
+  // a design of their own.
   root.dataset.touch = String(p.touch);
   root.dataset.fill = String(!!p.fill);
   document.title = `RustyMFD · ${p.name}`;

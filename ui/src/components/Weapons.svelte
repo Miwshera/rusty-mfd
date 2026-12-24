@@ -138,4 +138,8 @@
   :global([data-tall='true']) .boxed .rdy { font-size: calc(var(--fs) * 1.6); }
   :global([data-tall='true']) .cm { padding-top: calc(var(--u) * 0.2); }
   .none { color: var(--dim); font-size: var(--fs-s); }
+  :global([data-phone='true']) .boxed ul { margin: 0; gap: 6px; }
+  :global([data-phone='true']) .boxed li { min-height: 40px; padding: 4px 10px; font-size: 15px; white-space: normal; line-height: 1.15; border-radius: 8px; }
+  :global([data-phone='true']) .size { min-width: 0; font-size: 15px; font-weight: 600; color: var(--muted); border: 0; background: none; }
+  :global([data-phone='true']) .rdy { font-size: 24px; }
 </style>

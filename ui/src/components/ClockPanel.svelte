@@ -37,4 +37,6 @@
   :global([data-layout='bar']) .date { text-align: left; }
   .weekday { font-family: var(--font-display); font-size: calc(var(--fs) * 1.7); font-weight: 600; line-height: 1.1; text-transform: uppercase; color: var(--accent-text); }
   .day { font-size: calc(var(--fs) * 1.1); color: var(--muted); }
+  :global([data-phone='true']) .time { font-size: 64px; font-weight: 600; }
+  :global([data-phone='true']) .weekday { font-size: 22px; }
 </style>

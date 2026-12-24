@@ -92,4 +92,9 @@
     cursor: pointer;
   }
   .primary { background: var(--c); border-color: var(--c); color: var(--bg); font-weight: 700; }
+  /* Above the navigation, over the page: its text needs the whole width. */
+  :global([data-phone='true']) .update { width: calc(100% - 24px); }
+  :global([data-phone='true']) .text { flex-basis: 60%; }
+  :global([data-phone='true']) .actions { margin: 0; width: 100%; }
+  :global([data-phone='true']) .actions > * { flex: 1; justify-content: center; min-height: 52px; }
 </style>

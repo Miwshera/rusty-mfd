@@ -23,11 +23,9 @@ EVA, flying, driving, in a turret or at a crew station.
 - **Breathing alerts**: a warning when the air around you is not breathable, and an alarm (with
   sound) when the oxygen gauge drops in such air. The game does not report the helmet, so this is the next best
   thing for people who forget theirs.
-- **Any monitor or dedicated display**: the default profile *Auto adjust* fills the window on an
-  ordinary monitor (1080p, 1440p, ultrawide) and arranges the panels for its shape. Fixed
-  profiles for dedicated displays: Lian Li 8.8" (1920×480), Corsair Xeneon Edge (2560×720,
-  touch), 1080p, 7" 800×480, tablet portrait. Add your own or define a custom one in the
-  settings.
+- **Any monitor or dedicated display**: the default profile *Auto adjust* fills the window and
+  arranges the panels for its shape. There are fixed profiles for dedicated displays, and you can
+  define your own. See [Supported displays](#supported-displays).
 - **Touch controls (game actions)**, off until you switch them on: lamps such as shields,
   decoupled or lights become switches, and buttons appear for radar ping, scan, landing request,
   helmet, flashlight, the station modes of crew seats (salvage, mining, scan), and 34 emotes.
@@ -124,12 +122,19 @@ If the port is taken when the app window starts, RustyMFD uses a free one for th
 and Setup asks you to choose another.
 
 The log and **Setup › Other devices** show the URLs, for example
-`http://192.168.1.20:2943/?token=…&profile=tablet-portrait`. The token is stored for that browser
-after the first visit. Requests to `127.0.0.1`/`localhost` from the computer that runs RustyMFD
-need no token.
+`http://192.168.1.20:2943/?token=…`. Setup also shows the address as a QR code for the camera of
+your phone or tablet. The code contains the token, so do not show it in a stream. The browser
+stores the token after the first visit. Requests to `127.0.0.1`/`localhost` from the computer that
+runs RustyMFD need no token.
 
-Without `profile=` a browser uses the default profile: the one chosen in **Setup**, or for a
-headless run the one given with `--profile` (not saved; choosing a default in Setup replaces it).
+Phones and tablets fit the screens to themselves. A phone held upright has screens of its own: a few
+large values, the buttons below, and everything else under **More** at the bottom. Other browsers without `profile=` use the default
+profile chosen in **Setup**. A profile given with `--headless --profile` applies to all of them (not
+saved; choosing a default in Setup replaces it).
+
+**Keeping the screen on**: while the game sends data, RustyMFD keeps the screen of Android phones
+and tablets on (Chrome and browsers based on it; switch in **Setup › This device**). On iPhone and
+iPad this is not possible over HTTP: set *Auto-Lock* to *Never* while you play.
 
 **Without the browser's bars**: on Android phones and tablets, press the fullscreen button in the
 navigation bar. The browser ends fullscreen on every reload; the next tap brings it back. "Add to
@@ -192,6 +197,22 @@ selection of them, checked by its server: nothing that destroys, ejects or dumps
 A control acts when your finger comes up on it, however short the tap was. A slip of a few pixels
 over the edge still counts, sliding further off does nothing; while panels are being arranged, nothing acts. While game actions are on,
 every device with the access token can trigger them: share RustyMFD only on a network you trust.
+
+### Supported displays
+
+RustyMFD supports kinds of displays, not single models. It recognises the kind by itself; Setup
+shows it. Sizes are in the browser's pixels, which are fewer than the ones in the data sheet.
+
+| Kind | Recognised by | For | Tested with |
+|---|---|---|---|
+| Touch bar | 2.6:1 and wider, at least 600 high | reading and tapping | Corsair Xeneon Edge 2560×720 |
+| Phone, 7" touch display | touch, shorter side below 600 | reading and tapping | 360×640 to 412×915, 800×480 |
+| Tablet | touch, shorter side from 600 | reading and tapping | 744×1133 to 1024×1366 |
+| Strip | 2.6:1 and wider, lower than 600 | reading | Lian Li 8.8" 1920×480 |
+| Monitor | everything else | reading | 1920×1080, 2560×1440 |
+
+Displays without touch show no buttons for game actions. **Setup › This device › Show buttons**
+brings them back, for example for the mouse. Displays narrower than 360 pixels are not supported.
 
 ### Display profiles
 

@@ -146,3 +146,22 @@ button, input, select { font: inherit; color: inherit; }
 [data-editing='true'] [data-slot] .panel * { pointer-events: none; }
 [data-slot].picked .panel { outline: 2px solid var(--accent); opacity: 0.6; }
 [data-slot].over .panel { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+
+/* Phones in portrait (screens/phone): sizes from the design, in the pixels of the device. No text
+   below 14 px, controls from 52 px, growing to 64 px on tall phones. */
+:root[data-phone='true'][data-layout] {
+  --fs: 15px;
+  --u: 6px;
+  --hit: 52px;
+  --fs-xs: 14px;
+  --fs-s: 14px;
+  --fs-l: 18px;
+  --fs-xl: 28px;
+  --fs-xxl: 40px;
+  --fs-hero: 48px;
+  --pad: 11px;
+  --gap: 8px;
+  --radius: 10px;
+  --bar: 6px;
+  --ctl: clamp(52px, calc(var(--h) * 0.076), 64px);
+}

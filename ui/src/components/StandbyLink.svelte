@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** Below this height a phone has no room for the services next to the buttons. */
+  export const SHORT_PHONE = 760;
+</script>
+
 <script lang="ts">
   // The game's side of the standby screen: what RustyMFD waits for, the RSI Launcher and the
   // way to the settings. "Offline" and "connecting" alternate while the game is closed, so both
@@ -19,6 +24,9 @@
   const launcher = $derived(standby.info?.launcher);
   const profile = $derived(telemetry.hello?.profile);
   const low = $derived(display.layout === 'bar' && display.height < 600);
+
+  /** Short phones have the services on the second page (screens/phone/Standby). */
+  const short = $derived(display.phone && display.height < SHORT_PHONE);
 
   const view = $derived.by(() => {
     if (telemetry.link === 'unauthorized')
@@ -93,8 +101,8 @@
       {:else if view.kind === 'standby' && launcher && !launcher.found && !launcher.can_change}<p class="small">{t('standby.launch.missing')}</p>{/if}
     {/if}
   </div>
-  {#if telemetry.link === 'open'}<RsiServices />{/if}
-  {#if view.kind !== 'token' && !low}
+  {#if telemetry.link === 'open' && !short}<RsiServices />{/if}
+  {#if view.kind !== 'token' && !low && !display.phone}
     <div class="facts">
       <div class="tile"><span class="lbl">{t('settings.address')}</span><span class="val">{addr || '—'}</span></div>
       <div class="tile"><span class="lbl">{t('settings.profile.title')}</span><span class="val">{profile?.name ?? '—'}</span></div>
@@ -143,4 +151,7 @@
   .lbl { font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .val.on { color: var(--ok-text); }
+  :global([data-phone='true']) .title { max-width: none; font-size: 34px; font-weight: 600; }
+  :global([data-phone='true']) p { font-size: 15px; }
+  :global([data-phone='true']) button { flex: 1 1 100%; min-height: 56px; }
 </style>

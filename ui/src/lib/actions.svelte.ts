@@ -4,6 +4,7 @@
 //
 // Licence: an action is only ever sent because the player pressed a control (lib/press.ts).
 import { api } from './api';
+import { controls } from './controls.svelte';
 import type { ActionsInfo, TriggerStatus } from './types';
 
 /** How long a switch waits for the game to report its new state. */
@@ -26,9 +27,9 @@ class Actions {
   #hintTimer: ReturnType<typeof setTimeout> | undefined;
   #started = false;
 
-  /** Controls are shown: switched on, and the game offers actions. */
+  /** Controls are shown: switched on, wanted on this device, and the game offers actions. */
   get on(): boolean {
-    return !!this.info?.enabled && this.#available.size > 0;
+    return controls.shown && !!this.info?.enabled && this.#available.size > 0;
   }
 
   /** The action can be triggered now (and its control should show). */

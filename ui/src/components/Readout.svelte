@@ -71,4 +71,8 @@
   .warning .value { color: var(--warn); }
   .danger .value { color: var(--danger); }
   .critical .value { color: var(--crit); animation: blink 0.8s steps(2) infinite; }
+  :global([data-phone='true']) .label { letter-spacing: 0.03em; text-transform: uppercase; }
+  :global([data-phone='true']) .size-m .value, :global([data-phone='true']) .size-l .value { font-size: var(--value, 28px); }
+  :global([data-phone='true']) .size-xl .value { font-size: var(--big, 48px); font-weight: 600; line-height: 1; }
+  :global([data-phone='true']) .unit { font-size: 15px; }
 </style>

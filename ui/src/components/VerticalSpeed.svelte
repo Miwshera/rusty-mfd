@@ -84,4 +84,6 @@
   .down .arrow { color: var(--accent-text); }
   .unit { font-size: 0.55em; color: var(--muted); margin-left: 0.2em; font-weight: 500; }
   .empty .value { color: var(--dim); }
+  :global([data-phone='true']) .value { font-size: 28px; }
+  :global([data-phone='true']) .unit { font-size: 15px; }
 </style>

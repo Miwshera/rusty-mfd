@@ -2,6 +2,7 @@
 //!
 //! Query parameters:
 //! - `profile=<id>`: the display profile the client renders; the `hello` message carries it.
+//! - `fit=true`: without `profile`, fill the client's window instead of using the default profile.
 //! - `rate=<hz>`: snapshots per second, 1 to the configured maximum (default: the maximum).
 //! - `fields=a,b,c`: only these catalog fields, for small devices.
 //! - `speed=kmh|mph|ms`, `temperature=celsius|fahrenheit`: display units for this client;
@@ -33,6 +34,9 @@ use crate::{AppState, Mode};
 #[derive(Debug, Default, Deserialize)]
 pub struct WsQuery {
     profile: Option<String>,
+    /// A phone or tablet that fits the screens to itself, unless `profile` names one.
+    #[serde(default)]
+    fit: bool,
     rate: Option<u32>,
     fields: Option<String>,
     speed: Option<SpeedUnit>,
@@ -122,7 +126,7 @@ async fn server_left(
 }
 
 async fn stream(socket: &mut WebSocket, state: Arc<AppState>, query: WsQuery) {
-    let profile = state.profile_or_default(query.profile.as_deref());
+    let profile = state.profile_for(query.profile.as_deref(), query.fit);
     let max_rate = state.config().server.max_rate_hz.max(1);
     let rate = query.rate.unwrap_or(max_rate).clamp(1, max_rate);
     let min_gap = Duration::from_secs_f64(1.0 / f64::from(rate));

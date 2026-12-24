@@ -4,6 +4,7 @@
   import { telemetry } from '../lib/telemetry.svelte';
   import { sound } from '../lib/sound.svelte';
   import { has, t } from '../lib/i18n/index.svelte';
+  import { display } from '../lib/profile.svelte';
   import type { Alert } from '../lib/types';
 
   const alerts = $derived(telemetry.link === 'open' ? (telemetry.snap?.alerts ?? []) : []);
@@ -30,6 +31,9 @@
     return () => clearInterval(timer);
   });
 
+  // Phones have room for one: the most urgent that is not silenced yet.
+  const shown = $derived(display.phone ? [alerts.find((a) => !muted.has(a.id)) ?? alerts[0]].filter(Boolean) : alerts);
+
   const mute = (id: string) => (muted = new Set([...muted, id]));
   // The server's English texts are the fallback for alerts this UI has no translation for.
   const text = (a: Alert, part: 'title' | 'detail') => {
@@ -38,15 +42,16 @@
   };
 </script>
 
-{#if alerts.length}
+{#if shown.length}
   <div class="alerts" role="alert">
-    {#each alerts as a (a.id)}
+    {#each shown as a (a.id)}
       <div class={['alert', a.level, { muted: muted.has(a.id) }]}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 21h20L12 3zM12 10v5M12 18v.5" /></svg>
         <div class="text">
           <strong>{text(a, 'title')}</strong>
           <span>{text(a, 'detail')}</span>
         </div>
+        {#if alerts.length > shown.length}<b>+{alerts.length - shown.length}</b>{/if}
         {#if sound.enabled && !muted.has(a.id)}
           <button onclick={() => mute(a.id)} title={t('alert.mute.hint')}>{t('alert.mute')}</button>
         {/if}
@@ -106,4 +111,17 @@
     cursor: pointer;
   }
   @keyframes flash { 50% { background: color-mix(in srgb, var(--c) 40%, #05070a 60%); } }
+  /* Phones: a filled strip in the place of the top line. */
+  :global([data-phone='true']) .alerts { flex: none; margin: 0; }
+  :global([data-phone='true']) .alert { min-height: 56px; gap: 10px; padding: 0 0 0 12px; border: 0; border-radius: 0; box-shadow: none; color: #0a0d12; background: var(--c); }
+  :global([data-phone='true']) .critical { animation-name: strip; }
+  :global([data-phone='true']) .critical.muted { animation: none; }
+  :global([data-phone='true']) .text { flex-direction: column; flex-wrap: nowrap; padding: 2px 0; line-height: 1.1; }
+  :global([data-phone='true']) strong { font-size: 18px; color: inherit; white-space: normal; }
+  :global([data-phone='true']) .text span { font-size: 14px; font-weight: 500; }
+  :global([data-phone='true']) svg { width: 24px; stroke: currentColor; }
+  :global([data-phone='true']) button { align-self: stretch; min-width: 72px; padding: 0 12px; border: 0; border-radius: 0; color: var(--text); background: #0a0d12; }
+  @keyframes strip { 50% { background: color-mix(in srgb, var(--c) 72%, #fff); } }
+  /* Narrow phones: the words need the width, the filled strip is sign enough. */
+  @media (max-width: 379px) { :global([data-phone='true']) .text { margin-left: -2px; } :global([data-phone='true']) svg { display: none; } }
 </style>

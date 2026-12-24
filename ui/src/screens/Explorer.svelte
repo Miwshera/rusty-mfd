@@ -5,6 +5,7 @@
   import { fieldLongLabel, t, value } from '../lib/i18n/index.svelte';
   import { display } from '../lib/profile.svelte';
   import { SECTIONS, sectionOf, type Group, type Section } from '../lib/sections';
+  import Head from './phone/Head.svelte';
   import DataView from '../components/DataView.svelte';
   import type { FieldDef, Reading } from '../lib/types';
 
@@ -73,6 +74,30 @@
   <label class="toggle"><input type="checkbox" bind:checked={onlyPresent} /> {t('explorer.with_data')}</label>
 {/snippet}
 
+{#if display.phone}
+  <div class="pdata">
+    <Head title={t('rail.data')}><span class="k">{snap ? t(`context.${snap.context.kind}`) : '—'}</span></Head>
+    <input class="filter" type="search" bind:value={query} placeholder={t('explorer.filter')} spellcheck="false" />
+    <div class="chips">{@render categories()}</div>
+    <div class="plist">
+      {#if tab === 'data' && !needle}<DataView />
+      {:else}
+        {#each sections as s (s.id)}
+          <h3><span>{t(`section.${s.id}`)}</span></h3>
+          <div class="rows">
+            {#each s.defs as d (d.id)}
+              {const [v, unit] = $derived(split(snap?.fields[d.id]))}
+              <div class={['prow', snap?.fields[d.id]?.level, { empty: !snap?.fields[d.id] }]}>
+                <div class="names"><span>{fieldLongLabel(d, d.id)}</span><span class="pid">{d.id}</span></div>
+                <div class="pval">{v}{#if unit}<small>{unit}</small>{/if}</div>
+              </div>
+            {/each}
+          </div>
+        {:else}<p class="empty-note">{t('explorer.no_results')}</p>{/each}
+      {/if}
+    </div>
+  </div>
+{:else}
 <div class={['explorer', { bar }]}>
   {#if bar}
     <nav class="side">
@@ -138,6 +163,7 @@
     </div>
   </div>
 </div>
+{/if}
 
 <style>
   .explorer { height: 100%; min-height: 0; display: flex; gap: var(--gap); }
@@ -282,4 +308,24 @@
   /* Bar displays: less height for the context line, more for the fields */
   .bar .main { gap: var(--u); }
   .bar .grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--fs) * 13), 1fr)); }
+  /* Phones: one field per row. */
+  .pdata { height: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .pdata .filter { flex: none; width: 100%; min-height: 52px; font-size: 16px; }
+  .chips { flex: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .chips .cat { flex: none; font-size: 15px; font-weight: 600; border-radius: 8px; }
+  .chips .cat small { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--muted); }
+  .chips .cat.active { color: var(--accent-text); }
+  .plist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .plist h3 { margin: 10px 0 6px; }
+  .plist h3:first-child { margin-top: 0; }
+  .rows { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .prow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--line); }
+  .prow:first-child { border-top: 0; }
+  .names { display: flex; flex-direction: column; min-width: 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+  .pid { font-size: 14px; font-weight: 400; color: var(--muted); }
+  .pval { flex: 0 1 auto; text-align: right; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .pval small { margin-left: 4px; font-size: 14px; color: var(--muted); }
+  .prow.empty .pval { color: var(--dim); }
+  .prow.warning .pval { color: var(--warn); }
+  .prow.danger .pval, .prow.critical .pval { color: var(--danger); }
 </style>

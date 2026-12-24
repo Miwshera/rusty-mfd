@@ -17,6 +17,9 @@ export const profileParam: string | null = query.get('profile');
 /** The page runs in RustyMFD's own window (the app adds `app=1`): profiles chosen here resize it. */
 export const inAppWindow: boolean = query.get('app') === '1';
 
+/** A phone or tablet: the finger is its main pointer (a laptop with a touch screen is none). */
+export const touchDevice: boolean = matchMedia('(pointer: coarse)').matches;
+
 /** Snapshots per second, for weak devices: `?rate=5`. */
 export const rateParam: string | null = query.get('rate');
 

@@ -71,8 +71,12 @@
   .warning .value { color: var(--warn); }
   .danger .value { color: var(--danger); }
   .critical .value { color: var(--crit); animation: blink 0.8s steps(2) infinite; }
-  :global([data-phone='true']) .label { letter-spacing: 0.03em; text-transform: uppercase; }
-  :global([data-phone='true']) .size-m .value, :global([data-phone='true']) .size-l .value { font-size: var(--value, 28px); }
-  :global([data-phone='true']) .size-xl .value { font-size: var(--big, 48px); font-weight: 600; line-height: 1; }
-  :global([data-phone='true']) .unit { font-size: 15px; }
+  :global([data-hand='true']) .label { letter-spacing: 0.03em; text-transform: uppercase; }
+  :global([data-hand='true']) .size-m .value, :global([data-hand='true']) .size-l .value { font-size: var(--value, 28px); }
+  :global([data-hand='true']) .size-xl .value { font-size: var(--big, 48px); font-weight: 600; line-height: 1; }
+  :global([data-hand='true']) .unit { font-size: 15px; }
+  :global([data-tablet='true']) .size-l .value { font-size: calc(var(--fs) * 1.6); }
+  :global([data-tablet='true']) .size-xl .value { font-size: calc(var(--fs) * 3.4); }
+  :global([data-tablet='true']) .size-xl .label { display: none; }
+  :global([data-tablet='true']) .unit { font-size: max(14px, 0.55em); }
 </style>

@@ -1,9 +1,10 @@
 {
   "id": "tablet-portrait",
-  "name": "Tablet portrait",
+  "name": "Tablet",
   "width": 800,
   "height": 1280,
   "touch": true,
   "layout": "portrait",
+  "fill": true,
   "density": "comfortable"
 }

@@ -324,7 +324,7 @@ export const pl: Locale = {
     'settings.rail.bottom': 'Na dole',
     'settings.rail.left': 'Po lewej',
     'settings.rail.right': 'Po prawej',
-    'settings.rail.hint': 'Automatycznie: z boku na wyświetlaczach paskowych, na dole w pionie, w innych przypadkach na górze.',
+    'settings.rail.hint': 'Automatycznie: z boku na wyświetlaczach paskowych i tabletach w poziomie, na dole w pionie, w innych przypadkach na górze.',
     'settings.debug': 'Pasek debugowania',
     'settings.debug.off': 'Wyłączony',
     'settings.debug.top': 'Na górze',
@@ -484,6 +484,7 @@ export const pl: Locale = {
     'tray.quit': 'Zakończ',
     // Game actions (touch controls) and emotes.
     'panel.actions': 'Akcje',
+    'panel.controls': 'Sterowanie',
     'panel.character_actions': 'Akcje postaci',
     'panel.emotes': 'Emotki',
     'panel.env_location': 'Otoczenie i położenie',

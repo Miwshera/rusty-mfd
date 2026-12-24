@@ -67,7 +67,7 @@
   .flash { animation: blink 0.6s steps(2) infinite; }
   .off { color: var(--dim); }
   .empty { opacity: 0.4; }
-  :global([data-phone='true']) .ann { gap: 8px; }
-  :global([data-phone='true']) .cell { padding: 7px 0; letter-spacing: 0.03em; border-radius: 6px; }
-  :global([data-phone='true']) .off { color: var(--muted); }
+  :global([data-hand='true']) .ann { gap: 8px; }
+  :global([data-hand='true']) .cell { padding: 7px 0; letter-spacing: 0.03em; border-radius: 6px; }
+  :global([data-hand='true']) .off { color: var(--muted); }
 </style>

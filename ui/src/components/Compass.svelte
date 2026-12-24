@@ -135,4 +135,5 @@
   .empty .hdg { color: var(--dim); border-color: var(--line); background: none; }
   .empty .pointer { background: var(--dim); }
   .empty .pointer::before { border-top-color: var(--dim); }
+  :global([data-tablet='true']) .tape { height: calc(var(--fs) * 2); }
 </style>

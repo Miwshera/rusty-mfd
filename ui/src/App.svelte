@@ -30,6 +30,7 @@
   import DebugStrip from './components/DebugStrip.svelte';
   import { debugBar } from './lib/debugbar.svelte';
   import Phone from './screens/phone/Phone.svelte';
+  import Tablet from './screens/tablet/Tablet.svelte';
   import { awake } from './lib/awake.svelte';
 
   telemetry.start();
@@ -89,7 +90,7 @@
     if (onTap && isField(e.target)) (e.target as HTMLInputElement).blur();
   }
   const scale = $derived(canvas?.scale ?? 1);
-  const railAt = $derived(railPosition(rail.setting, display.layout));
+  const railAt = $derived(railPosition(rail.setting, display.layout, display.tablet));
   // Which pilot screen: some vehicles send no vehicle data (Seat), ground and hover vehicles get
   // their own (Ground), the rest fly (Pilot).
   const pilotScreen = $derived(pilotVariant(telemetry.snap));
@@ -97,7 +98,8 @@
   const canArrange = $derived(telemetry.link === 'unauthorized' || display.phone ? null : arrangeable(screen, pilotScreen));
   let aboutOpen = $state(false);
   $effect(() => {
-    if (profile) layout.load(profile.id);
+    // Tablets have panels of their own, so an arrangement of theirs, whatever the profile.
+    if (profile) layout.load(display.tablet ? 'tablet-portrait' : profile.id);
   });
   $effect(() => {
     document.documentElement.dataset.editing = String(layout.editing);
@@ -130,7 +132,8 @@
         {/if}
         {#key screen}
           <div class="screen" in:fade={{ duration: 120 }}>
-            {#if screen === 'offline'}<Offline />
+            {#if display.tablet && canArrange}<Tablet screen={canArrange} eva={screen === 'eva'} />
+            {:else if screen === 'offline'}<Offline />
             {:else if screen === 'menu'}<Menu />
             {:else if screen === 'on_foot'}<OnFoot />
             {:else if screen === 'eva'}<OnFoot eva />
@@ -146,7 +149,8 @@
         {/key}
         <UpdateBanner />
         <ActionHint />
-        <Alerts />
+        <!-- Tablets show it in the column of the values, so that it moves no button. -->
+        {#if !(display.tablet && canArrange)}<Alerts />{/if}
       </main>
     </div>
     {/if}

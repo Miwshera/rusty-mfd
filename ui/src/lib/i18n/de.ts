@@ -322,7 +322,7 @@ export const de: Locale = {
     'settings.rail.bottom': 'Unten',
     'settings.rail.left': 'Links',
     'settings.rail.right': 'Rechts',
-    'settings.rail.hint': 'Automatisch: seitlich bei Leisten-Displays, unten im Hochformat, sonst oben.',
+    'settings.rail.hint': 'Automatisch: seitlich bei Leisten-Displays und Tablets im Querformat, unten im Hochformat, sonst oben.',
     'settings.debug': 'Debug-Leiste',
     'settings.debug.off': 'Aus',
     'settings.debug.top': 'Oben',
@@ -493,6 +493,7 @@ export const de: Locale = {
     'tray.quit': 'Beenden',
     // Game actions (touch controls) and emotes.
     'panel.actions': 'Aktionen',
+    'panel.controls': 'Bedienung',
     'panel.character_actions': 'Charakter-Aktionen',
     'panel.emotes': 'Emotes',
     'panel.env_location': 'Umgebung & Ort',

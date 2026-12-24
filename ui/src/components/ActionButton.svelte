@@ -101,12 +101,12 @@
   .waiting { border-color: var(--info); color: var(--info); }
   .refused { border-color: var(--crit); color: #fecaca; background: color-mix(in srgb, var(--crit) 30%, var(--panel)); }
   /* Phones: the icon above the label, which may take two lines. */
-  :global([data-phone='true']) .action { flex-direction: column; gap: 3px; padding: 3px; letter-spacing: 0; border-color: var(--line); border-radius: 8px; }
-  :global([data-phone='true']) .action span { max-width: 100%; white-space: normal; text-align: center; line-height: 1.05; hyphens: auto; overflow-wrap: anywhere; }
-  :global([data-phone='true']) svg { width: 17px; height: 17px; color: var(--muted); }
-  :global([data-phone='true']) .toggle { padding-bottom: 12px; }
-  :global([data-phone='true']) .active { border-color: var(--accent); }
-  :global([data-phone='true']) .favourite { color: var(--info); border-color: var(--info); }
-  :global([data-phone='true']) .waiting { border-color: var(--info); }
-  :global([data-phone='true']) .refused { border-color: var(--crit); }
+  :global([data-hand='true']) .action { flex-direction: column; gap: 3px; padding: 3px; letter-spacing: 0; border-color: var(--line); border-radius: 8px; }
+  :global([data-hand='true']) .action span { max-width: 100%; white-space: normal; text-align: center; line-height: 1.05; hyphens: auto; overflow-wrap: anywhere; }
+  :global([data-hand='true']) svg { width: 17px; height: 17px; color: var(--muted); }
+  :global([data-hand='true']) .toggle { padding-bottom: 12px; }
+  :global([data-hand='true']) .active { border-color: var(--accent); }
+  :global([data-hand='true']) .favourite { color: var(--info); border-color: var(--info); }
+  :global([data-hand='true']) .waiting { border-color: var(--info); }
+  :global([data-hand='true']) .refused { border-color: var(--crit); }
 </style>

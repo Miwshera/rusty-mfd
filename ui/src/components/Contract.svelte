@@ -112,14 +112,27 @@
   .line .left.late { color: var(--crit); }
 
   /* High bars: the contract shares a column with other panels, its time stands in the head. */
-  :global(:is([data-tall='true'], [data-phone='true'])) .fill { background: var(--info); }
-  :global(:is([data-tall='true'], [data-phone='true'])) .full .title { font-size: calc(var(--fs) * 1.15); }
-  :global(:is([data-tall='true'], [data-phone='true'])) .full .obj { margin: 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-m); }
-  :global(:is([data-tall='true'], [data-phone='true'])) .full .obj .dot { display: none; }
-  :global(:is([data-tall='true'], [data-phone='true'])) .full .obj span:last-child { -webkit-line-clamp: 2; line-clamp: 2; }
-  :global(:is([data-tall='true'], [data-phone='true'])) .full .big { display: none; }
-  :global(:is([data-tall='true'], [data-phone='true'])) .full .meta { color: var(--info); }
-  :global(:is([data-tall='true'], [data-phone='true'])) .full .pct { color: inherit; }
-  :global([data-phone='true']) .full { gap: 6px; }
-  :global([data-phone='true']) .full .title { font-size: 17px; }
+  :global(:is([data-tall='true'], [data-hand='true'])) .fill { background: var(--info); }
+  :global(:is([data-tall='true'], [data-hand='true'])) .full .title { font-size: calc(var(--fs) * 1.15); }
+  :global(:is([data-tall='true'], [data-hand='true'])) .full .obj { margin: 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-m); }
+  :global(:is([data-tall='true'], [data-hand='true'])) .full .obj .dot { display: none; }
+  :global(:is([data-tall='true'], [data-hand='true'])) .full .obj span:last-child { -webkit-line-clamp: 2; line-clamp: 2; }
+  :global(:is([data-tall='true'], [data-hand='true'])) .full .big { display: none; }
+  :global(:is([data-tall='true'], [data-hand='true'])) .full .meta { color: var(--info); }
+  :global(:is([data-tall='true'], [data-hand='true'])) .full .pct { color: inherit; }
+  :global([data-hand='true']) .full { gap: 6px; }
+  :global([data-hand='true']) .full .title { font-size: 17px; }
+  /* Tablets: the count beside its bar. */
+  :global([data-tablet='true']) .full { gap: calc(var(--px) * 4); }
+  :global([data-tablet='true']) .full .title { font-size: calc(var(--fs) * 1.1); -webkit-line-clamp: 1; line-clamp: 1; }
+  :global([data-tablet='true']) .full .obj span:last-child { -webkit-line-clamp: 1; line-clamp: 1; }
+  :global([data-tablet='true']) .progress { flex-direction: row-reverse; align-items: center; gap: calc(var(--px) * 10); }
+  :global([data-tablet='true']) .progress .track { flex: 1; }
+  :global([data-tablet='true']) .pct { display: none; }
+  @container slot (min-height: 150px) {
+    :global([data-tablet='true']) .full { gap: calc(var(--px) * 9); }
+    :global([data-tablet='true']) .full .title { font-size: calc(var(--fs) * 1.3); -webkit-line-clamp: 2; line-clamp: 2; }
+    :global([data-tablet='true']) .full .obj { font-size: calc(var(--fs) * 1.1); }
+    :global([data-tablet='true']) .full .obj span:last-child { -webkit-line-clamp: 3; line-clamp: 3; }
+  }
 </style>

@@ -63,7 +63,13 @@ export const display = $state<{
   phone: boolean;
   /** That phone lies on its side. */
   wide: boolean;
-}>({ layout: 'wide', height: 1080, kind: 'monitor', touch: false, tall: false, phone: false, wide: false });
+  /** A tablet: screens of its own, too (screens/tablet). */
+  tablet: boolean;
+  /** Phone or tablet: they share the look of their controls. */
+  hand: boolean;
+  /** The canvas is higher than wide. */
+  upright: boolean;
+}>({ layout: 'wide', height: 1080, kind: 'monitor', touch: false, tall: false, phone: false, wide: false, tablet: false, hand: false, upright: false });
 
 /** Wider than this a phone lies on its side. By width alone: a keyboard on the screen may take half the height. */
 const PORTRAIT_PHONE = 560;
@@ -81,7 +87,10 @@ export function applyProfile(p: DisplayProfile, c: Canvas): void {
   display.phone = display.kind === 'phone';
   display.wide = display.phone && c.width >= PORTRAIT_PHONE;
   // Without the browser's bars a phone on its side is as flat as a touch bar, but it is none.
-  const layout = display.wide ? 'wide' : c.layout;
+  display.tablet = display.kind === 'tablet';
+  display.hand = display.phone || display.tablet;
+  display.upright = c.height > c.width;
+  const layout = display.wide ? 'wide' : display.tablet ? (display.upright ? 'portrait' : 'standard') : c.layout;
   display.layout = layout;
   const root = document.documentElement;
   root.style.setProperty('--w', `${c.width}px`);
@@ -90,10 +99,12 @@ export function applyProfile(p: DisplayProfile, c: Canvas): void {
   root.dataset.tall = String(display.tall);
   root.dataset.phone = String(display.phone);
   root.dataset.wide = String(display.wide);
+  root.dataset.tablet = String(display.tablet);
+  root.dataset.hand = String(display.hand);
+  root.dataset.beside = String(display.wide || (display.tablet && !display.upright));
   root.dataset.density = p.density;
   root.dataset.kind = display.kind;
-  // Larger tap targets come with the profile; phones and tablets keep their sizes until they get
-  // a design of their own.
+  // Larger tap targets come with the profile; phones and tablets have sizes of their own (app.css).
   root.dataset.touch = String(p.touch);
   root.dataset.fill = String(!!p.fill);
   document.title = `RustyMFD · ${p.name}`;

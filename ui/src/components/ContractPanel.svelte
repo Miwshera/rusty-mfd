@@ -15,7 +15,7 @@
 
 <Panel title={t('panel.contract')} stretch>
   {#snippet aside()}
-    {#if display.tall}
+    {#if display.tall || display.tablet}
       {#if left !== undefined}<span class={['tag', { crit: left < 300 }]}>{t('contract.left', { time: duration(left) })}</span>{/if}
     {:else if giver}<span class="tag">{giver}</span>{/if}
   {/snippet}

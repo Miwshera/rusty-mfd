@@ -90,4 +90,7 @@
     cursor: pointer;
   }
   .pages .current { color: var(--accent-text); border-color: var(--accent); }
+  :global([data-tablet='true']) .rest { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+  :global([data-tablet='true']) .favs { grid-template-columns: repeat(var(--favs), minmax(0, 1fr)); }
+  :global([data-tablet='true']) .emotes, :global([data-tablet='true']) .favs, :global([data-tablet='true']) .rest { gap: calc(var(--px) * 7); }
 </style>

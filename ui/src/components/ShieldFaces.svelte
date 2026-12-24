@@ -76,7 +76,7 @@
       {@render side(2, 'left', t('shield.left'))}
       {@render side(3, 'right', t('shield.right'))}
     {/if}
-  {:else if shown.length && display.phone}
+  {:else if shown.length && display.hand}
     <!-- One bubble has no sides; its level stands in their place. -->
     {@render side(0, 'back', fieldLabel(levelDef, 'shields'))}
   {/if}
@@ -121,9 +121,9 @@
   .pct { font-family: var(--font-display); font-size: calc(var(--fs) * 2.4); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
   .warning { color: var(--warn); }
   .danger, .critical { color: var(--danger); }
-  :global([data-phone='true']) .labels { grid-template: 'a front b' auto 'left ring right' auto 'c back d' auto / minmax(0, 1fr) auto minmax(0, 1fr); align-content: center; gap: 4px 2px; }
-  :global([data-phone='true']) .labels svg { width: var(--ring, 96px); height: var(--ring, 96px); max-height: none; }
-  :global([data-phone='true']) .side { padding: 0 3px; gap: 4px; }
-  :global([data-phone='true']) .name { letter-spacing: 0; }
-  :global([data-phone='true']) .v { font-size: var(--side, 15px); line-height: 1.1; }
+  :global([data-hand='true']) .labels { grid-template: 'a front b' auto 'left ring right' auto 'c back d' auto / minmax(0, 1fr) auto minmax(0, 1fr); align-content: center; gap: 4px 2px; }
+  :global([data-hand='true']) .labels svg { width: var(--ring, 96px); height: var(--ring, 96px); max-height: none; }
+  :global([data-hand='true']) .side { padding: 0 3px; gap: 4px; }
+  :global([data-hand='true']) .name { letter-spacing: 0; }
+  :global([data-hand='true']) .v { font-size: var(--side, 15px); line-height: 1.1; }
 </style>

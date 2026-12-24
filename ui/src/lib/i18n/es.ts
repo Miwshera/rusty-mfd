@@ -322,7 +322,7 @@ export const es: Locale = {
     'settings.rail.bottom': 'Abajo',
     'settings.rail.left': 'Izquierda',
     'settings.rail.right': 'Derecha',
-    'settings.rail.hint': 'Automática: al lado en pantallas de barra, abajo en vertical y arriba en las demás.',
+    'settings.rail.hint': 'Automática: al lado en pantallas de barra y tabletas en horizontal, abajo en vertical y arriba en las demás.',
     'settings.debug': 'Barra de depuración',
     'settings.debug.off': 'Desactivada',
     'settings.debug.top': 'Arriba',
@@ -493,6 +493,7 @@ export const es: Locale = {
     'tray.quit': 'Salir',
     // Game actions (touch controls) and emotes.
     'panel.actions': 'Acciones',
+    'panel.controls': 'Controles',
     'panel.character_actions': 'Acciones del personaje',
     'panel.emotes': 'Emotes',
     'panel.env_location': 'Entorno y ubicación',

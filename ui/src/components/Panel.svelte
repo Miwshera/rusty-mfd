@@ -116,4 +116,6 @@
     border-top: 1px solid var(--line);
     min-width: 0;
   }
+  :global([data-tablet='true']) .accent { border-color: var(--line); box-shadow: none; }
+  :global([data-tablet='true']) h2 { font-size: var(--fs-s); letter-spacing: 0.04em; }
 </style>

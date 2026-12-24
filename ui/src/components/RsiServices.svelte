@@ -42,7 +42,10 @@
   i { flex: none; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0.6em color-mix(in srgb, var(--lamp) 70%, transparent); }
   .level { font-size: var(--fs-s); color: var(--muted); }
   p { margin: 0; font-size: var(--fs-s); color: var(--accent-text); }
-  :global([data-phone='true']) ul { flex-direction: column; gap: 6px; }
-  :global([data-phone='true']) .level { margin-left: auto; }
-  :global([data-phone='true']) i { box-shadow: none; }
+  :global([data-hand='true']) ul { flex-direction: column; gap: 6px; }
+  :global([data-hand='true']) .level { margin-left: auto; }
+  :global([data-hand='true']) i { box-shadow: none; }
+  :global([data-tablet='true'][data-layout='portrait']) ul { flex-direction: row; flex-wrap: nowrap; }
+  :global([data-tablet='true'][data-layout='portrait']) li { flex: 1; min-width: 0; }
+  :global([data-tablet='true']) .rsi { margin: 0; }
 </style>

@@ -320,7 +320,7 @@ export const en = {
   'settings.rail.bottom': 'Bottom',
   'settings.rail.left': 'Left',
   'settings.rail.right': 'Right',
-  'settings.rail.hint': 'Automatic: at the side on bar displays, at the bottom in portrait, else on top.',
+  'settings.rail.hint': 'Automatic: at the side on bar displays and tablets in landscape, at the bottom in portrait, else on top.',
   'settings.debug': 'Debug strip',
   'settings.debug.off': 'Off',
   'settings.debug.top': 'Top',
@@ -490,6 +490,7 @@ export const en = {
   'tray.quit': 'Quit',
   // Game actions (touch controls) and emotes.
   'panel.actions': 'Actions',
+  'panel.controls': 'Controls',
   'panel.character_actions': 'Character actions',
   'panel.emotes': 'Emotes',
   'panel.env_location': 'Environment & location',

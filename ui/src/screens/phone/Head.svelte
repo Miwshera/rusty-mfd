@@ -20,4 +20,5 @@
   span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   :global([data-wide='true']) header { margin: 0; border: 1px solid var(--line); border-radius: 10px; }
+  :global([data-tablet='true']) header { margin: 0; border: 1px solid var(--line); border-radius: 8px; }
 </style>

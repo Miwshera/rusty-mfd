@@ -94,13 +94,13 @@
   .safe svg path:first-child { fill: color-mix(in srgb, #021f0d 15%, transparent); }
   .open { color: var(--accent-text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
   /* High bars: the badge as an outline, the place on a line of its own. */
-  :global(:is([data-tall='true'], [data-phone='true'])) .zone { font-size: var(--fs-m); font-weight: 600; padding: 0.55em 0.9em 0.55em 0.7em; border-width: 1px; }
-  :global(:is([data-tall='true'], [data-phone='true'])) .safe { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--panel)); }
-  :global(:is([data-tall='true'], [data-phone='true'])) .safe svg path:first-child { fill: none; }
-  :global(:is([data-tall='true'], [data-phone='true'])) .chip { font-size: var(--fs-m); }
-  :global(:is([data-tall='true'], [data-phone='true'])) .big { gap: calc(var(--u) * 1.2); }
-  :global(:is([data-tall='true'], [data-phone='true'])) .big .path { font-family: var(--font-body); font-size: var(--fs-m); font-weight: 400; }
-  :global(:is([data-tall='true'], [data-phone='true'])) .big .last { flex: 0 0 auto; width: 100%; font-size: calc(var(--fs) * 1.7); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  :global(:is([data-tall='true'], [data-hand='true'])) .zone { font-size: var(--fs-m); font-weight: 600; padding: 0.55em 0.9em 0.55em 0.7em; border-width: 1px; }
+  :global(:is([data-tall='true'], [data-hand='true'])) .safe { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--panel)); }
+  :global(:is([data-tall='true'], [data-hand='true'])) .safe svg path:first-child { fill: none; }
+  :global(:is([data-tall='true'], [data-hand='true'])) .chip { font-size: var(--fs-m); }
+  :global(:is([data-tall='true'], [data-hand='true'])) .big { gap: calc(var(--u) * 1.2); }
+  :global(:is([data-tall='true'], [data-hand='true'])) .big .path { font-family: var(--font-body); font-size: var(--fs-m); font-weight: 400; }
+  :global(:is([data-tall='true'], [data-hand='true'])) .big .last { flex: 0 0 auto; width: 100%; font-size: calc(var(--fs) * 1.7); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .chip {
     font-size: calc(var(--fs) * 1.1);
     font-weight: 500;
@@ -111,7 +111,17 @@
     background: var(--raised);
   }
   .crit { color: #fff; background: var(--crit); border-color: var(--crit); }
-  :global([data-phone='true']) .zone { font-size: 14px; padding: 6px 10px 6px 8px; letter-spacing: 0.03em; }
-  :global([data-phone='true']) .chip { font-size: 14px; }
-  :global([data-phone='true']) .big .last { font-size: 20px; white-space: normal; }
+  :global([data-hand='true']) .zone { font-size: 14px; padding: 6px 10px 6px 8px; letter-spacing: 0.03em; }
+  :global([data-hand='true']) .chip { font-size: 14px; }
+  :global([data-hand='true']) .big .last { font-size: 20px; white-space: normal; }
+  :global([data-tablet='true']) .loc { gap: calc(var(--px) * 6); }
+  :global([data-tablet='true']) .path { font-size: var(--fs); line-height: 1.2; }
+  :global([data-tablet='true']) .last { font-size: var(--fs-l); }
+  :global([data-tablet='true']) .zone { padding: calc(var(--px) * 5) calc(var(--px) * 9) calc(var(--px) * 5) calc(var(--px) * 7); }
+  :global([data-tablet='true']) .law { justify-content: space-between; }
+  @container slot (min-height: 150px) {
+    :global([data-tablet='true']) .loc:not(.inline) { gap: calc(var(--px) * 11); }
+    :global([data-tablet='true']) .loc:not(.inline) .path { white-space: normal; }
+    :global([data-tablet='true']) .loc:not(.inline) .last { font-size: calc(var(--fs) * 1.6); }
+  }
 </style>

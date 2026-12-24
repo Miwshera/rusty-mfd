@@ -21,7 +21,7 @@
   } = $props();
   const w = $derived(telemetry.snap?.data.weapons);
   // Groups that did not fit: the high bars say how many there are.
-  const hidden = $derived(display.tall && w ? Math.max(0, w.groups.length - max) : 0);
+  const hidden = $derived((display.tall || display.tablet) && w ? Math.max(0, w.groups.length - max) : 0);
   // Ground vehicles carry none: a 0 there is no warning.
   const ship = $derived(telemetry.snap?.context.kind === 'pilot' && telemetry.snap.context.vehicle === 'ship');
   const allReady = $derived(!!w && w.groups.length > 0 && w.groups.every((g) => g.ready === g.count));
@@ -138,8 +138,22 @@
   :global([data-tall='true']) .boxed .rdy { font-size: calc(var(--fs) * 1.6); }
   :global([data-tall='true']) .cm { padding-top: calc(var(--u) * 0.2); }
   .none { color: var(--dim); font-size: var(--fs-s); }
-  :global([data-phone='true']) .boxed ul { margin: 0; gap: 6px; }
-  :global([data-phone='true']) .boxed li { min-height: 40px; padding: 4px 10px; font-size: 15px; white-space: normal; line-height: 1.15; border-radius: 8px; }
-  :global([data-phone='true']) .size { min-width: 0; font-size: 15px; font-weight: 600; color: var(--muted); border: 0; background: none; }
-  :global([data-phone='true']) .rdy { font-size: 24px; }
+  :global([data-hand='true']) .boxed ul { margin: 0; gap: 6px; }
+  :global([data-hand='true']) .boxed li { min-height: 40px; padding: 4px 10px; font-size: 15px; white-space: normal; line-height: 1.15; border-radius: 8px; }
+  :global([data-hand='true']) .size { min-width: 0; font-size: 15px; font-weight: 600; color: var(--muted); border: 0; background: none; }
+  :global([data-hand='true']) .rdy { font-size: 24px; }
+  :global([data-tablet='true']) .boxed ul { flex: 1; min-height: 0; grid-auto-rows: minmax(calc(var(--px) * 40), calc(var(--px) * 64)); align-content: center; }
+  :global([data-tablet='true']) .boxed li { font-size: var(--fs); }
+  :global([data-tablet='true']) .cm { padding-top: 2px; }
+  /* A high place: larger rows. */
+  @container slot (min-height: 380px) {
+    :global([data-tablet='true']) .boxed ul { grid-auto-rows: minmax(calc(var(--px) * 40), calc(var(--px) * 100)); }
+    :global([data-tablet='true']) .boxed li { font-size: calc(var(--fs) * 1.12); }
+  }
+  /* A low place with switches below: flat rows. */
+  @container slot (max-height: 290px) {
+    :global([data-tablet='true']) .boxed:has(+ :global(.t-keys)) ul { grid-auto-rows: calc(var(--px) * 34); gap: calc(var(--px) * 5); }
+    :global([data-tablet='true']) .boxed:has(+ :global(.t-keys)) li { padding-block: 0; line-height: 1; min-height: 0; }
+    :global([data-tablet='true']) .boxed:has(+ :global(.t-keys)) .cm { line-height: 1; padding-top: calc(var(--px) * 4); }
+  }
 </style>

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The player's vitals. `full`: all four bars with heart rate, body temperature and
   // intoxication underneath (on foot); otherwise health, oxygen and heart rate (in a seat). High
-  // bars show hunger and thirst in a seat too, instead of the heart rate.
+  // bars and tablets show hunger and thirst in a seat too, instead of the heart rate.
   import Panel from './Panel.svelte';
   import Meter from './Meter.svelte';
   import Readout from './Readout.svelte';
@@ -10,6 +10,8 @@
   import { t } from '../lib/i18n/index.svelte';
 
   let { title, full = false, accent = false }: { title: string; full?: boolean; accent?: boolean } = $props();
+
+  const four = $derived(display.tall || display.tablet);
 
   // The head says what the oxygen alerts say (lib alerts.rs): breathing from the suit, or low.
   const alerts = $derived(telemetry.snap?.alerts ?? []);
@@ -30,14 +32,14 @@
   {/if}
 {/snippet}
 
-<Panel {title} {accent} stretch center foot={full || !display.tall ? details : undefined}>
+<Panel {title} {accent} stretch center foot={full || !four ? details : undefined}>
   {#snippet aside()}
     {#if o2 === 'crit'}<span class="tag crit">{t('head.o2_critical')}</span>
     {:else if o2 === 'warn'}<span class="tag warn">{t('head.suit_supply')}</span>
     {:else if o2 === 'thin'}<span class="tag warn">{t('alert.thin_air.title')}</span>{/if}
   {/snippet}
-  {#if full || display.tall}
-    <div class="cols bars">
+  {#if full || four}
+    <div class={['cols', 'bars', { alone: !full }]}>
       <Meter id="health" size="xl" />
       <Meter id="oxygen" size="xl" />
       <Meter id="hunger" size="xl" />
@@ -54,4 +56,12 @@
 <style>
   .bars { display: grid; gap: calc(var(--u) * 2.5) calc(var(--u) * 2); }
   .row :global(.readout) { flex-direction: row; align-items: baseline; justify-content: space-between; }
+  :global([data-tablet='true']) .tile { padding: 0; border: 0; background: none; }
+  /* Tablets: one below the other where the panel is high, and larger. */
+  @container slot (min-height: 315px) {
+    :global([data-tablet='true']) .bars { flex: 1; grid-template-columns: minmax(0, 1fr); align-content: space-evenly; }
+  }
+  @container slot (min-height: 230px) {
+    :global([data-tablet='true']) .alone { flex: 1; grid-template-columns: minmax(0, 1fr); align-content: space-evenly; }
+  }
 </style>

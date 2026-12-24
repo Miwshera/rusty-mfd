@@ -129,7 +129,8 @@ runs RustyMFD need no token.
 
 Phones and tablets fit the screens to themselves. Phones and 7" touch displays have screens of their
 own: a few large values and the buttons, everything else under **More**. Turn the phone as you like:
-upright the buttons stand below the values, on its side beside them. Other browsers without `profile=` use the default
+upright the buttons stand below the values, on its side beside them. Tablets show all of
+a situation on one page, in columns, on their side and upright; their panels can be arranged. Other browsers without `profile=` use the default
 profile chosen in **Setup**. A profile given with `--headless --profile` applies to all of them (not
 saved; choosing a default in Setup replaces it).
 

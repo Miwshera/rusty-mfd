@@ -29,12 +29,12 @@ class Rail {
 export const rail = new Rail();
 
 /**
- * The position for a layout. Auto: at the side on bar displays (height is scarce there), at the
+ * The position for a layout. Auto: at the side on bars and tablets (height is scarce there), at the
  * bottom in portrait (in reach of the thumb), else on top.
  */
-export function railPosition(setting: RailSetting, layout: Layout): RailPosition {
+export function railPosition(setting: RailSetting, layout: Layout, tablet = false): RailPosition {
   if (setting !== 'auto') return setting;
-  if (layout === 'bar') return 'left';
+  if (layout === 'bar' || (tablet && layout !== 'portrait')) return 'left';
   if (layout === 'portrait') return 'bottom';
   return 'top';
 }

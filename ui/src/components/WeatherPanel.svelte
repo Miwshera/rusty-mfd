@@ -135,4 +135,15 @@
   :global([data-phone='true']) .facts { margin-bottom: 0; }
   :global([data-phone='true']) .box { flex-direction: column; align-items: flex-start; padding: 8px 10px; }
   :global([data-wide='true']) .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :global([data-tablet='true']) .refresh { width: var(--hit); height: var(--hit); }
+  :global([data-tablet='true']) .report { justify-content: space-between; }
+  :global([data-tablet='true']) .now, :global([data-tablet='true']) .facts { margin: 0; }
+  :global([data-tablet='true']) .big { font-size: calc(var(--fs) * 4.4); }
+  :global([data-tablet='true']) .icon { font-size: calc(var(--fs) * 3); }
+  :global([data-tablet='true']) .box { flex-direction: column; align-items: flex-start; gap: calc(var(--px) * 4); padding: calc(var(--px) * 11); }
+  :global([data-tablet='true']) .val { font-size: calc(var(--fs) * 1.35); font-weight: 600; }
+  @container slot (min-height: 600px) {
+    :global([data-tablet='true']) .box { min-height: calc(var(--px) * 104); justify-content: center; }
+    :global([data-tablet='true']) .val { font-size: calc(var(--fs) * 1.6); }
+  }
 </style>

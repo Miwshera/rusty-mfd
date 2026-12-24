@@ -165,3 +165,26 @@ button, input, select { font: inherit; color: inherit; }
   --bar: 6px;
   --ctl: clamp(52px, calc(var(--h) * 0.076), 64px);
 }
+
+/* Tablets (screens/tablet): the sizes of the design (820 px on the short side), growing a little on
+   larger ones. --px is a pixel of the design, never less than a real one. */
+:root[data-tablet='true'][data-layout] {
+  --fs: clamp(14px, calc(min(var(--w), var(--h)) * 0.0185), 20px);
+  --px: max(1px, calc(var(--fs) / 15));
+  --u: calc(var(--px) * 6);
+  --hit: calc(var(--px) * 52);
+  --ctl: var(--hit);
+  --fs-xs: max(14px, calc(var(--fs) * 0.9));
+  --fs-s: max(14px, calc(var(--fs) * 0.92));
+  --fs-m: calc(var(--fs) * 1.03);
+  --fs-l: calc(var(--fs) * 1.2);
+  --fs-xl: calc(var(--fs) * 1.7);
+  --fs-xxl: calc(var(--fs) * 2.8);
+  --fs-hero: calc(var(--fs) * 3.4);
+  --pad: calc(var(--px) * 11);
+  --gap: calc(var(--px) * 9);
+  --radius: 8px;
+  --bar: 6px;
+  --rail-w: calc(var(--px) * 80);
+  --rail-h: calc(var(--px) * 62);
+}

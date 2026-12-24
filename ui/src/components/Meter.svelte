@@ -75,9 +75,15 @@
   .critical .fill { background: var(--crit); animation: blink 0.8s steps(2) infinite; }
   .warning .value { color: var(--warn); }
   .danger .value, .critical .value { color: var(--danger); }
-  :global([data-phone='true']) .meter { gap: 4px; }
-  :global([data-phone='true']) .label { letter-spacing: 0.03em; text-transform: uppercase; }
-  :global([data-phone='true']) .size-xl .value { font-size: var(--value, 28px); line-height: 0.92; }
-  :global([data-phone='true']) .size-xl .label { line-height: 1; }
-  :global([data-phone='true']) .track { height: 6px; background: var(--bg); }
+  :global([data-hand='true']) .meter { gap: 4px; }
+  :global([data-hand='true']) .label { letter-spacing: 0.03em; text-transform: uppercase; }
+  :global([data-hand='true']) .size-xl .value { font-size: var(--value, 28px); line-height: 0.92; }
+  :global([data-hand='true']) .size-xl .label { line-height: 1; }
+  :global([data-hand='true']) .track { height: 6px; background: var(--bg); }
+  :global([data-tablet='true']) .size-m .value { font-size: var(--fs-l); line-height: 1; }
+  :global([data-tablet='true']) .size-xl .value { font-size: calc(var(--fs) * 1.7); line-height: 1; }
+  @container slot (min-height: 440px) {
+    :global([data-tablet='true']) .size-xl .value { font-size: calc(var(--fs) * 2.2); }
+    :global([data-tablet='true']) .size-xl { --bar: 9px; }
+  }
 </style>

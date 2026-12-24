@@ -158,7 +158,8 @@
   // Three columns on monitors, a category list with one group at a time on bar displays,
   // one scrolling column on small and portrait screens.
   type Group = 'connection' | 'standby' | 'display' | 'device' | 'alerts' | 'devices' | 'actions' | 'updates';
-  const shape = $derived(display.phone ? 'phone' : display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
+  const beside = $derived(display.wide || display.tablet);
+  const shape = $derived(display.hand ? 'phone' : display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
   // Another screen may lead to one part.
   const target = nav.target;
   nav.target = null;
@@ -582,15 +583,15 @@
 
 {#if shape === 'phone'}
   <!-- Upright one after the other, on its side beside each other. -->
-  <div class={['settings', 'phone', { beside: display.wide }]}>
-    {#if display.wide || !groupOpen}
+  <div class={['settings', 'phone', { beside: beside }]}>
+    {#if beside || !groupOpen}
       <div class="pane">
         <Head title={t('rail.setup')}>
           {#if onabout}<button class="about" onclick={onabout} aria-label={t('about.open')}><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5" /></svg></button>{/if}
         </Head>
         <nav class="plist">
           {#each groups as g (g.id)}
-            <button class={{ current: display.wide && group === g.id }} onclick={() => ((group = g.id), (groupOpen = true))}>
+            <button class={{ current: beside && group === g.id }} onclick={() => ((group = g.id), (groupOpen = true))}>
               <span class="ptext"><span class="ptitle">{g.title}</span><span class="psum">{g.summary}</span></span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
             </button>
@@ -598,9 +599,9 @@
         </nav>
       </div>
     {/if}
-    {#if display.wide || groupOpen}
+    {#if beside || groupOpen}
       <div class="pane">
-        {#if !display.wide}<Head title={groups.find((g) => g.id === group)?.title ?? ''} onback={() => (groupOpen = false)} />{/if}
+        {#if !beside}<Head title={groups.find((g) => g.id === group)?.title ?? ''} onback={() => (groupOpen = false)} />{/if}
         {#key group}<div class="column">{@render groupPanels()}</div>{/key}
       </div>
     {/if}
@@ -836,6 +837,7 @@
   .phone, .pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
   .pane { flex: 1; }
   .phone.beside { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); }
+  :global([data-tablet='true']) .phone.beside { grid-template-columns: minmax(0, 0.45fr) minmax(0, 1fr); }
   .plist .current { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
   .plist .current .ptitle { color: var(--accent-text); }
   .phone .column, .plist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
@@ -846,8 +848,8 @@
   .psum { font-size: 14px; font-weight: 500; color: var(--muted); line-height: 1.25; }
   .about { width: 52px; padding: 0; margin-right: -12px; border: 0; background: none; }
   :global([data-phone='true']) .cols { grid-template-columns: minmax(0, 1fr); }
-  :global([data-phone='true']) label.check { min-height: 52px; }
-  :global([data-phone='true']) input:not([type='checkbox']), :global([data-phone='true']) select { font-size: 16px; min-width: 0; max-width: 100%; }
-  :global([data-phone='true']) .copy button { min-height: 52px; }
-  :global([data-phone='true']) [aria-expanded] { min-height: 52px; }
+  :global([data-hand='true']) label.check { min-height: 52px; }
+  :global([data-hand='true']) input:not([type='checkbox']), :global([data-hand='true']) select { font-size: 16px; min-width: 0; max-width: 100%; }
+  :global([data-hand='true']) .copy button { min-height: 52px; }
+  :global([data-hand='true']) [aria-expanded] { min-height: 52px; }
 </style>

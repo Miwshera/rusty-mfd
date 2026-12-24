@@ -142,14 +142,14 @@
   .na { text-decoration: line-through; color: var(--dim); background: transparent; }
   .empty { color: var(--dim); border-style: dashed; background: transparent; }
   /* Phones: the state on a second line, the bar of a switch below it. */
-  :global([data-phone='true']) .flags { grid-auto-rows: minmax(36px, auto); gap: 8px; }
-  :global([data-phone='true']) .flag { flex-direction: column; gap: 2px; padding: 4px 5px; letter-spacing: 0.02em; line-height: 1.05; white-space: normal; hyphens: auto; overflow-wrap: anywhere; border-radius: 8px; }
-  :global([data-phone='true']) .flag:not(.switch):not(.empty):not(.na):not(.on) { color: var(--text); }
-  :global([data-phone='true']) small { font-size: 14px; }
-  :global([data-phone='true']) .switch { min-height: 52px; padding-bottom: 12px; border-color: var(--line); }
-  :global([data-phone='true']) .switch::after { bottom: 5px; width: 28px; height: 4px; }
-  :global([data-phone='true']) .switch.on { border-color: var(--accent); }
-  :global([data-phone='true']) .switch.waiting { border-color: var(--info); }
-  :global([data-phone='true']) .switch.refused { border-color: var(--crit); }
-  :global([data-phone='true']) .na { text-decoration: none; border-style: dashed; }
+  :global([data-hand='true']) .flags { grid-auto-rows: minmax(36px, auto); gap: 8px; }
+  :global([data-hand='true']) .flag { flex-direction: column; gap: 2px; padding: 4px 5px; letter-spacing: 0.02em; line-height: 1.05; white-space: normal; hyphens: auto; overflow-wrap: anywhere; border-radius: 8px; }
+  :global([data-hand='true']) .flag:not(.switch):not(.empty):not(.na):not(.on) { color: var(--text); }
+  :global([data-hand='true']) small { font-size: 14px; }
+  :global([data-hand='true']) .switch { min-height: 52px; padding-bottom: 12px; border-color: var(--line); }
+  :global([data-hand='true']) .switch::after { bottom: 5px; width: 28px; height: 4px; }
+  :global([data-hand='true']) .switch.on { border-color: var(--accent); }
+  :global([data-hand='true']) .switch.waiting { border-color: var(--info); }
+  :global([data-hand='true']) .switch.refused { border-color: var(--crit); }
+  :global([data-hand='true']) .na { text-decoration: none; border-style: dashed; }
 </style>

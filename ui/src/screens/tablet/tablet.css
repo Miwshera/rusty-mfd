@@ -1,0 +1,64 @@
+/* Inside the panels of the tablet screens (Tablet.svelte). */
+.tablet .panel header { margin-bottom: calc(var(--px) * 7); }
+.tablet .body { gap: calc(var(--px) * 8); }
+/* The values share the free height. */
+.t-spread { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: calc(var(--px) * 4); }
+.t-spread > * { flex: none; }
+.t-three { display: grid; grid-template-columns: 1.25fr 1.35fr 0.7fr; gap: calc(var(--px) * 8); }
+.t-pairs { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: space-evenly; gap: calc(var(--px) * 6) calc(var(--px) * 14); }
+.t-note { margin: 0; text-align: center; line-height: 1.35; color: var(--muted); }
+.t-line .readout { flex-direction: row; align-items: baseline; justify-content: space-between; }
+.t-label { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.t-mode { font-family: var(--font-display); font-size: calc(var(--fs) * 2.1); font-weight: 600; line-height: 1; text-transform: uppercase; color: var(--accent); }
+
+/* Groups of buttons: equal tiles that share the height they get. */
+.t-keys { min-height: 0; display: flex; flex-direction: column; }
+.t-fill { flex: 1; }
+.t-fill > .controls, .t-fill > .grid { flex: 1; min-height: 0; grid-auto-rows: minmax(var(--hit), 1fr); }
+.tablet :is(.controls, .grid, .flags) { gap: calc(var(--px) * 7); }
+.tablet :is(.action, .flag, .controls .tile) { font-size: var(--fs-m); }
+.tablet .action svg { width: calc(var(--px) * 19); height: calc(var(--px) * 19); }
+.tablet .action { min-height: var(--hit); }
+.t-groups { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: calc(var(--px) * 8) calc(var(--px) * 7); }
+.t-group { grid-column: 1 / -1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--px) * 4); }
+.t-group.half { grid-column: span 1; }
+.t-who { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--px) * 8); }
+.t-who .t-mode { font-size: calc(var(--fs) * 3); }
+
+/* Lamps only show: flat, and quieter than the switches. */
+.t-lamps { flex: 1; min-height: 0; display: flex; }
+.t-lamps.t-low { flex: none; }
+.t-lamps .flags { flex: 1; grid-auto-rows: minmax(calc(var(--px) * 30), 1fr); gap: calc(var(--px) * 5); }
+.t-lamps .flag, .tablet .ann .cell { border-color: transparent; border-radius: 4px; }
+.t-lamps .flag { padding-block: 1px; }
+.t-lamps .flag.on { color: color-mix(in srgb, var(--accent-text) 80%, var(--muted)); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); }
+.t-lamps .flag:not(.on) { color: var(--muted) !important; }
+.t-lamps .empty { background: none; }
+.tablet .ann { gap: calc(var(--px) * 5); }
+.tablet .ann .cell { padding: calc(var(--px) * 5) 0; }
+
+/* The ship: the ring takes the room it finds, the names stay outside of it. */
+.t-ring { flex: 1; min-height: 0; container-type: size; }
+.t-ring > .shields { --side: calc(var(--fs) * 1.35); --ring: clamp(40px, min(100cqh - 3.4 * var(--fs), 100cqw - 11 * var(--fs)), 420px); height: 100%; }
+.t-large { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--px) * 8); }
+@container (min-height: 260px) { .t-ring > .shields { --side: calc(var(--fs) * 1.9); --ring: clamp(40px, min(100cqh - 5 * var(--fs), 100cqw - 11.5 * var(--fs)), 420px); } }
+/* Too low for the ship: the four sides alone, as figures. */
+@container (max-height: 95px) {
+  .t-ring .labels { grid-template: 'front back' auto 'left right' auto / 1fr 1fr !important; }
+  .t-ring .labels svg { display: none; }
+  .t-ring .labels .side { flex-direction: row; place-self: center; align-items: baseline; }
+}
+
+.tablet div.grid.grid { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+/* High places: larger figures. */
+@container slot (min-height: 320px) {
+  .t-pairs .size-l .value { font-size: calc(var(--fs) * 2.2) !important; }
+}
+@container slot (min-height: 280px) {
+  .t-who + .t-actions .action { min-height: calc(var(--px) * 84); }
+}
+/* Low: two lines of text still fit below the picture. */
+@container slot (max-height: 245px) {
+  .t-fill .action { gap: 1px; padding-block: 1px; }
+  .t-fill .action svg { width: calc(var(--px) * 15) !important; height: calc(var(--px) * 15) !important; }
+}

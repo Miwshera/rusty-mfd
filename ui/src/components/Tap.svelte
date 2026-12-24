@@ -56,7 +56,7 @@
   }
   .block { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
   /* On high bars the bar of a box sits inside its edge. */
-  :global([data-tall='true']) .block { padding-bottom: 0; }
+  :global(:is([data-tall='true'], [data-tablet='true'])) .block { padding-bottom: 0; }
   .tap::after {
     content: '';
     position: absolute;
@@ -84,7 +84,7 @@
     border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--panel));
     border-radius: calc(var(--radius) * 0.6);
   }
-  .tile::after, :global([data-tall='true']) .block::after { bottom: 6px; }
+  .tile::after, :global(:is([data-tall='true'], [data-tablet='true'])) .block::after { bottom: 6px; }
   .show { color: var(--text); border-color: var(--line); }
   .tap:global([data-pressed]) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
   .waiting { outline: 1px solid var(--info); outline-offset: 2px; }

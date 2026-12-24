@@ -136,4 +136,14 @@
   .compact .pair .track { flex: 1; }
   .qfuel { flex: 0 0 45%; }
   .phase-traveling .fill { box-shadow: 0 0 calc(var(--u) * 1.5) var(--info); }
+  /* Tablets: the column is narrow, so while traveling the steps give way to the destination. */
+  :global([data-tablet='true']) .compact { height: calc(var(--px) * 54); padding-inline: calc(var(--px) * 10); }
+  :global([data-tablet='true']) .phase-traveling .steps { display: none; }
+  :global([data-tablet='true']) .phase-traveling .dest { margin-left: 0; }
+  :global([data-tablet='true']) .phase-traveling .dist { flex: 1; }
+  :global([data-tablet='true']) .steps { letter-spacing: 0; gap: 0.35em; }
+  :global([data-tablet='true']) .fill { box-shadow: none; }
+  :global([data-tablet='true']) .state { flex: 1; min-width: 0; white-space: normal; line-height: 1.1; }
+  :global([data-tablet='true']) .phase-idle .row { gap: calc(var(--px) * 8); }
+  :global([data-tablet='true']) .qfuel { flex: 0 0 42%; }
 </style>

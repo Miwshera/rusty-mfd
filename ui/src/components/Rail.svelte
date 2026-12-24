@@ -168,4 +168,22 @@
   .ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
   .wait { background: var(--accent); }
   .bad { background: var(--crit); }
+  /* Tablets: equal parts from edge to edge, the part in use marked at the edge. */
+  :global([data-tablet='true']) .rail { gap: 0; padding: 0; }
+  :global([data-tablet='true']) button { position: relative; flex: 1 1 0; width: auto; max-height: none; min-height: var(--hit); padding: 2px; border: 0; border-radius: 0; gap: calc(var(--px) * 3); flex-direction: column; justify-content: center; box-shadow: 0 1px 0 var(--line), 1px 0 0 var(--line); }
+  :global([data-tablet='true']) .horizontal .auto { width: auto; justify-content: center; }
+  :global([data-tablet='true']) .horizontal .auto .lbl { flex: none; font-size: var(--fs-m); text-align: center; }
+  :global([data-tablet='true']) button.active { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 13%, var(--panel)); }
+  :global([data-tablet='true']) button.active::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--accent); }
+  :global([data-tablet='true']) .horizontal button.active::before { inset: 0 0 auto 0; width: auto; height: 2px; }
+  :global([data-tablet='true']) .lbl { font-size: var(--fs-m); text-transform: uppercase; letter-spacing: 0; }
+  :global([data-tablet='true']) .sub { letter-spacing: 0.02em; }
+  :global([data-tablet='true']) .dot { width: 8px; height: 8px; box-shadow: none; }
+  :global([data-tablet='true']) .horizontal .dot { position: absolute; top: 8px; left: 10px; }
+  :global([data-tablet='true']) .actions-on { position: absolute; z-index: 1; margin: 0; padding: 0; border: 0; font-size: 0; }
+  :global([data-tablet='true']) .left .actions-on { top: 7px; left: calc(var(--rail-w) - 15px); }
+  :global([data-tablet='true']) .horizontal .actions-on { font-size: 0; }
+  :global([data-tablet='true']) .actions-on .pip { width: 7px; height: 7px; }
+  :global([data-tablet='true']) .horizontal .actions-on { top: 9px; left: 24px; }
+  :global([data-tablet='true']) .rail { position: relative; }
 </style>

@@ -84,6 +84,9 @@
   .down .arrow { color: var(--accent-text); }
   .unit { font-size: 0.55em; color: var(--muted); margin-left: 0.2em; font-weight: 500; }
   .empty .value { color: var(--dim); }
-  :global([data-phone='true']) .value { font-size: 28px; }
-  :global([data-phone='true']) .unit { font-size: 15px; }
+  :global([data-hand='true']) .value { font-size: 28px; }
+  :global([data-hand='true']) .unit { font-size: 15px; }
+  :global([data-tablet='true']) .value { font-size: calc(var(--fs) * 1.6); }
+  :global([data-tablet='true']) .unit { font-size: max(14px, 0.55em); }
+  :global([data-tablet='true']) .arrow { font-size: max(14px, 0.5em); vertical-align: 0.15em; }
 </style>

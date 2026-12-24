@@ -21,3 +21,46 @@
 @container (min-height: 250px) { .p-room { display: block; } }
 @container (min-height: 350px) { .p-room2 { display: block; } }
 @container (max-height: 450px) { .p-room2.p-late { display: none; } }
+
+/* On its side (`display.wide`): navigation at the left, then the values, the buttons at the right
+   over the full height. Their rows share the height, so all of them stay in view. */
+.w-main { height: 100%; display: grid; grid-template-columns: var(--vals) minmax(0, 1fr); gap: 8px; }
+/* Below the place, or an alert in its stead (screens/phone/Phone measures it). */
+.w-vals { min-width: 0; min-height: 0; margin-top: calc(var(--top) + 8px); container-type: size; }
+.w-stack { --value: clamp(18px, 7.6cqh, 28px); --big: clamp(34px, 15cqh, 56px); height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.w-stack > * { flex: none; }
+.w-stack > .w-fill { flex: 1 1 0; min-height: 0; }
+.w-box { min-width: 0; padding: 5px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.w-bars { display: flex; flex-direction: column; justify-content: space-evenly; gap: clamp(2px, 1.6cqh, 8px); }
+.w-center { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.w-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.w-side > .controls { flex: 1; min-height: 0; grid-auto-rows: minmax(52px, 1fr); }
+.w-side > .w-fill { flex: 1 1 0; min-height: 0; }
+/* The shield ring takes the room it finds. */
+.w-ring { container-type: size; }
+.w-ring > * { --ring: clamp(36px, min(100cqh - 46px, 100cqw - 128px), 140px); height: 100%; }
+.w-ring.w-large > * { --side: 28px; --ring: clamp(60px, min(100cqh - 96px, 100cqw - 220px), 260px); }
+.w-note { height: 100%; display: grid; place-items: center; text-align: center; }
+/* Too low for the ship: the four sides alone, as figures. */
+@container (max-height: 84px) {
+  :root[data-wide='true'] .w-ring:not(.w-large) .labels { height: 100%; grid-template: 'front back' auto 'left right' auto / 1fr 1fr; }
+  :root[data-wide='true'] .w-ring:not(.w-large) .labels svg { display: none; }
+  :root[data-wide='true'] .w-ring:not(.w-large) .side { flex-direction: row; justify-content: center; align-items: baseline; }
+}
+:root[data-wide='true'] .p-cols { columns: 2; column-gap: 8px; }
+:root[data-wide='true'] .p-cols > * { break-inside: avoid; margin-bottom: 8px; }
+:root:not([data-wide='true']) .p-cols { display: contents; }
+:root:not([data-wide='true']) .p-cols > * { flex: none !important; }
+.w-stack > .panel:only-child { flex: 1; }
+:root[data-wide='true'] :is(.plist, .column, .chips) { scrollbar-width: none; }
+/* Narrow column: the weapon's name before its size, "ready" before the preset. */
+@container (max-width: 240px) {
+  :root[data-wide='true'] .w-stack .panel :is(.size, .tag:not(:last-child)) { display: none; }
+}
+:root[data-wide='true'] .controls :is(.action, .flag, .tile) { padding-left: 3px; padding-right: 3px; letter-spacing: 0; }
+@container (max-width: 240px) {
+  :root[data-wide='true'] .w-stack .boxed li { padding: 3px 7px; gap: 6px; font-size: 14px; }
+  :root[data-wide='true'] .w-stack .boxed .n { display: none; }
+}
+:root[data-wide='true'] .p-cols :is(.action, .flag, .tile) { padding-left: 2px; padding-right: 2px; letter-spacing: 0; }
+:root[data-wide='true'] .p-cols .tag { letter-spacing: 0; }

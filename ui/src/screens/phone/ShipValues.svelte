@@ -3,14 +3,22 @@
   // where room is short (`compact`), else the ring large with the bars below.
   import Meter from '../../components/Meter.svelte';
   import ShieldFaces from '../../components/ShieldFaces.svelte';
+  import { display } from '../../lib/profile.svelte';
   import { telemetry } from '../../lib/telemetry.svelte';
   import { t } from '../../lib/i18n/index.svelte';
 
-  let { compact = false }: { compact?: boolean } = $props();
+  /** `bars`: on its side, the ring stands elsewhere. */
+  let { compact = false, bars = false }: { compact?: boolean; bars?: boolean } = $props();
   const vehicle = $derived(telemetry.snap?.data.present.vehicle);
 </script>
 
-{#if !vehicle}
+{#if display.wide}
+  {#if vehicle && !bars}<div class="w-box w-fill w-ring"><ShieldFaces labels /></div>{/if}
+  <div class={['w-box', 'w-bars', { 'w-fill': bars || !vehicle }]}>
+    {#if vehicle}<Meter id="shields" size="xl" tone="info" /><Meter id="hull" size="xl" />
+    {:else}<p class="p-note">{t('ship.no_data')}</p>{/if}
+  </div>
+{:else if !vehicle}
   <div class="none"><p class="p-note">{t('ship.no_data')}</p></div>
 {:else if compact}
   <div class="compact">

@@ -127,8 +127,9 @@ your phone or tablet. The code contains the token, so do not show it in a stream
 stores the token after the first visit. Requests to `127.0.0.1`/`localhost` from the computer that
 runs RustyMFD need no token.
 
-Phones and tablets fit the screens to themselves. A phone held upright has screens of its own: a few
-large values, the buttons below, and everything else under **More** at the bottom. Other browsers without `profile=` use the default
+Phones and tablets fit the screens to themselves. Phones and 7" touch displays have screens of their
+own: a few large values and the buttons, everything else under **More**. Turn the phone as you like:
+upright the buttons stand below the values, on its side beside them. Other browsers without `profile=` use the default
 profile chosen in **Setup**. A profile given with `--headless --profile` applies to all of them (not
 saved; choosing a default in Setup replaces it).
 

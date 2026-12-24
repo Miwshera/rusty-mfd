@@ -1,7 +1,8 @@
 <script lang="ts">
   // Where the player is, in one line, with the shield of the armistice zone.
-  import { arenaMode } from '../../lib/format';
-  import { lastSeen, t } from '../../lib/i18n/index.svelte';
+  import { arenaMode, shortAmount } from '../../lib/format';
+  import { fieldLabel, lastSeen, t } from '../../lib/i18n/index.svelte';
+  import { display } from '../../lib/profile.svelte';
   import type { ScreenId } from '../../lib/nav.svelte';
   import { telemetry } from '../../lib/telemetry.svelte';
 
@@ -12,6 +13,10 @@
   const last = $derived(actor?.last_place);
   const cs = $derived(telemetry.field('crime_stat'));
   const arena = $derived(path.length ? null : arenaMode(telemetry.snap));
+  const pressure = $derived(telemetry.field('pressure')?.value);
+  const vacuum = $derived(pressure !== undefined && pressure < 1);
+  const balance = $derived(telemetry.field('uec')?.value);
+  const uec = $derived(balance === undefined ? '' : shortAmount(balance));
   const game = $derived(screen !== 'offline' && screen !== 'menu');
 </script>
 
@@ -22,7 +27,7 @@
   {:else}
     {#if last && path.length}
       <div class="stack">
-        <span class="small">{path[0]} · {lastSeen(last.age_s)}</span>
+        <span class="small"><span class="from">{path[0]} ·&nbsp;</span>{lastSeen(last.age_s)}</span>
         <span class="place">{last.name}</span>
       </div>
     {:else if path.length}
@@ -32,6 +37,13 @@
       </div>
     {:else}
       <span class="small">{arena ?? t('location.unknown')}</span>
+    {/if}
+    {#if display.wide && screen === 'eva'}
+      <div class="eva">
+        {#if vacuum}<span class="tag info">{t('head.vacuum')}</span>{/if}
+        <span class="small">{fieldLabel(telemetry.def('ambient_radiation'), 'ambient_radiation')} <b>{telemetry.text('ambient_radiation')}</b></span>
+        {#if uec}<span class="small">{t('location.balance')} <b>{uec}</b></span>{/if}
+      </div>
     {/if}
     <div class="law">
       {#if cs?.value}<span class="cs">CS {cs.text}</span>{/if}
@@ -72,4 +84,17 @@
   .safe { stroke: var(--ok); }
   .cs { padding: 2px 7px; border-radius: 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; color: #fff; background: var(--crit); }
   .standby { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+  .eva { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .eva .small { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; }
+  .eva b { font-family: var(--font-display); font-size: 20px; font-weight: 600; color: var(--text); }
+  /* On its side the line keeps one height, so the values below it stay where they are. */
+  :global([data-wide='true']) header { height: 46px; min-height: 46px; }
+  :global([data-wide='true']) .two .place { font-size: 16px; }
+  /* The smallest phones: the name may take two lines, the system stands on the second page. */
+  @container (max-width: 250px) {
+    .from { display: none; }
+    :global([data-wide='true']) .two { padding: 0 8px; }
+    :global([data-wide='true']) .two .place { font-size: 14px; line-height: 1.05; white-space: normal; }
+    :global([data-wide='true']) .two .small { line-height: 1.05; }
+  }
 </style>

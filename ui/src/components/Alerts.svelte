@@ -124,4 +124,12 @@
   @keyframes strip { 50% { background: color-mix(in srgb, var(--c) 72%, #fff); } }
   /* Narrow phones: the words need the width, the filled strip is sign enough. */
   @media (max-width: 379px) { :global([data-phone='true']) .text { margin-left: -2px; } :global([data-phone='true']) svg { display: none; } }
+  /* On its side the strip stands in the narrow column of the values. */
+  :global([data-wide='true']) .alert { min-height: 60px; }
+  @container (max-width: 250px) {
+    :global([data-wide='true']) .alert { padding-left: 8px; }
+    :global([data-wide='true']) strong { font-size: 16px; letter-spacing: 0; }
+    :global([data-wide='true']) svg, :global([data-wide='true']) .text span { display: none; }
+    :global([data-wide='true']) button { min-width: 62px; padding: 0 6px; }
+  }
 </style>

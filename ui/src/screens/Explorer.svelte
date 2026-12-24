@@ -328,4 +328,9 @@
   .prow.empty .pval { color: var(--dim); }
   .prow.warning .pval { color: var(--warn); }
   .prow.danger .pval, .prow.critical .pval { color: var(--danger); }
+  /* On its side: search and categories at the left, the rows at the right. */
+  :global([data-wide='true']) .pdata { display: grid; grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  :global([data-wide='true']) .pdata .plist { grid-column: 2; grid-row: 1 / -1; }
+  :global([data-wide='true']) .chips { flex-direction: column; min-height: 0; overflow: hidden auto; }
+  :global([data-wide='true']) .chips .cat { width: 100%; justify-content: space-between; }
 </style>

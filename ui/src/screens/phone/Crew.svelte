@@ -8,6 +8,8 @@
   import { t, value } from '../../lib/i18n/index.svelte';
   import { nav } from '../../lib/nav.svelte';
   import { telemetry } from '../../lib/telemetry.svelte';
+  import { display } from '../../lib/profile.svelte';
+  import ShieldFaces from '../../components/ShieldFaces.svelte';
   import Controls from './Controls.svelte';
   import Extras from './Extras.svelte';
   import ShipValues from './ShipValues.svelte';
@@ -16,6 +18,7 @@
   const mode = $derived(value(opMode?.replaceAll('_', ' ')) ?? t('crew.station'));
   const buttons = $derived(actions.on ? (MODE_ACTIONS[opMode ?? ''] ?? []) : []);
   const modes = $derived(MODES.filter((m) => actions.has(m.name)));
+  const ring = $derived(!buttons.length && !!telemetry.snap?.data.present.vehicle);
   let open = $state(false);
   // The sheet has done its work once the game changed the mode.
   $effect(() => {
@@ -24,33 +27,57 @@
   });
 </script>
 
-{#if !nav.more}
+{#snippet modeSwitch()}
+  {#if modes.length}
+    <button type="button" class="mode" aria-expanded={open} onclick={() => (open = true)}>
+      {t('crew.station_mode')}: {mode}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
+  {:else}<div class="mode show">{t('crew.station_mode')}: {mode}</div>{/if}
+{/snippet}
+
+{#snippet modeTiles()}
+  {#each modes as m (m.name)}
+    <ActionButton name={m.name} label={t(m.label)} active={m.mode === opMode} toggle />
+  {/each}
+{/snippet}
+
+{#if !nav.more && display.wide}
+  <div class="w-main">
+    <section class="w-vals"><div class="w-stack"><ShipValues bars={ring} /></div></section>
+    <div class="w-side">
+      {#if open}
+        <!-- The place of the buttons, so the values stay in view. Seven modes leave one tile to close it. -->
+        <div class="pick" role="dialog" aria-label={t('crew.station_mode')}>
+          {@render modeTiles()}
+          <button type="button" class="back" onclick={() => (open = false)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>{t('about.close')}</button>
+        </div>
+      {:else if buttons.length}
+        <Controls items={buttons.map((action) => ({ action }))} columns={buttons.length > 6 ? 4 : buttons.length === 4 ? 2 : 3} lead={modeSwitch} />
+      {:else}
+        {@render modeSwitch()}
+        {#if ring}<div class="w-box w-fill w-ring w-large"><ShieldFaces labels /></div>{/if}
+      {/if}
+    </div>
+  </div>
+{:else if !nav.more}
   <div class="p-main">
     <section class="p-values" style:--min="{buttons.length > 9 ? 66 : 250}px"><ShipValues compact={buttons.length > 9} /></section>
-    {#if modes.length}
-      <button type="button" class="mode" aria-expanded={open} onclick={() => (open = true)}>
-        {t('crew.station_mode')}: {mode}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-      </button>
-    {:else}<div class="mode show">{t('crew.station_mode')}: {mode}</div>{/if}
+    {@render modeSwitch()}
     <Controls items={buttons.map((action) => ({ action }))} columns={buttons.length === 4 ? 2 : 3} />
   </div>
 {:else}
-  <div class="p-more">
+  <div class="p-more"><div class="p-cols">
     {#if actions.on}<Panel title={t('panel.character_actions')}><Controls columns={2} items={SEATED.map((action) => ({ action }))} /></Panel>{/if}
     <Extras warnings vitals />
-  </div>
+  </div></div>
 {/if}
 
-{#if open}
+{#if open && !display.wide}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="shade" transition:fade={{ duration: 80 }} onclick={() => (open = false)}></div>
   <div class="sheet" role="dialog" aria-label={t('crew.station_mode')} transition:fly={{ y: 200, duration: 120 }}>
     <div class="title">{t('crew.station_mode')}</div>
-    <div class="modes">
-      {#each modes as m (m.name)}
-        <ActionButton name={m.name} label={t(m.label)} active={m.mode === opMode} toggle />
-      {/each}
-    </div>
+    <div class="modes">{@render modeTiles()}</div>
   </div>
 {/if}
 
@@ -83,4 +110,6 @@
   .title { margin-bottom: 12px; font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
   .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 60px; gap: 8px; }
   .modes > :global(:last-child:nth-child(odd)) { grid-column: 1 / -1; }
+  .pick { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(52px, 1fr); gap: 8px; }
+  .back { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-display); font-size: 15px; font-weight: 600; text-transform: uppercase; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 </style>

@@ -26,7 +26,7 @@
   const low = $derived(display.layout === 'bar' && display.height < 600);
 
   /** Short phones have the services on the second page (screens/phone/Standby). */
-  const short = $derived(display.phone && display.height < SHORT_PHONE);
+  const short = $derived(display.phone && (display.wide || display.height < SHORT_PHONE));
 
   const view = $derived.by(() => {
     if (telemetry.link === 'unauthorized')
@@ -154,4 +154,9 @@
   :global([data-phone='true']) .title { max-width: none; font-size: 34px; font-weight: 600; }
   :global([data-phone='true']) p { font-size: 15px; }
   :global([data-phone='true']) button { flex: 1 1 100%; min-height: 56px; }
+  :global([data-wide='true']) .main { gap: 8px; }
+  :global([data-wide='true']) .title { font-size: 28px; }
+  :global([data-wide='true']) p { font-size: 14px; line-height: 1.3; }
+  :global([data-wide='true']) .buttons { gap: 8px; margin: 0; }
+  :global([data-wide='true']) button { flex: 1 1 40%; min-height: 52px; padding: 2px 8px; font-size: 15px; line-height: 1.1; letter-spacing: 0.02em; }
 </style>

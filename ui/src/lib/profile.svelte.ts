@@ -59,9 +59,11 @@ export const display = $state<{
   touch: boolean;
   /** A high bar: it has layouts of its own. */
   tall: boolean;
-  /** A phone in portrait: it has screens of its own (screens/phone). */
+  /** A phone or 7" display: it has screens of its own (screens/phone). */
   phone: boolean;
-}>({ layout: 'wide', height: 1080, kind: 'monitor', touch: false, tall: false, phone: false });
+  /** That phone lies on its side. */
+  wide: boolean;
+}>({ layout: 'wide', height: 1080, kind: 'monitor', touch: false, tall: false, phone: false, wide: false });
 
 /** Wider than this a phone lies on its side. By width alone: a keyboard on the screen may take half the height. */
 const PORTRAIT_PHONE = 560;
@@ -70,20 +72,24 @@ const PORTRAIT_PHONE = 560;
 const anyTouch = matchMedia('(any-pointer: coarse)').matches;
 
 export function applyProfile(p: DisplayProfile, c: Canvas): void {
-  display.layout = c.layout;
   display.height = c.height;
   // A profile that fills the window fits any display, so the device has to say it.
   display.touch = p.touch || (!!p.fill && anyTouch);
   const finger = p.touch || (!!p.fill && touchDevice);
   display.kind = kindOf(c.width, c.height, finger, c.layout);
   display.tall = display.kind === 'bar';
-  display.phone = display.kind === 'phone' && c.width < PORTRAIT_PHONE;
+  display.phone = display.kind === 'phone';
+  display.wide = display.phone && c.width >= PORTRAIT_PHONE;
+  // Without the browser's bars a phone on its side is as flat as a touch bar, but it is none.
+  const layout = display.wide ? 'wide' : c.layout;
+  display.layout = layout;
   const root = document.documentElement;
   root.style.setProperty('--w', `${c.width}px`);
   root.style.setProperty('--h', `${c.height}px`);
-  root.dataset.layout = c.layout;
+  root.dataset.layout = layout;
   root.dataset.tall = String(display.tall);
   root.dataset.phone = String(display.phone);
+  root.dataset.wide = String(display.wide);
   root.dataset.density = p.density;
   root.dataset.kind = display.kind;
   // Larger tap targets come with the profile; phones and tablets keep their sizes until they get

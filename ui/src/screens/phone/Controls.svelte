@@ -15,23 +15,31 @@
   // stays as a dashed tile. Without game actions only the lamps remain, to read.
   import ActionButton from '../../components/ActionButton.svelte';
   import Flags from '../../components/Flags.svelte';
+  import type { Snippet } from 'svelte';
   import { actions } from '../../lib/actions.svelte';
   import { SWITCHES } from '../../lib/actionlists';
   import { press } from '../../lib/press';
   import { t } from '../../lib/i18n/index.svelte';
 
-  let { items, columns = 3 }: { items: Control[]; columns?: 2 | 3 } = $props();
+  /** `lead`: a wide first control, with the room that is left in its row. */
+  let { items, columns = 3, lead }: { items: Control[]; columns?: 2 | 3 | 4; lead?: Snippet } = $props();
 
   const shown = $derived(actions.on ? items : items.filter((c) => !('action' in c)));
+  // The nine lamps that remain without game actions fill three columns better than four.
+  const cols = $derived(columns === 4 && !lead && shown.length === 9 ? 3 : columns);
   // Six tracks, so that a last row of two fills the width as well.
+  const tracks = $derived(cols === 4 ? 4 : 6);
   const span = (i: number) => {
-    const rest = shown.length % columns;
-    return i >= shown.length - rest && rest === columns - 1 ? 6 / rest : 6 / columns;
+    if (cols === 4) return 1;
+    const rest = shown.length % cols;
+    return i >= shown.length - rest && rest === cols - 1 ? 6 / rest : 6 / cols;
   };
+  const leadSpan = $derived(cols === 4 && shown.length % 4 ? 4 - (shown.length % 4) : tracks);
 </script>
 
-{#if shown.length}
-  <div class="controls">
+{#if shown.length || lead}
+  <div class={['controls', { headed: lead && leadSpan === tracks }]} style:--tracks={tracks}>
+    {#if lead}<div class="slot" style:grid-column="span {leadSpan}">{@render lead()}</div>{/if}
     {#each shown as c, i ('lamp' in c ? c.lamp : 'action' in c ? c.action.name : c.cycle)}
       <div class="slot" style:grid-column="span {span(i)}">
         {#if 'lamp' in c}<Flags ids={[c.lamp]} columns={1} actions={SWITCHES} />
@@ -49,7 +57,8 @@
 {/if}
 
 <style>
-  .controls { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(var(--ctl), auto); gap: 8px; }
+  .controls { display: grid; grid-template-columns: repeat(var(--tracks), minmax(0, 1fr)); grid-auto-rows: minmax(var(--ctl), auto); gap: 8px; }
+  :global([data-wide='true']) .headed { grid-template-rows: minmax(52px, 88px); }
   .slot { display: grid; min-width: 0; }
   .slot :global(.flags) { grid-auto-rows: 1fr; }
   .tile {

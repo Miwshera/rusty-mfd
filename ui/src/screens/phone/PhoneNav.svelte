@@ -80,4 +80,11 @@
   .wait { background: var(--accent); }
   .taps { position: absolute; top: 5px; right: 8px; background: var(--accent); }
   svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  /* On its side: a column at the left, the height is too precious for a line. */
+  :global([data-wide='true']) nav { flex-direction: column; width: 80px; border-top: 0; border-right: 1px solid var(--line); padding: 0; }
+  :global([data-wide='true']) button { flex: 1 1 0; width: 100%; height: auto; min-height: 52px; letter-spacing: 0; border-top: 0; border-left: 2px solid transparent; border-bottom: 1px solid var(--line); }
+  :global([data-wide='true']) button:last-child { border-bottom: 0; }
+  :global([data-wide='true']) .active { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  :global([data-wide='true']) button { padding: 0; }
+  :global([data-wide='true']) .name { gap: 2px; }
 </style>

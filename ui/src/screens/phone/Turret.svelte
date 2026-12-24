@@ -8,30 +8,51 @@
   import { t, value } from '../../lib/i18n/index.svelte';
   import { nav } from '../../lib/nav.svelte';
   import { telemetry } from '../../lib/telemetry.svelte';
+  import { display } from '../../lib/profile.svelte';
+  import ShieldFaces from '../../components/ShieldFaces.svelte';
   import Extras from './Extras.svelte';
   import ShipValues from './ShipValues.svelte';
 
   /** More groups than this stand on the second page. */
-  const MAX = 3;
+  const MAX = $derived(display.wide && display.height < 370 ? 2 : 3);
+  const ship = $derived(!!telemetry.snap?.data.present.vehicle);
   const armed = $derived(hasWeapons(telemetry.snap));
   const groups = $derived(telemetry.snap?.data.weapons?.groups.length ?? 0);
   const mode = $derived(value(telemetry.snap?.sub.operator_mode?.replaceAll('_', ' ')));
   const FIRE = ['turret_light_amp', 'wpn_gimbal', 'wpn_stagger', 'wpn_prec_lines', 'wpn_lag_pip', 'wpn_single_pip'];
 </script>
 
-{#if !nav.more}
+{#snippet weapons()}
+  <Panel title={t(armed ? 'panel.weapons' : 'panel.turret')}>
+    {#snippet aside()}{#if armed}{#if display.wide && groups > MAX}<span class="rest">+{groups - MAX}</span>{/if}<WeaponsHead />{/if}{/snippet}
+    {#if armed}
+      <Weapons max={MAX} head={false} boxed countermeasures={false} />
+      {#if !display.wide && groups > MAX}<span class="rest">+{groups - MAX}</span>{/if}
+    {:else}<div class="mode">{mode ?? t('panel.turret')}</div>{/if}
+  </Panel>
+{/snippet}
+
+{#if !nav.more && display.wide}
+  <div class="w-main">
+    <section class="w-vals">
+      <div class="w-stack">
+        {@render weapons()}
+        {#if ship}<ShipValues bars />{/if}
+      </div>
+    </section>
+    <div class="w-side">
+      <div class="w-box w-fill w-ring w-large">
+        {#if ship}<ShieldFaces labels />{:else}<div class="w-note"><p class="p-note">{t('ship.no_data')}</p></div>{/if}
+      </div>
+    </div>
+  </div>
+{:else if !nav.more}
   <div class="p-main">
-    <Panel title={t(armed ? 'panel.weapons' : 'panel.turret')}>
-      {#snippet aside()}{#if armed}<WeaponsHead />{/if}{/snippet}
-      {#if armed}
-        <Weapons max={MAX} head={false} boxed countermeasures={false} />
-        {#if groups > MAX}<span class="rest">+{groups - MAX}</span>{/if}
-      {:else}<div class="mode">{mode ?? t('panel.turret')}</div>{/if}
-    </Panel>
+    {@render weapons()}
     <section class="p-values" style:--min="250px"><ShipValues /></section>
   </div>
 {:else}
-  <div class="p-more">
+  <div class="p-more"><div class="p-cols">
     {#if groups > MAX}
       <Panel title={t('panel.weapons')}>
         {#snippet aside()}<WeaponsHead />{/snippet}
@@ -40,7 +61,7 @@
     {/if}
     <Panel title={t('panel.fire_control')}><Flags ids={FIRE} columns={3} /></Panel>
     <Extras warnings vitals />
-  </div>
+  </div></div>
 {/if}
 
 <style>

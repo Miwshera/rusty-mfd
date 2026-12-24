@@ -134,4 +134,5 @@
   :global([data-phone='true']) .now { margin-top: 0; }
   :global([data-phone='true']) .facts { margin-bottom: 0; }
   :global([data-phone='true']) .box { flex-direction: column; align-items: flex-start; padding: 8px 10px; }
+  :global([data-wide='true']) .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 </style>

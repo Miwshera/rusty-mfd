@@ -12,6 +12,7 @@
   import { fieldLabel, t, value } from '../../lib/i18n/index.svelte';
   import { nav } from '../../lib/nav.svelte';
   import { telemetry } from '../../lib/telemetry.svelte';
+  import { display } from '../../lib/profile.svelte';
   import Controls, { type Control } from './Controls.svelte';
   import Extras from './Extras.svelte';
   import Quantum from './Quantum.svelte';
@@ -39,27 +40,43 @@
     { lamp: 'ifcs_coupled' }, { lamp: 'ifcs_speed_limiter' }, action('v_invoke_ping'),
     action('v_scanning_trigger_scan'), action('v_target_hail'), action('mobiglas'),
   ]);
+  const quantum: Control = { action: { name: 'v_toggle_qdrive_engagement', label: 'act.quantum_drive', icon: 'rocket' } };
+  // On its side four rows of four: one place more, for the quantum drive.
+  const wide = $derived<Control[]>([main[0], main[1], main[2], main[3], main[4], main[5], quantum, main[14], main[6], main[7], main[8], main[10], main[9], main[11], main[12], main[13]]);
   const more = $derived<Control[]>([
     action('v_toggle_docking_request'), action('v_ifcs_reset_gmeter_max'), action('v_starmap'),
-    { action: { name: 'v_toggle_qdrive_engagement', label: 'act.quantum_drive', icon: 'rocket' } },
+    ...(display.wide ? [] : [quantum]),
   ]);
   const heading = $derived(planetBelow(snap));
 </script>
 
-{#if !nav.more}
+{#snippet bars()}
+  {#if ship && snap?.sub.quantum}<Quantum />
+  {:else}
+    <Meter id="hull" size="xl" />
+    <Meter id="h2_fuel" size="xl" />
+    {#if ship}<Meter id="qt_fuel" size="xl" tone="info" />{/if}
+  {/if}
+{/snippet}
+
+{#if !nav.more && display.wide}
+  <div class="w-main">
+    <section class="w-vals">
+      <div class="w-stack">
+        <div class="w-box speed" style:--fit={fit}><Readout id="speed" size="xl" /></div>
+        {#if ship}<div class="w-box w-fill w-ring"><ShieldFaces labels /></div>{/if}
+        <div class={['w-box', 'w-bars', 'three', { 'w-fill': !ship }]}>{@render bars()}</div>
+      </div>
+    </section>
+    <div class="w-side"><Controls items={wide} columns={4} /></div>
+  </div>
+{:else if !nav.more}
   <div class="p-main">
     <section class="p-values" style:--min="134px">
       <div class={['two', { ship }]}>
         <div class="left" style:--fit={fit}>
           <Readout id="speed" size="xl" />
-          <div class="bars">
-            {#if ship && snap?.sub.quantum}<Quantum />
-            {:else}
-              <Meter id="hull" size="xl" />
-              <Meter id="h2_fuel" size="xl" />
-              {#if ship}<Meter id="qt_fuel" size="xl" tone="info" />{/if}
-            {/if}
-          </div>
+          <div class="bars">{@render bars()}</div>
         </div>
         {#if ship}<ShieldFaces labels />{/if}
       </div>
@@ -67,7 +84,7 @@
     <Controls items={main} />
   </div>
 {:else}
-  <div class="p-more">
+  <div class="p-more"><div class="p-cols">
     <Panel title={t('panel.navigation')}>
       <div class="p-pairs">
         <Readout id="radar_alt" size="l" />
@@ -77,14 +94,14 @@
       </div>
       <Meter id="boost_reserves" size="xl" />
       <Controls columns={2} items={[{ lamp: 'ifcs_g_safe' }, { lamp: 'ifcs_esp' }, { lamp: 'ifcs_gravity_comp' }, { lamp: 'doors_lock' }]} />
-      {#if actions.on && ship}<Controls columns={2} items={more} />{/if}
+      {#if actions.on && ship}<Controls columns={display.wide ? 3 : 2} items={more} />{/if}
     </Panel>
     <WeaponsBox countermeasures />
     <Extras warnings />
     <Panel title={t('panel.systems')}>
       <Flags ids={['pwr_plants', 'pwr_coolers', 'pwr_life_support', 'pwr_sensors', 'pwr_shield_emitters', 'pwr_gravity_gen', 'ifcs_prox_assist', 'ifcs_cruise', 'boost_engaged', 'is_landed']} columns={3} />
     </Panel>
-  </div>
+  </div></div>
 {/if}
 
 <style>
@@ -101,4 +118,10 @@
     .bars { gap: 2px; min-height: 0; }
     .two.ship { --ring: 58px; }
   }
+  /* On its side: label and figure in one line. */
+  .speed { --big: calc(clamp(34px, 15cqh, 56px) * var(--fit)); padding: 2px 10px; }
+  .speed :global(.readout) { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6px; }
+  @container (max-width: 240px) { .speed :global(.readout .label) { display: none; } }
+  /* The jump takes the place of the bars: the same height, so the ship above does not move. */
+  .three { min-height: calc(3 * (var(--value) + 9px) + 2 * clamp(2px, 1.6cqh, 8px) + 12px); }
 </style>

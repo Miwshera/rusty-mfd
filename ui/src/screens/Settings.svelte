@@ -581,22 +581,28 @@
 {/snippet}
 
 {#if shape === 'phone'}
-  <div class="settings phone">
-    {#if groupOpen}
-      <Head title={groups.find((g) => g.id === group)?.title ?? ''} onback={() => (groupOpen = false)} />
-      <div class="column">{@render groupPanels()}</div>
-    {:else}
-      <Head title={t('rail.setup')}>
-        {#if onabout}<button class="about" onclick={onabout} aria-label={t('about.open')}><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5" /></svg></button>{/if}
-      </Head>
-      <nav class="plist">
-        {#each groups as g (g.id)}
-          <button onclick={() => ((group = g.id), (groupOpen = true))}>
-            <span class="ptext"><span class="ptitle">{g.title}</span><span class="psum">{g.summary}</span></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-          </button>
-        {/each}
-      </nav>
+  <!-- Upright one after the other, on its side beside each other. -->
+  <div class={['settings', 'phone', { beside: display.wide }]}>
+    {#if display.wide || !groupOpen}
+      <div class="pane">
+        <Head title={t('rail.setup')}>
+          {#if onabout}<button class="about" onclick={onabout} aria-label={t('about.open')}><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5" /></svg></button>{/if}
+        </Head>
+        <nav class="plist">
+          {#each groups as g (g.id)}
+            <button class={{ current: display.wide && group === g.id }} onclick={() => ((group = g.id), (groupOpen = true))}>
+              <span class="ptext"><span class="ptitle">{g.title}</span><span class="psum">{g.summary}</span></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          {/each}
+        </nav>
+      </div>
+    {/if}
+    {#if display.wide || groupOpen}
+      <div class="pane">
+        {#if !display.wide}<Head title={groups.find((g) => g.id === group)?.title ?? ''} onback={() => (groupOpen = false)} />{/if}
+        {#key group}<div class="column">{@render groupPanels()}</div>{/key}
+      </div>
     {/if}
   </div>
 {:else if shape === 'bar'}
@@ -827,7 +833,11 @@
   .copy button { min-height: 0; padding: 0 calc(var(--u) * 1.8); font-size: var(--fs-s); }
   :global([data-tall='true']) .copy button { min-height: var(--hit); }
   /* Phones: a list of large rows, and one group at a time below its title. */
-  .phone { display: flex; flex-direction: column; gap: 8px; }
+  .phone, .pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+  .pane { flex: 1; }
+  .phone.beside { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); }
+  .plist .current { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .plist .current .ptitle { color: var(--accent-text); }
   .phone .column, .plist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
   .phone svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .plist button { flex: none; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 12px; text-align: left; text-transform: none; letter-spacing: 0; border-color: var(--line); border-radius: 10px; }

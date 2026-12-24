@@ -14,6 +14,8 @@
 mod autostart;
 mod console;
 #[cfg(all(windows, feature = "gui"))]
+mod displays;
+#[cfg(all(windows, feature = "gui"))]
 mod foreground;
 #[cfg(feature = "gui")]
 mod gui;

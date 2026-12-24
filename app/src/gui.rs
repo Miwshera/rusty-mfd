@@ -1,6 +1,10 @@
 //! The Tauri window. It loads the UI from the integrated web server, so the window and every
 //! browser show the same thing, and places itself on the display the profile describes.
 
+#[cfg(windows)]
+use std::sync::atomic::AtomicU32;
+#[cfg(any(windows, test))]
+use std::sync::atomic::AtomicU64;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 use std::time::Duration;
@@ -174,6 +178,75 @@ fn place(
     Ok(right)
 }
 
+/// Position and size of the window.
+#[cfg(any(windows, test))]
+type Rect = (i32, i32, u32, u32);
+
+/// The monitor that the fullscreen window should cover but does not. Windows moves and resizes
+/// windows when the displays change, for example at login, and not always to the pixel.
+///
+/// `home` is the monitor the window belongs on. After a change of the displays it goes back
+/// there; otherwise it stays on `current`, where the user may have moved it. While its home is
+/// `missing`, it is left alone.
+#[cfg(any(windows, test))]
+fn uncovered(
+    monitors: &[MonitorRef],
+    changed: bool,
+    home: Option<usize>,
+    missing: bool,
+    current: Option<usize>,
+    window: Rect,
+) -> Option<usize> {
+    if missing {
+        return None;
+    }
+    let target = if changed { home.or(current) } else { current }?;
+    let m = monitors.get(target)?;
+    ((m.x, m.y, m.width, m.height) != window).then_some(target)
+}
+
+/// Turns a burst of notices into one action, once none has come for a while.
+#[cfg(any(windows, test))]
+#[derive(Default)]
+struct Quiet {
+    notices: AtomicU64,
+    waiting: AtomicBool,
+}
+
+#[cfg(any(windows, test))]
+impl Quiet {
+    /// Takes a notice. True if the caller is to wait with [`Quiet::settled`]; else someone does.
+    fn notice(&self) -> bool {
+        self.notices.fetch_add(1, Ordering::SeqCst);
+        !self.waiting.swap(true, Ordering::SeqCst)
+    }
+
+    async fn settled(&self, pause: Duration) {
+        loop {
+            let seen = self.notices.load(Ordering::SeqCst);
+            tokio::time::sleep(pause).await;
+            if self.notices.load(Ordering::SeqCst) != seen {
+                continue;
+            }
+            self.waiting.store(false, Ordering::SeqCst);
+            // A notice in between saw us still waiting: it counts on us.
+            if self.notices.load(Ordering::SeqCst) == seen
+                || self.waiting.swap(true, Ordering::SeqCst)
+            {
+                return;
+            }
+        }
+    }
+}
+
+/// How long the window and the displays must be left alone before the window is checked: Windows
+/// may still be arranging them.
+#[cfg(windows)]
+const FIT_PAUSE: Duration = Duration::from_secs(2);
+/// Corrections in a row that may fail before we give up until the displays change again.
+#[cfg(windows)]
+const FIT_TRIES: u32 = 3;
+
 /// How often and how many times to look for the window's monitor when it is missing at the start:
 /// at login, a display can turn up later than RustyMFD.
 const MONITOR_CHECK: Duration = Duration::from_secs(2);
@@ -199,6 +272,15 @@ struct AppWindow {
     placed: AtomicBool,
     /// On a substitute monitor, until the right one turns up.
     waiting: AtomicBool,
+    /// Notices that the window or the displays changed.
+    #[cfg(windows)]
+    changes: Quiet,
+    /// The displays when the window was last checked.
+    #[cfg(windows)]
+    displays: Mutex<Vec<MonitorRef>>,
+    /// Corrections since the window last covered its monitor.
+    #[cfg(windows)]
+    fit_tries: AtomicU32,
     /// The page shows text fields: the window needs the keyboard.
     keyboard: AtomicBool,
     /// The page was told to ask what closing should do and has not answered yet.
@@ -283,6 +365,88 @@ impl AppWindow {
         })
     }
 
+    /// A window that fits any monitor and has no place of its own misses none.
+    fn belongs(&self, last: Option<&MonitorRef>) -> bool {
+        self.monitor.is_some() || last.is_some() || !self.shown().fill
+    }
+
+    /// The window or the displays changed: checks the fullscreen window once that is over.
+    #[cfg_attr(not(windows), allow(clippy::unused_self))]
+    fn check_fit(self: &Arc<Self>) {
+        #[cfg(windows)]
+        if self.state.window_fullscreen.load(Ordering::Relaxed) && self.changes.notice() {
+            let me = self.clone();
+            tauri::async_runtime::spawn(async move {
+                me.changes.settled(FIT_PAUSE).await;
+                let target = me.clone();
+                let fit = move || {
+                    if let Err(e) = target.fit() {
+                        tracing::warn!("cannot check the window: {e}");
+                    }
+                };
+                warn("reach the window", me.window.run_on_main_thread(fit));
+            });
+        }
+    }
+
+    /// Makes the fullscreen window cover its monitor again, if it does not.
+    #[cfg(windows)]
+    fn fit(&self) -> tauri::Result<()> {
+        if !self.state.window_fullscreen.load(Ordering::Relaxed)
+            || self.hidden.load(Ordering::Relaxed)
+            || self.waiting.load(Ordering::Relaxed)
+            || self.window.is_minimized()?
+        {
+            return Ok(());
+        }
+        let monitors = self.window.available_monitors()?;
+        let known: Vec<MonitorRef> = monitors.iter().map(monitor_ref).collect();
+        let changed = {
+            let mut before = self.displays.lock().unwrap_or_else(PoisonError::into_inner);
+            let changed = !before.is_empty() && *before != known;
+            before.clone_from(&known);
+            changed
+        };
+        if changed {
+            self.fit_tries.store(0, Ordering::Relaxed);
+        }
+        let last = self.state.config().window.last_monitor.clone();
+        let primary = self.window.primary_monitor()?.as_ref().map(monitor_ref);
+        let home = match choose(
+            &known,
+            primary.as_ref(),
+            None,
+            last.as_ref(),
+            self.monitor.as_deref(),
+            &self.shown(),
+        ) {
+            Choice::Right(i) => Some(i),
+            Choice::Substitute(_) => None,
+        };
+        let current = self.window.current_monitor()?.as_ref().map(monitor_ref);
+        let current = current.and_then(|c| known.iter().position(|m| *m == c));
+        let (pos, size) = (self.window.outer_position()?, self.window.outer_size()?);
+        let missing = home.is_none() && self.belongs(last.as_ref());
+        let rect = (pos.x, pos.y, size.width, size.height);
+        let Some(i) = uncovered(&known, changed, home, missing, current, rect) else {
+            self.fit_tries.store(0, Ordering::Relaxed);
+            return Ok(());
+        };
+        let tries = self.fit_tries.fetch_add(1, Ordering::Relaxed);
+        if tries >= FIT_TRIES {
+            if tries == FIT_TRIES {
+                tracing::warn!(?rect, "the window does not stay on its monitor; leaving it");
+            }
+            return Ok(());
+        }
+        let m = &known[i];
+        let to = (m.x, m.y, m.width, m.height);
+        tracing::info!(monitor = %m.name, from = ?rect, ?to, "fitting the window to its monitor");
+        cover(&self.window, &monitors[i])?;
+        self.above_taskbar();
+        Ok(())
+    }
+
     /// Looks for the missing monitor for a few minutes and then moves the window there.
     fn wait_for_monitor(self: &Arc<Self>, last: Option<MonitorRef>) {
         if self.waiting.swap(true, Ordering::Relaxed) {
@@ -331,9 +495,7 @@ impl AppWindow {
             let fullscreen = self.state.window_fullscreen.load(Ordering::Relaxed);
             warn("change the frame", set_frame(&self.window, fullscreen));
             let last = self.state.config().window.last_monitor.clone();
-            // A window that fits any monitor and has no place of its own misses nothing.
-            let belongs = self.monitor.is_some() || last.is_some() || !self.shown().fill;
-            if !self.place(last.as_ref(), false) && belongs {
+            if !self.place(last.as_ref(), false) && self.belongs(last.as_ref()) {
                 self.wait_for_monitor(last);
             }
         }
@@ -346,6 +508,7 @@ impl AppWindow {
         self.update_tray();
         self.tell_page();
         self.above_taskbar();
+        self.check_fit();
     }
 
     fn hide(self: &Arc<Self>) {
@@ -596,6 +759,12 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                 hidden: AtomicBool::new(true),
                 placed: AtomicBool::new(false),
                 waiting: AtomicBool::new(false),
+                #[cfg(windows)]
+                changes: Quiet::default(),
+                #[cfg(windows)]
+                displays: Mutex::default(),
+                #[cfg(windows)]
+                fit_tries: AtomicU32::new(0),
                 keyboard: AtomicBool::new(false),
                 asking: AtomicBool::new(false),
             });
@@ -617,7 +786,11 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                     {
                         api.prevent_close();
                     }
-                    tauri::WindowEvent::Moved(_) => closing.moved(),
+                    tauri::WindowEvent::Moved(_) => {
+                        closing.moved();
+                        closing.check_fit();
+                    }
+                    tauri::WindowEvent::Resized(_) => closing.check_fit(),
                     tauri::WindowEvent::Focused(focused) => {
                         if *focused {
                             closing.give_focus_back();
@@ -632,6 +805,15 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
             {
                 me.watch_taskbar();
                 crate::foreground::watch();
+                let target = Arc::downgrade(&me);
+                let changed = move || {
+                    if let Some(me) = target.upgrade() {
+                        me.check_fit();
+                    }
+                };
+                if !crate::displays::watch(window.hwnd()?.0, changed) {
+                    tracing::warn!("cannot watch for changed displays");
+                }
             }
 
             let tray = me.ensure_tray();
@@ -783,6 +965,63 @@ mod tests {
         assert_eq!(pick(&both, Some(&edge), None, &profile), Choice::Right(1));
     }
 
+    #[test]
+    fn covers_its_monitor_after_windows_moved_it() {
+        // A real desk: the display below two monitors, on a second graphics card.
+        let at = |name: &str, x, y, width, height| MonitorRef {
+            name: name.to_owned(),
+            x,
+            y,
+            width,
+            height,
+        };
+        let edge = at("DISPLAY1", 505, 1440, 2560, 720);
+        let both = [at("DISPLAY6", 0, 0, 3440, 1440), edge.clone()];
+        let right = (505, 1440, 2560, 720);
+        let too_large = (497, 1432, 2576, 736);
+
+        let fit = |changed, home, current, window| {
+            uncovered(&both, changed, home, home.is_none(), current, window)
+        };
+        assert_eq!(fit(false, Some(1), Some(1), right), None);
+        assert_eq!(fit(false, Some(1), Some(1), too_large), Some(1));
+        assert_eq!(fit(true, Some(1), Some(1), right), None);
+        // The displays changed and the window is on the wrong one: back home.
+        assert_eq!(fit(true, Some(1), Some(0), (0, 0, 2560, 720)), Some(1));
+        // The user moved it to the other monitor: it stays there and covers that one.
+        assert_eq!(fit(false, Some(1), Some(0), (0, 0, 2560, 720)), Some(0));
+        assert_eq!(fit(false, Some(1), Some(0), (0, 0, 3440, 1440)), None);
+        // Its display is off: hands off.
+        assert_eq!(fit(true, None, Some(0), (0, 0, 2560, 720)), None);
+        assert_eq!(fit(false, None, Some(0), (0, 0, 2560, 720)), None);
+
+        // The display has a new name and place: the profile's size still finds it.
+        let mut profile = DisplayProfile::default_custom();
+        (profile.width, profile.height, profile.fill) = (2560, 720, false);
+        let old = at("DISPLAY7", 0, 0, 2560, 720);
+        assert_eq!(
+            choose(&both, Some(&both[0]), None, Some(&old), None, &profile),
+            Choice::Right(1)
+        );
+    }
+
+    #[tokio::test]
+    async fn many_notices_make_one_check() {
+        let quiet = Quiet::default();
+        assert!(quiet.notice());
+        let pause = Duration::from_millis(200);
+        let start = std::time::Instant::now();
+        let more = async {
+            for _ in 0..5 {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                assert!(!quiet.notice(), "someone waits already");
+            }
+        };
+        tokio::join!(quiet.settled(pause), more);
+        assert!(start.elapsed() >= Duration::from_millis(400));
+        assert!(quiet.notice(), "the next change is checked again");
+    }
+
     /// Needs a desktop and WebView2, so not for every machine: `cargo test -- --ignored`.
     /// The window stays hidden.
     #[cfg(windows)]
@@ -822,6 +1061,17 @@ mod tests {
                 // Off and on again.
                 set_fullscreen(&window, false).unwrap();
                 assert!(window.is_resizable().unwrap() && window.is_decorated().unwrap());
+                cover(&window, &monitor).unwrap();
+                check(&monitor);
+                // As Windows left it after the displays changed: 8 pixels over on every side.
+                let (pos, size) = (monitor.position(), monitor.size());
+                window
+                    .set_position(PhysicalPosition::new(pos.x - 8, pos.y - 8))
+                    .unwrap();
+                window
+                    .set_size(PhysicalSize::new(size.width + 16, size.height + 16))
+                    .unwrap();
+                assert_ne!(window.outer_size().unwrap(), *size);
                 cover(&window, &monitor).unwrap();
                 check(&monitor);
             }

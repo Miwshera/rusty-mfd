@@ -189,6 +189,8 @@ RustyMFD can trigger game actions from touch controls: lamps with a matching tog
 switches (a short bar on their bottom edge), other actions get buttons of their own, and the on-foot
 screen gets character actions and emotes. Off by default.
 
+Under **Setup › Favourite emotes** you pick the up to six emotes that stand first, for all devices.
+
 1. In Star Citizen set **Game Telemetry Actions** to **Yes** (in the same options as *Game Telemetry*).
 2. In RustyMFD open **Setup › Game actions** and tick *Allow game actions*. This works only on
    the computer that runs RustyMFD, not from another device.

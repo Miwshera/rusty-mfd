@@ -85,8 +85,11 @@ export const MODE_ACTIONS: Record<string, ActionDef[]> = {
   ],
 };
 
-/** Emotes: the favourites first, then the rest in the game's order. */
-export const EMOTE_FAVOURITES = ['wave', 'salute', 'point', 'clap', 'dance', 'sit'];
+/** The favourite emotes until the user picks others (lib/emotes.svelte.ts). */
+export const DEFAULT_FAVOURITES = ['atease', 'clap', 'point', 'salute', 'sit', 'wave'];
+/** The screens have room for one row of them (see the server, mfd-core actions.rs). */
+export const MAX_FAVOURITES = 6;
+/** All emotes in the game's order. */
 export const EMOTES = [
   'agree', 'angry', 'atease', 'attention', 'blah', 'bored', 'bow', 'burp', 'cheer', 'chicken',
   'clap', 'come', 'cry', 'dance', 'disagree', 'failure', 'flex', 'flirt', 'gasp', 'gloat', 'greet',

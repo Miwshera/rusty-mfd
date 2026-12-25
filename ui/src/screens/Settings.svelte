@@ -18,6 +18,9 @@
   import { nav } from '../lib/nav.svelte';
   import { standby } from '../lib/standby.svelte';
   import { actions } from '../lib/actions.svelte';
+  import { emotes } from '../lib/emotes.svelte';
+  import EmotePicker from '../components/EmotePicker.svelte';
+  import type { MessageKey } from '../lib/i18n/en';
   import type { Density, DisplayProfile, Info, Layout, OnClose, ProfileEntry, Units } from '../lib/types';
 
   let { onabout }: { onabout?: () => void } = $props();
@@ -157,7 +160,7 @@
 
   // Three columns on monitors, a category list with one group at a time on bar displays,
   // one scrolling column on small and portrait screens.
-  type Group = 'connection' | 'standby' | 'display' | 'device' | 'alerts' | 'devices' | 'actions' | 'updates';
+  type Group = 'connection' | 'standby' | 'display' | 'device' | 'alerts' | 'devices' | 'actions' | 'emotes' | 'updates';
   const beside = $derived(display.wide || display.tablet);
   const shape = $derived(display.hand ? 'phone' : display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
   // Another screen may lead to one part.
@@ -190,6 +193,7 @@
     { id: 'alerts', title: t('settings.group.alerts'), summary: `${t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')}` },
     { id: 'devices', title: t('settings.devices.title'), summary: t(shared ? 'settings.devices.shared' : 'settings.devices.local_only') },
     { id: 'actions', title: t('settings.actions.title'), summary: t(actions.info?.enabled ? 'settings.actions.on' : 'settings.actions.off') },
+    { id: 'emotes', title: t('settings.emotes.title'), summary: emotes.favourites.map((e) => t(`emote.${e}` as MessageKey)).join(', ') },
     { id: 'updates', title: t('settings.updates.title'), summary: `${t('settings.updates.version')} ${upd?.current ?? info?.version ?? ''}${updState ? ` · ${updState.text}` : ''}` },
   ]);
 
@@ -543,6 +547,10 @@
   </Panel>
 {/snippet}
 
+{#snippet emotesPanel()}
+  <EmotePicker onerror={(text) => (message = text === null ? null : { text, error: true })} />
+{/snippet}
+
 {#snippet updatesPanel()}
   <Panel title={t('settings.updates.title')}>
     {#snippet aside()}<span class="version">{t('settings.updates.version')} {upd?.current ?? info?.version ?? ''}</span>{/snippet}
@@ -577,6 +585,7 @@
   {:else if group === 'alerts'}{@render alertsPanel()}
   {:else if group === 'devices'}{@render devicesPanel()}
   {:else if group === 'actions'}{@render actionsPanel()}
+  {:else if group === 'emotes'}{@render emotesPanel()}
   {:else}{@render updatesPanel()}
   {/if}
 {/snippet}
@@ -623,7 +632,7 @@
   </div>
 {:else if shape === 'columns'}
   <div class="settings columns">
-    <div class="col">{@render connectionPanel()}{@render actionsPanel()}{@render devicesPanel()}</div>
+    <div class="col">{@render connectionPanel()}{@render actionsPanel()}{@render emotesPanel()}{@render devicesPanel()}</div>
     <div class="col">{@render displayPanel()}{@render devicePanel()}{@render unitsPanel()}</div>
     <div class="col">{@render standbyPanel()}{@render alertsPanel()}{@render updatesPanel()}</div>
   </div>
@@ -631,6 +640,7 @@
   <div class="settings column">
     {@render connectionPanel()}
     {@render actionsPanel()}
+    {@render emotesPanel()}
     {@render standbyPanel()}
     {@render displayPanel()}
     {@render devicePanel()}

@@ -208,6 +208,7 @@ pub struct ConfigPatch {
     updates: Option<mfd_core::update::UpdateConfig>,
     weather: Option<mfd_core::weather::WeatherConfig>,
     rsi_status: Option<mfd_core::rsi_status::RsiStatusConfig>,
+    emotes: Option<mfd_core::config::EmotesConfig>,
 }
 
 fn valid_addr(addr: &str) -> bool {
@@ -223,6 +224,11 @@ pub async fn put_config(
             Ok(location) => weather.location = location,
             Err(e) => return error(StatusCode::BAD_REQUEST, e),
         }
+    }
+    if let Some(favourites) = patch.emotes.as_ref().and_then(|e| e.favourites.as_ref())
+        && let Err(e) = mfd_core::actions::validate_favourites(favourites)
+    {
+        return error(StatusCode::BAD_REQUEST, e);
     }
     if let Some(profile) = &patch.profile
         && state.profiles().get(profile).is_none()
@@ -268,6 +274,9 @@ pub async fn put_config(
         }
         if let Some(r) = patch.rsi_status {
             c.rsi_status = r;
+        }
+        if let Some(e) = patch.emotes {
+            c.emotes = e;
         }
         match patch.game_addr {
             Some(addr) if addr != c.game_addr => {
@@ -908,6 +917,8 @@ pub struct ActionsInfo {
     game: bool,
     /// The actions RustyMFD offers that the game accepts now.
     available: Vec<ActionDto>,
+    /// The user's favourite emotes; `null`: RustyMFD's own choice.
+    emote_favourites: Option<Vec<String>>,
 }
 
 #[derive(Serialize)]
@@ -934,11 +945,13 @@ pub async fn get_actions(
                 .collect()
         })
         .unwrap_or_default();
+    let config = state.config();
     Json(ActionsInfo {
-        enabled: state.config().actions.enabled,
+        enabled: config.actions.enabled,
         can_enable: crate::auth::is_local_request(peer, &headers),
         game: game.is_some_and(|g| !g.is_empty()),
         available,
+        emote_favourites: config.emotes.favourites.clone(),
     })
 }
 

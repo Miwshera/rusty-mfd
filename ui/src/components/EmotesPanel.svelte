@@ -1,18 +1,20 @@
 <script lang="ts">
-  // Emotes: the favourites in a row of their own, then the rest. Every button looks the same; the
-  // favourites are only placed first. `perPage`: on short screens the rest come in pages.
+  // Emotes: the favourites in a row of their own, then the rest. Fewer than a row of them lead the
+  // rest in one grid, so that the number of rows stays the same. `perPage`: on short screens the rest come in pages.
   import Panel from './Panel.svelte';
   import ActionButton from './ActionButton.svelte';
   import { actions } from '../lib/actions.svelte';
-  import { EMOTES, EMOTE_FAVOURITES } from '../lib/actionlists';
+  import { MAX_FAVOURITES } from '../lib/actionlists';
+  import { emotes } from '../lib/emotes.svelte';
   import { t } from '../lib/i18n/index.svelte';
   import type { MessageKey } from '../lib/i18n/en';
 
   let { perPage = 0, columns = 7 }: { perPage?: number; columns?: number } = $props();
 
   const has = (e: string) => actions.has(`emote_${e}`);
-  const favourites = $derived(EMOTE_FAVOURITES.filter(has));
-  const rest = $derived(EMOTES.filter((e) => has(e) && !EMOTE_FAVOURITES.includes(e)));
+  const offered = $derived(emotes.favourites.filter(has));
+  const favourites = $derived(offered.length === MAX_FAVOURITES ? offered : []);
+  const rest = $derived([...(favourites.length ? [] : offered), ...emotes.rest.filter(has)]);
   const pages = $derived(perPage > 0 ? Math.max(1, Math.ceil(rest.length / perPage)) : 1);
   let page = $state(0);
   const shown = $derived(perPage > 0 ? rest.slice(page * perPage, (page + 1) * perPage) : rest);
@@ -35,14 +37,16 @@
 
 <Panel title={t('panel.emotes')} stretch {aside}>
   <div class="emotes" style:--cols={columns} style:--favs={Math.max(1, favourites.length)} style:--rows={Math.max(1, Math.ceil(shown.length / columns))}>
-    <div class="favs">
-      {#each favourites as e (e)}
-        <ActionButton name="emote_{e}" label={t(`emote.${e}` as MessageKey)} favourite />
-      {/each}
-    </div>
+    {#if favourites.length}
+      <div class="favs">
+        {#each favourites as e (e)}
+          <ActionButton name="emote_{e}" label={t(`emote.${e}` as MessageKey)} favourite />
+        {/each}
+      </div>
+    {/if}
     <div class="rest">
       {#each shown as e (e)}
-        <ActionButton name="emote_{e}" label={t(`emote.${e}` as MessageKey)} />
+        <ActionButton name="emote_{e}" label={t(`emote.${e}` as MessageKey)} favourite={offered.includes(e)} />
       {/each}
     </div>
   </div>

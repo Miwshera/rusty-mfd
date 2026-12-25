@@ -636,6 +636,32 @@ async fn game_actions_only_when_on_and_allowed() {
     assert_eq!(calls, ["v_power_toggle_shields", "v_invoke_ping"]);
 }
 
+#[tokio::test]
+async fn favourite_emotes_are_chosen_and_reset() {
+    let (_mock, _state, addr) = network_state().await;
+    let put = async |favourites: &str| {
+        let body = format!(r#"{{"emotes":{{"favourites":{favourites}}}}}"#);
+        send(addr, "PUT", "/api/config", "", &body).await.0
+    };
+    let shown = async |part: &str| {
+        let (_, info) = send(addr, "GET", "/api/actions", "", "").await;
+        assert!(info.contains(part), "{part} in {info}");
+    };
+    shown(r#""emote_favourites":null"#).await;
+    assert_eq!(put(r#"["sit","atease"]"#).await, 204);
+    shown(r#""emote_favourites":["sit","atease"]"#).await;
+    // A refused choice and a change of something else keep it.
+    assert_eq!(put(r#"["sit","sit"]"#).await, 400);
+    assert_eq!(put(r#"["v_eject"]"#).await, 400);
+    let other = r#"{"rsi_status":{"show":false}}"#;
+    assert_eq!(send(addr, "PUT", "/api/config", "", other).await.0, 204);
+    shown(r#""emote_favourites":["sit","atease"]"#).await;
+    assert_eq!(put("[]").await, 204);
+    shown(r#""emote_favourites":[]"#).await;
+    assert_eq!(put("null").await, 204);
+    shown(r#""emote_favourites":null"#).await;
+}
+
 type Ws =
     tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 

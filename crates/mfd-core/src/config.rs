@@ -31,6 +31,7 @@ pub struct Config {
     pub window: WindowConfig,
     /// Game actions from touch controls.
     pub actions: ActionsConfig,
+    pub emotes: EmotesConfig,
     /// The weather on the standby screen.
     pub weather: crate::weather::WeatherConfig,
     /// RSI's services on the standby screen.
@@ -98,6 +99,14 @@ pub struct ActionsConfig {
     pub enabled: bool,
 }
 
+/// The emotes the on-foot screens show first, on every device.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EmotesConfig {
+    /// Names without `emote_`. `None`: RustyMFD's own choice.
+    pub favourites: Option<Vec<String>>,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WindowConfig {
@@ -154,6 +163,7 @@ impl Default for Config {
             server: ServerConfig::default(),
             window: WindowConfig::default(),
             actions: ActionsConfig::default(),
+            emotes: EmotesConfig::default(),
             weather: crate::weather::WeatherConfig::default(),
             rsi_status: crate::rsi_status::RsiStatusConfig::default(),
             launcher: crate::launcher::LauncherConfig::default(),

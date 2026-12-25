@@ -5,7 +5,8 @@
   import Panel from '../../components/Panel.svelte';
   import Readout from '../../components/Readout.svelte';
   import { actions } from '../../lib/actions.svelte';
-  import { CHARACTER, EMOTES, EMOTE_FAVOURITES } from '../../lib/actionlists';
+  import { CHARACTER } from '../../lib/actionlists';
+  import { emotes } from '../../lib/emotes.svelte';
   import type { MessageKey } from '../../lib/i18n/en';
   import { t } from '../../lib/i18n/index.svelte';
   import { nav } from '../../lib/nav.svelte';
@@ -25,7 +26,7 @@
   const vacuum = $derived(pressure?.value !== undefined && pressure.value < 1);
   const emote = (e: string, favourite = false): Control => ({ action: { name: `emote_${e}`, label: `emote.${e}` as MessageKey }, favourite });
   const VITALS = ['health', 'oxygen', 'hunger', 'thirst'];
-  const rest = $derived(EMOTES.filter((e) => !EMOTE_FAVOURITES.includes(e) && actions.has(`emote_${e}`)));
+  const rest = $derived(emotes.rest.filter((e) => actions.has(`emote_${e}`)));
 </script>
 
 {#if !nav.more && display.wide && (eva || !actions.on)}
@@ -41,7 +42,7 @@
       <div class="w-stack">{#each VITALS as id (id)}<div class="w-box w-fill w-center"><Meter {id} size="xl" /></div>{/each}</div>
     </section>
     <div class="w-side">
-      <Controls columns={4} items={[...CHARACTER.map((action) => ({ action })), ...EMOTE_FAVOURITES.map((e) => emote(e, true))]} />
+      <Controls columns={4} items={[...CHARACTER.map((action) => ({ action })), ...emotes.favourites.map((e) => emote(e, true))]} />
     </div>
   </div>
 {:else if !nav.more}
@@ -61,7 +62,7 @@
     </section>
     {#if actions.on && !eva}
       <Controls items={CHARACTER.map((action) => ({ action }))} />
-      <Controls items={EMOTE_FAVOURITES.map((e) => emote(e, true))} />
+      <Controls items={emotes.favourites.map((e) => emote(e, true))} />
     {/if}
   </div>
 {:else}

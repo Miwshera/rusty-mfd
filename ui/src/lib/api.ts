@@ -27,7 +27,7 @@ export const api = {
   info: () => call<Info>('GET', '/api/info'),
   profiles: () => call<ProfileEntry[]>('GET', '/api/profiles'),
   putCustomProfile: (p: DisplayProfile) => call<DisplayProfile>('PUT', '/api/profiles/custom', p),
-  putConfig: (patch: { game_addr?: string; profile?: string; units?: Units; updates?: { check: boolean }; weather?: { location: string }; rsi_status?: { show: boolean } }) => call<void>('PUT', '/api/config', patch),
+  putConfig: (patch: { game_addr?: string; profile?: string; units?: Units; updates?: { check: boolean }; weather?: { location: string }; rsi_status?: { show: boolean }; emotes?: { favourites: string[] | null } }) => call<void>('PUT', '/api/config', patch),
   /** Opens the web server to other devices or closes it, and sets its port; takes effect at once. */
   putServer: (server: { remote: boolean; port: number }) => call<{ port: number }>('PUT', '/api/server', server),
   setPassphrase: (passphrase: string, remember: boolean) =>

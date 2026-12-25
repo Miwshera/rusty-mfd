@@ -127,6 +127,28 @@ pub fn allowed(action: &str) -> bool {
     ALLOWED.contains(&action)
 }
 
+/// How many favourite emotes the screens have room for.
+pub const MAX_FAVOURITE_EMOTES: usize = 6;
+
+/// Checks favourite emotes sent by a client: known ones (without `emote_`), each once, not too many.
+///
+/// # Errors
+/// A message for the user when the choice is not acceptable.
+pub fn validate_favourites(emotes: &[String]) -> Result<(), String> {
+    if emotes.len() > MAX_FAVOURITE_EMOTES {
+        return Err(format!("at most {MAX_FAVOURITE_EMOTES} favourite emotes"));
+    }
+    for (i, emote) in emotes.iter().enumerate() {
+        if !allowed(&format!("emote_{emote}")) {
+            return Err(format!("unknown emote `{emote}`"));
+        }
+        if emotes[..i].contains(emote) {
+            return Err(format!("the emote `{emote}` appears twice"));
+        }
+    }
+    Ok(())
+}
+
 /// The game's actions that RustyMFD offers, in the game's order.
 #[must_use]
 pub fn offered(game: &[TriggerableAction]) -> Vec<&TriggerableAction> {
@@ -197,6 +219,18 @@ mod tests {
         ] {
             assert!(!allowed(name), "{name}");
         }
+    }
+
+    #[test]
+    fn favourites_are_known_unique_and_few() {
+        let check = |names: &[&str]| {
+            validate_favourites(&names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>())
+        };
+        assert!(check(&[]).is_ok());
+        assert!(check(&["wave", "salute", "point", "clap", "atease", "sit"]).is_ok());
+        assert!(check(&["wave", "wave"]).is_err());
+        assert!(check(&["self_destruct"]).is_err());
+        assert!(check(&["agree", "angry", "blah", "bored", "bow", "burp", "cheer"]).is_err());
     }
 
     #[test]

@@ -305,6 +305,8 @@ export interface ActionsInfo {
   /** The game offers actions at all. */
   game: boolean;
   available: { name: string; holdable: boolean }[];
+  /** The user's favourite emotes, for all devices; null: the default ones. */
+  emote_favourites: string[] | null;
 }
 
 /** The game's answer to a triggered action. */

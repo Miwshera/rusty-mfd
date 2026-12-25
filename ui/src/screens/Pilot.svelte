@@ -114,7 +114,6 @@
     <Panel title={vehicle?.name || t('panel.vehicle')} stretch>
       {#if ship}<ShieldFaces labels />{/if}
       <Meter id="hull" />
-      {#if ship}<Meter id="shields" tone="info" />{/if}
       <Annunciators columns={5} />
       {#if ship}<ActionGrid items={barActions} columns={2} />{/if}
     </Panel>
@@ -174,12 +173,11 @@
   {:else if id === 'ship'}
     <Panel title={vehicle?.name || t('panel.vehicle')} stretch>
       {#if actions.on && !bar}
-        <!-- Room for the buttons: the ring beside hull and shields. -->
+        <!-- Room for the buttons: the ring beside the hull. -->
         <div class="shiprow">
           {#if ship}<ShieldFaces />{/if}
           <div class="meters">
             <Meter id="hull" />
-            {#if ship}<Meter id="shields" tone="info" />{/if}
           </div>
         </div>
         <Annunciators columns={5} />
@@ -187,7 +185,6 @@
       {:else}
         {#if ship}<ShieldFaces />{/if}
         <Meter id="hull" />
-        {#if ship}<Meter id="shields" tone="info" />{/if}
         <Annunciators columns={5} />
         {#if bar && ship}<ActionGrid items={barActions} columns={2} />{/if}
       {/if}

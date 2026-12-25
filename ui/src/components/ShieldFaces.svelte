@@ -5,12 +5,11 @@
   // the dashed ring means: no shield at all.
   import { telemetry } from '../lib/telemetry.svelte';
   import { clamp01, percent } from '../lib/format';
-  import { display } from '../lib/profile.svelte';
   import { fieldLabel, t } from '../lib/i18n/index.svelte';
 
   // `labels`: each side with its name and its own value around the ring, instead of the overall
-  // level below it (the shields meter shows that one).
-  let { labels = false }: { labels?: boolean } = $props();
+  // level below it. `large`: panels with room for a large ring.
+  let { labels = false, large = false }: { labels?: boolean; large?: boolean } = $props();
 
   const faces = $derived(telemetry.snap?.data.vehicle?.shield_faces ?? []);
   const level = $derived(telemetry.field('shields'));
@@ -54,7 +53,7 @@
   <div class={['side', area, { weak: v < 0.5, crit: v < 0.25 }]}><span class="name">{name}</span><span class="v">{percent(v)}</span></div>
 {/snippet}
 
-<div class={['shields', { labels }]}>
+<div class={['shields', { labels, large }]}>
   <svg viewBox="0 0 100 100" aria-label="shield">
     {#if shown.length === 1}
       <circle cx="50" cy="50" r="42" fill="none" stroke={color(shown[0])} stroke-opacity={o(shown[0])} stroke-width="5" />
@@ -76,7 +75,7 @@
       {@render side(2, 'left', t('shield.left'))}
       {@render side(3, 'right', t('shield.right'))}
     {/if}
-  {:else if shown.length && display.hand}
+  {:else if shown.length}
     <!-- One bubble has no sides; its level stands in their place. -->
     {@render side(0, 'back', fieldLabel(levelDef, 'shields'))}
   {/if}
@@ -91,6 +90,8 @@
     grid-template: 'a front b' auto 'left ring right' minmax(0, 1fr) 'c back d' auto / minmax(0, 1fr) auto minmax(0, 1fr);
     gap: calc(var(--u) * 0.6) calc(var(--u) * 1.5);
   }
+  :global([data-tall='true']) .labels svg { max-height: calc(var(--fs) * 16); }
+  :global([data-tall='true']) .large svg { max-height: calc(var(--fs) * 20); }
   .labels svg { grid-area: ring; width: auto; height: 100%; aspect-ratio: 1; justify-self: center; }
   .side {
     display: flex;

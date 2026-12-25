@@ -181,7 +181,7 @@
 
 {#snippet shipValues()}
   {#if ship || !snap?.data.present.vehicle || snap?.context.kind !== 'pilot'}{@render ring()}{/if}
-  <div class="cols"><Meter id="shields" tone="info" /><Meter id="hull" /></div>
+  <Meter id="hull" />
   <Annunciators columns={5} />
 {/snippet}
 

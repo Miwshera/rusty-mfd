@@ -15,8 +15,7 @@
 
 <Panel title={vehicle?.name || data?.actor?.seat?.vehicle || t('panel.vehicle')} stretch center={!vehicle}>
   {#if vehicle}
-    <ShieldFaces labels />
-    <Meter id="shields" tone="info" />
+    <ShieldFaces labels large />
     <Meter id="hull" />
     <Annunciators columns={5} />
   {:else}

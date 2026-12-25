@@ -220,7 +220,7 @@ fn reading(def: &FieldDef, value: Value<'_>) -> Reading {
 /// Every catalog field that the frame has data for.
 #[must_use]
 pub fn readings(frame: &TelemetryStreamResponse) -> BTreeMap<&'static str, Reading> {
-    FIELDS
+    let mut readings: BTreeMap<_, _> = FIELDS
         .iter()
         .filter_map(|def| {
             let mut r = reading(def, def.read(frame)?);
@@ -235,7 +235,23 @@ pub fn readings(frame: &TelemetryStreamResponse) -> BTreeMap<&'static str, Readi
             }
             Some((def.id, r))
         })
-        .collect()
+        .collect();
+    without_unknown_fuel(&mut readings);
+    readings
+}
+
+/// With the engines off the game sends no quantum fuel, but 0 hydrogen, whatever is in the tank
+/// (seen 2026-12-25 in an Anvil Paladin). That 0 is no reading: "—" instead of an empty tank.
+fn without_unknown_fuel(readings: &mut BTreeMap<&'static str, Reading>) {
+    let engines_off = readings
+        .get("pwr_engines")
+        .is_some_and(|r| r.on == Some(false));
+    let zero = readings
+        .get("h2_fuel")
+        .is_some_and(|r| r.value == Some(0.0));
+    if engines_off && zero {
+        readings.remove("h2_fuel");
+    }
 }
 
 /// Ratios the catalog writes as 0..1 ("0.92") while hydrogen and quantum fuel beside them read in
@@ -974,6 +990,22 @@ mod tests {
         };
         as_percent(&mut r);
         assert_eq!((r.text.as_str(), r.value), ("92%", Some(0.92)));
+    }
+
+    #[test]
+    fn hydrogen_is_unknown_while_the_engines_are_off() {
+        let hydrogen = |engines: bool, level: f32| {
+            let mut frame = FrameBuilder::new().pilot(VehicleType::Spaceship).build();
+            let state = frame.vehicle.as_mut().unwrap().state.as_mut().unwrap();
+            state.power.as_mut().unwrap().engines = engines;
+            let flight = state.flight.as_mut().unwrap();
+            flight.instruments.as_mut().unwrap().hydrogen_fuel = level;
+            readings(&frame).get("h2_fuel").map(|r| r.text.clone())
+        };
+        assert_eq!(hydrogen(false, 0.0), None);
+        // A level that the game does send counts, and so does a tank that is really empty.
+        assert_eq!(hydrogen(false, 0.5).as_deref(), Some("50%"));
+        assert_eq!(hydrogen(true, 0.0).as_deref(), Some("0%"));
     }
 
     #[test]

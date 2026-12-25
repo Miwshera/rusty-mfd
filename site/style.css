@@ -3,6 +3,10 @@
 @font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/barlow-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); }
+/* The Polish letters, loaded only where they occur. */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/barlow-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(fonts/barlow-condensed-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 
 :root {
   color-scheme: dark;
@@ -41,8 +45,17 @@ nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; paddin
 nav strong { display: flex; align-items: center; gap: 10px; font: 700 24px/1 'Barlow Condensed', sans-serif; margin-right: auto; }
 nav a { color: var(--text); text-decoration: none; padding-block: 10px; }
 nav a:hover { text-decoration: underline; }
+.languages { position: relative; }
+.languages summary { cursor: pointer; padding-block: 10px; }
+.languages div { position: absolute; right: 0; top: 100%; display: grid; min-width: 150px; padding: 6px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+.languages a { padding: 10px 12px; }
+.languages [aria-current] { color: var(--info); }
 /* One row on a phone, as the menu stays in view. */
-@media (max-width: 600px) { nav a[href='#how'], nav a[href='#displays'] { display: none; } }
+@media (max-width: 600px) {
+  nav { column-gap: 16px; }
+  nav > a[href='#how'], nav > a[href='#displays'] { display: none; }
+}
+@media (max-width: 460px) { nav > a[href^='https:'] { display: none; } }
 
 /* The opening: what it is on the left, the working demo on the right. */
 .hero { padding-top: 20px; }

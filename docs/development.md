@@ -71,6 +71,10 @@ python3 -m http.server -d target/site 8000
 
 Every push to `main` builds and publishes it (`.github/workflows/pages.yml`).
 
+`site/index.html` and `site/try.html` are the English source; `site/translations.json` has every text
+in the other languages, side by side. After a change of an English text, change its entry there too:
+the build stops when a translation is missing.
+
 ## Translations
 
 English is the source language: `ui/src/lib/i18n/en.ts` holds every UI text. A language is one

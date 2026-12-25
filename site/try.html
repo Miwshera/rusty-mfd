@@ -34,7 +34,7 @@
     if (e.origin === location.origin && e.source === demo.contentWindow && e.data?.situation) at.value = e.data.situation;
   });
   at.onchange = () => demo.contentWindow.postMessage({ at: at.value }, location.origin);
-  demo.src = `demo/index.html?at=${at.value}`;
+  demo.src = new URL(`index.html?lang=${document.documentElement.lang}&at=${at.value}`, document.querySelector('link[rel=icon]').href);
 </script>
 </body>
 </html>

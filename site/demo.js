@@ -1,5 +1,7 @@
 // The demo in its device frame. It loads only when somebody starts it.
 
+// The pages in other languages are one folder down.
+const ROOT = new URL('.', document.currentScript.src).href;
 const DEVICES = {
   phone: { w: 390, h: 844, image: 'images/phone.webp', turned: 'phone-side' },
   'phone-side': { w: 844, h: 390, image: 'images/phone-landscape.webp', turned: 'phone' },
@@ -28,11 +30,11 @@ function draw() {
   for (const b of picks) b.setAttribute('aria-pressed', String(b.dataset.device === device || b.dataset.device === d.turned));
   $('turn').disabled = !d.turned;
   frame.querySelector('iframe')?.remove();
-  $('poster').src = d.image;
+  $('poster').src = ROOT + d.image;
   $('start').hidden = running;
   if (!running) return;
   const page = document.createElement('iframe');
-  page.src = `demo/index.html?device=${device}&at=${at}`;
+  page.src = `${ROOT}demo/index.html?lang=${document.documentElement.lang}&device=${device}&at=${at}`;
   page.title = 'RustyMFD demo';
   page.allow = 'fullscreen';
   frame.append(page);

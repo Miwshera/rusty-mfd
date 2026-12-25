@@ -1,0 +1,304 @@
+[
+  {
+    "en": "RustyMFD: Star Citizen MFD for phone, tablet and second monitor",
+    "de": "RustyMFD: Star-Citizen-MFD für Handy, Tablet und zweiten Monitor",
+    "es": "RustyMFD: MFD de Star Citizen para móvil, tableta y segundo monitor",
+    "fr": "RustyMFD : MFD Star Citizen pour téléphone, tablette et second écran",
+    "pl": "RustyMFD: MFD do Star Citizen na telefon, tablet i drugi monitor"
+  },
+  {
+    "en": "A free MFD for Star Citizen: live ship telemetry on the phone, tablet or second screen you already have. Unofficial, for Windows and Linux, with a live demo.",
+    "de": "Ein kostenloses MFD für Star Citizen: Live-Telemetrie deines Schiffs auf Handy, Tablet oder zweitem Bildschirm, den du schon hast. Inoffiziell, für Windows und Linux, mit Live-Demo.",
+    "es": "Un MFD gratuito para Star Citizen: telemetría de tu nave en directo en el móvil, la tableta o la segunda pantalla que ya tienes. No oficial, para Windows y Linux, con demo en vivo.",
+    "fr": "Un MFD gratuit pour Star Citizen : la télémétrie de votre vaisseau en direct sur le téléphone, la tablette ou le second écran que vous avez déjà. Non officiel, pour Windows et Linux, avec démo en ligne.",
+    "pl": "Darmowy MFD do Star Citizen: telemetria statku na żywo na telefonie, tablecie lub drugim ekranie, który już masz. Nieoficjalny, na Windows i Linux, z demem na żywo."
+  },
+  {
+    "en": "RustyMFD's pilot screen on a tablet and a phone",
+    "de": "Der Pilotenbildschirm von RustyMFD auf Tablet und Handy",
+    "es": "La pantalla de piloto de RustyMFD en una tableta y un móvil",
+    "fr": "L'écran de pilotage de RustyMFD sur une tablette et un téléphone",
+    "pl": "Ekran pilota RustyMFD na tablecie i telefonie"
+  },
+  { "en": "How it works", "de": "So geht's", "es": "Cómo funciona", "fr": "Fonctionnement", "pl": "Jak to działa" },
+  { "en": "Displays", "de": "Displays", "es": "Pantallas", "fr": "Écrans", "pl": "Ekrany" },
+  { "en": "Download", "de": "Download", "es": "Descargar", "fr": "Télécharger", "pl": "Pobierz" },
+  { "en": "GitHub", "de": "GitHub", "es": "GitHub", "fr": "GitHub", "pl": "GitHub" },
+  {
+    "en": "Star Citizen telemetry on the phone you already have",
+    "de": "Star-Citizen-Telemetrie auf dem Handy, das du schon hast",
+    "es": "La telemetría de Star Citizen en el móvil que ya tienes",
+    "fr": "La télémétrie de Star Citizen sur le téléphone que vous avez déjà",
+    "pl": "Telemetria Star Citizen na telefonie, który już masz"
+  },
+  {
+    "en": "RustyMFD is a second-screen MFD, a multi-function display: your ship, your health and your quantum jump on a phone, a tablet or a second monitor. It follows what you do in game and, with touch, gives you buttons for the ship.",
+    "de": "RustyMFD ist ein MFD, ein Multifunktionsdisplay, für den zweiten Bildschirm: dein Schiff, deine Gesundheit und dein Quantensprung auf Handy, Tablet oder zweitem Monitor. Es folgt dem, was du im Spiel tust, und gibt dir per Touch Tasten für das Schiff.",
+    "es": "RustyMFD es un MFD, una pantalla multifunción, para tu segunda pantalla: tu nave, tu salud y tu salto cuántico en un móvil, una tableta o un segundo monitor. Sigue lo que haces en el juego y, si la pantalla es táctil, te da botones para la nave.",
+    "fr": "RustyMFD est un MFD, un écran multifonction, pour votre second écran : votre vaisseau, votre santé et votre saut quantique sur un téléphone, une tablette ou un second moniteur. Il suit ce que vous faites en jeu et, sur un écran tactile, vous donne des boutons pour le vaisseau.",
+    "pl": "RustyMFD to MFD, czyli wyświetlacz wielofunkcyjny, na drugi ekran: twój statek, zdrowie i skok kwantowy na telefonie, tablecie lub drugim monitorze. Podąża za tym, co robisz w grze, a na ekranie dotykowym daje ci przyciski do statku."
+  },
+  {
+    "en": "You need no special display. RustyMFD runs on your PC, and the other device just opens a page in its browser.",
+    "de": "Du brauchst kein besonderes Display. RustyMFD läuft auf deinem PC, und das andere Gerät öffnet nur eine Seite im Browser.",
+    "es": "No necesitas ninguna pantalla especial. RustyMFD funciona en tu PC y el otro dispositivo solo abre una página en el navegador.",
+    "fr": "Aucun écran spécial n'est nécessaire. RustyMFD tourne sur votre PC, et l'autre appareil ouvre simplement une page dans son navigateur.",
+    "pl": "Nie potrzebujesz specjalnego ekranu. RustyMFD działa na twoim PC, a drugie urządzenie tylko otwiera stronę w przeglądarce."
+  },
+  {
+    "en": "Open the demo in the whole window",
+    "de": "Demo im ganzen Fenster öffnen",
+    "es": "Abrir la demo en toda la ventana",
+    "fr": "Ouvrir la démo en pleine fenêtre",
+    "pl": "Otwórz demo w całym oknie"
+  },
+  {
+    "en": "Free, for Windows and Linux. An unofficial project, neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.",
+    "de": "Kostenlos, für Windows und Linux. Ein inoffizielles Projekt, das weder von Roberts Space Industries noch von Cloud Imperium Games unterstützt oder befürwortet wird.",
+    "es": "Gratis, para Windows y Linux. Un proyecto no oficial, ni respaldado ni apoyado por Roberts Space Industries ni por Cloud Imperium Games.",
+    "fr": "Gratuit, pour Windows et Linux. Un projet non officiel, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games.",
+    "pl": "Za darmo, na Windows i Linux. Projekt nieoficjalny, niewspierany ani niepopierany przez Roberts Space Industries ani Cloud Imperium Games."
+  },
+  {
+    "en": "RustyMFD's pilot screen",
+    "de": "Der Pilotenbildschirm von RustyMFD",
+    "es": "La pantalla de piloto de RustyMFD",
+    "fr": "L'écran de pilotage de RustyMFD",
+    "pl": "Ekran pilota RustyMFD"
+  },
+  { "en": "Start the live demo", "de": "Live-Demo starten", "es": "Iniciar la demo en vivo", "fr": "Lancer la démo", "pl": "Uruchom demo na żywo" },
+  { "en": "Display", "de": "Display", "es": "Pantalla", "fr": "Écran", "pl": "Ekran" },
+  { "en": "Phone", "de": "Handy", "es": "Móvil", "fr": "Téléphone", "pl": "Telefon" },
+  { "en": "Tablet", "de": "Tablet", "es": "Tableta", "fr": "Tablette", "pl": "Tablet" },
+  { "en": "Monitor", "de": "Monitor", "es": "Monitor", "fr": "Moniteur", "pl": "Monitor" },
+  { "en": "Touch bar", "de": "Touch-Leiste", "es": "Barra táctil", "fr": "Barre tactile", "pl": "Pasek dotykowy" },
+  { "en": "Strip", "de": "Streifen", "es": "Tira", "fr": "Bandeau", "pl": "Wąski ekran" },
+  { "en": "Turn it", "de": "Drehen", "es": "Girar", "fr": "Pivoter", "pl": "Obróć" },
+  { "en": "Situation", "de": "Situation", "es": "Situación", "fr": "Situation", "pl": "Sytuacja" },
+  { "en": "On foot", "de": "Zu Fuß", "es": "A pie", "fr": "À pied", "pl": "Pieszo" },
+  { "en": "Flying", "de": "Im Flug", "es": "Volando", "fr": "En vol", "pl": "W locie" },
+  { "en": "Quantum jump", "de": "Quantensprung", "es": "Salto cuántico", "fr": "Saut quantique", "pl": "Skok kwantowy" },
+  { "en": "Turret", "de": "Turret", "es": "Torreta", "fr": "Tourelle", "pl": "Wieżyczka" },
+  { "en": "Mining seat", "de": "Mining-Sitz", "es": "Asiento de minería", "fr": "Poste de minage", "pl": "Fotel górniczy" },
+  { "en": "Driving", "de": "Am Steuer", "es": "Conduciendo", "fr": "Au volant", "pl": "Za kierownicą" },
+  { "en": "Game closed", "de": "Spiel beendet", "es": "Juego cerrado", "fr": "Jeu fermé", "pl": "Gra zamknięta" },
+  {
+    "en": "The real interface with generated data. The buttons work.",
+    "de": "Die echte Oberfläche mit erzeugten Daten. Die Tasten funktionieren.",
+    "es": "La interfaz real con datos generados. Los botones funcionan.",
+    "fr": "La véritable interface avec des données générées. Les boutons fonctionnent.",
+    "pl": "Prawdziwy interfejs z wygenerowanymi danymi. Przyciski działają."
+  },
+  {
+    "en": "Set up in three steps",
+    "de": "In drei Schritten eingerichtet",
+    "es": "Listo en tres pasos",
+    "fr": "Prêt en trois étapes",
+    "pl": "Gotowe w trzech krokach"
+  },
+  { "en": "Install it on your PC", "de": "Auf dem PC installieren", "es": "Instálalo en tu PC", "fr": "Installez-le sur votre PC", "pl": "Zainstaluj na PC" },
+  {
+    "en": "Start RustyMFD, or unpack the portable version. Your phone and tablet need no app.",
+    "de": "Installiere RustyMFD oder entpacke die portable Version, dann starte es. Handy und Tablet brauchen keine App.",
+    "es": "Instala RustyMFD o descomprime la versión portable e inícialo. El móvil y la tableta no necesitan ninguna aplicación.",
+    "fr": "Installez RustyMFD ou décompressez la version portable, puis lancez-le. Le téléphone et la tablette n'ont besoin d'aucune application.",
+    "pl": "Zainstaluj RustyMFD albo rozpakuj wersję przenośną i uruchom. Telefon i tablet nie potrzebują aplikacji."
+  },
+  { "en": "Connect the game", "de": "Mit dem Spiel verbinden", "es": "Conecta el juego", "fr": "Connectez le jeu", "pl": "Połącz z grą" },
+  {
+    "en": "In Star Citizen, switch on Game Telemetry under Options › Comms, FOIP, VR &amp; Head Tracking, copy the passphrase and paste it into RustyMFD's Setup.",
+    "de": "Schalte in Star Citizen unter Options › Comms, FOIP, VR &amp; Head Tracking die Game Telemetry ein, kopiere die Passphrase und füge sie im Setup von RustyMFD ein.",
+    "es": "En Star Citizen, activa Game Telemetry en Options › Comms, FOIP, VR &amp; Head Tracking, copia la frase de acceso y pégala en los ajustes de RustyMFD.",
+    "fr": "Dans Star Citizen, activez Game Telemetry sous Options › Comms, FOIP, VR &amp; Head Tracking, copiez la phrase secrète et collez-la dans les réglages de RustyMFD.",
+    "pl": "W Star Citizen włącz Game Telemetry w Options › Comms, FOIP, VR &amp; Head Tracking, skopiuj hasło i wklej je w ustawieniach RustyMFD."
+  },
+  { "en": "Scan the QR code", "de": "QR-Code scannen", "es": "Escanea el código QR", "fr": "Scannez le code QR", "pl": "Zeskanuj kod QR" },
+  {
+    "en": "Allow access from other devices in Setup and scan the code with your phone or tablet. Both must be in the same network as the PC.",
+    "de": "Erlaube im Setup den Zugriff von anderen Geräten und scanne den Code mit Handy oder Tablet. Das Gerät muss im selben Netzwerk sein wie der PC.",
+    "es": "Permite en los ajustes el acceso desde otros dispositivos y escanea el código con el móvil o la tableta. El dispositivo debe estar en la misma red que el PC.",
+    "fr": "Autorisez dans les réglages l'accès depuis d'autres appareils et scannez le code avec votre téléphone ou votre tablette. L'appareil doit être sur le même réseau que le PC.",
+    "pl": "Zezwól w ustawieniach na dostęp z innych urządzeń i zeskanuj kod telefonem lub tabletem. Urządzenie musi być w tej samej sieci co PC."
+  },
+  {
+    "en": "It fits the display, not the other way round",
+    "de": "Es passt sich dem Display an, nicht umgekehrt",
+    "es": "Se adapta a la pantalla, no al revés",
+    "fr": "Il s'adapte à l'écran, pas l'inverse",
+    "pl": "Dopasowuje się do ekranu, nie odwrotnie"
+  },
+  {
+    "en": "Phone on its side: values on the left, buttons on the right",
+    "de": "Handy im Querformat: Werte links, Tasten rechts",
+    "es": "Móvil en horizontal: valores a la izquierda, botones a la derecha",
+    "fr": "Téléphone à l'horizontale : valeurs à gauche, boutons à droite",
+    "pl": "Telefon w poziomie: wartości po lewej, przyciski po prawej"
+  },
+  {
+    "en": "<b>Phone</b> A few large values and the buttons you need, upright or on its side. Also for 7\" touch displays.",
+    "de": "<b>Handy</b> Wenige große Werte und die Tasten, die du brauchst, im Hoch- oder Querformat. Auch für 7-Zoll-Touchdisplays.",
+    "es": "<b>Móvil</b> Unos pocos valores grandes y los botones que necesitas, en vertical o en horizontal. También para pantallas táctiles de 7\".",
+    "fr": "<b>Téléphone</b> Quelques grandes valeurs et les boutons utiles, à la verticale ou à l'horizontale. Convient aussi aux écrans tactiles de 7\".",
+    "pl": "<b>Telefon</b> Kilka dużych wartości i potrzebne przyciski, w pionie lub w poziomie. Także na 7-calowe ekrany dotykowe."
+  },
+  {
+    "en": "Tablet with navigation, controls and weapons side by side",
+    "de": "Tablet mit Navigation, Steuerung und Waffen nebeneinander",
+    "es": "Tableta con navegación, controles y armas en paralelo",
+    "fr": "Tablette avec navigation, commandes et armes côte à côte",
+    "pl": "Tablet z nawigacją, sterowaniem i uzbrojeniem obok siebie"
+  },
+  {
+    "en": "<b>Tablet</b> A whole situation on one page, and you can arrange the panels yourself.",
+    "de": "<b>Tablet</b> Die ganze Situation auf einer Seite, und die Anordnung der Felder bestimmst du selbst.",
+    "es": "<b>Tableta</b> Toda la situación en una página, y tú mismo colocas los paneles.",
+    "fr": "<b>Tablette</b> Toute la situation sur une page, et vous disposez les panneaux comme vous voulez.",
+    "pl": "<b>Tablet</b> Cała sytuacja na jednej stronie, a panele układasz po swojemu."
+  },
+  {
+    "en": "Monitor with all panels of the pilot screen",
+    "de": "Monitor mit allen Feldern des Pilotenbildschirms",
+    "es": "Monitor con todos los paneles de la pantalla de piloto",
+    "fr": "Moniteur avec tous les panneaux de l'écran de pilotage",
+    "pl": "Monitor ze wszystkimi panelami ekranu pilota"
+  },
+  {
+    "en": "<b>Second monitor</b> All panels at a glance. RustyMFD arranges them for the shape of the window.",
+    "de": "<b>Zweiter Monitor</b> Alle Felder auf einen Blick. RustyMFD ordnet sie passend zur Form des Fensters an.",
+    "es": "<b>Segundo monitor</b> Todos los paneles de un vistazo. RustyMFD los coloca según la forma de la ventana.",
+    "fr": "<b>Second moniteur</b> Tous les panneaux en un coup d'œil. RustyMFD les dispose selon la forme de la fenêtre.",
+    "pl": "<b>Drugi monitor</b> Wszystkie panele na jednym widoku. RustyMFD układa je odpowiednio do kształtu okna."
+  },
+  {
+    "en": "Touch bar with navigation, shields, power, flight control and weapons",
+    "de": "Touch-Leiste mit Navigation, Schilden, Energie, Flugsteuerung und Waffen",
+    "es": "Barra táctil con navegación, escudos, energía, control de vuelo y armas",
+    "fr": "Barre tactile avec navigation, boucliers, énergie, commandes de vol et armes",
+    "pl": "Pasek dotykowy z nawigacją, tarczami, energią, sterowaniem lotem i uzbrojeniem"
+  },
+  {
+    "en": "<b>Dedicated displays</b> If you own a Corsair Xeneon Edge or a Lian Li 8.8\" screen, they get layouts of their own. Nice to have, not needed.",
+    "de": "<b>Spezielle Displays</b> Für das Corsair Xeneon Edge und den 8,8-Zoll-Bildschirm von Lian Li gibt es eigene Layouts. Schön, wenn man eins hat, aber nicht nötig.",
+    "es": "<b>Pantallas especiales</b> Si tienes una Corsair Xeneon Edge o la pantalla de 8,8\" de Lian Li, cuentan con diseños propios. Están bien, pero no hacen falta.",
+    "fr": "<b>Écrans dédiés</b> Si vous avez un Corsair Xeneon Edge ou l'écran 8,8\" de Lian Li, ils ont leurs propres dispositions. Un plus, pas une nécessité.",
+    "pl": "<b>Specjalne ekrany</b> Corsair Xeneon Edge i ekran 8,8\" od Lian Li mają własne układy. Miły dodatek, ale niekonieczny."
+  },
+  { "en": "What it does", "de": "Was es kann", "es": "Qué hace", "fr": "Ce qu'il fait", "pl": "Co potrafi" },
+  { "en": "Follows the game", "de": "Folgt dem Spiel", "es": "Sigue el juego", "fr": "Suit le jeu", "pl": "Podąża za grą" },
+  {
+    "en": "On foot, EVA, flying, driving, turret, crew station: the screen changes by itself. Tap to pin one.",
+    "de": "Zu Fuß, EVA, im Flug, am Steuer, Turret, Crew-Station: Der Bildschirm wechselt von selbst. Mit einem Tipp hältst du einen fest.",
+    "es": "A pie, EVA, volando, conduciendo, torreta, puesto de tripulación: la pantalla cambia sola. Toca una para fijarla.",
+    "fr": "À pied, EVA, en vol, au volant, tourelle, poste d'équipage : l'écran change tout seul. Touchez-en un pour l'épingler.",
+    "pl": "Pieszo, EVA, w locie, za kierownicą, wieżyczka, stanowisko załogi: ekran zmienia się sam. Dotknij, aby przypiąć wybrany."
+  },
+  { "en": "Buttons for the ship", "de": "Tasten für das Schiff", "es": "Botones para la nave", "fr": "Des boutons pour le vaisseau", "pl": "Przyciski do statku" },
+  {
+    "en": "Shields, lights, landing request, radar ping, scan, station modes, 34 emotes. Off until you switch them on; nothing happens unless you press.",
+    "de": "Schilde, Licht, Landeanfrage, Radar-Ping, Scan, Stationsmodi, 34 Emotes. Aus, bis du sie einschaltest, und ohne Tastendruck passiert nichts.",
+    "es": "Escudos, luces, solicitud de aterrizaje, ping de radar, escaneo, modos de puesto, 34 emotes. Desactivados hasta que los actives; no pasa nada si no pulsas.",
+    "fr": "Boucliers, feux, demande d'atterrissage, ping radar, scan, modes de poste, 34 emotes. Désactivés tant que vous ne les activez pas ; rien ne se passe sans appui.",
+    "pl": "Tarcze, światła, prośba o lądowanie, ping radaru, skan, tryby stanowiska, 34 emotki. Wyłączone, dopóki ich nie włączysz; bez naciśnięcia nic się nie dzieje."
+  },
+  { "en": "Quantum travel", "de": "Quantenreise", "es": "Viaje cuántico", "fr": "Voyage quantique", "pl": "Podróż kwantowa" },
+  {
+    "en": "Spool, calibration, destination, progress, time and distance left, then the cooldown.",
+    "de": "Spool, Kalibrierung, Ziel, Fortschritt, Restzeit und Reststrecke, danach der Cooldown.",
+    "es": "Spool, calibración, destino, progreso, tiempo y distancia restantes, y después el cooldown.",
+    "fr": "Spool, calibrage, destination, progression, temps et distance restants, puis le cooldown.",
+    "pl": "Rozruch, kalibracja, cel, postęp, pozostały czas i dystans, a potem chłodzenie."
+  },
+  { "en": "Breathing alerts", "de": "Atemwarnung", "es": "Alertas de respiración", "fr": "Alertes de respiration", "pl": "Ostrzeżenia o powietrzu" },
+  {
+    "en": "A warning in air you cannot breathe, and an alarm when your oxygen drops there. An aid, not a guarantee.",
+    "de": "Ein Hinweis, wenn die Luft nicht atembar ist, und ein Alarm, wenn dort dein Sauerstoff sinkt. Eine Hilfe, keine Garantie.",
+    "es": "Un aviso cuando el aire no es respirable y una alarma si allí baja tu oxígeno. Una ayuda, no una garantía.",
+    "fr": "Un avertissement quand l'air est irrespirable, et une alarme si votre oxygène y baisse. Une aide, pas une garantie.",
+    "pl": "Ostrzeżenie, gdy powietrzem nie da się oddychać, i alarm, gdy spada tam twój tlen. Pomoc, nie gwarancja."
+  },
+  {
+    "en": "Useful when the game is closed",
+    "de": "Nützlich auch ohne Spiel",
+    "es": "Útil con el juego cerrado",
+    "fr": "Utile même jeu fermé",
+    "pl": "Przydatny także bez gry"
+  },
+  {
+    "en": "Clock, weather, the status of the RSI services and a button for the RSI Launcher.",
+    "de": "Uhrzeit, Wetter, der Status der RSI-Dienste und eine Taste für den RSI Launcher.",
+    "es": "Reloj, tiempo, el estado de los servicios de RSI y un botón para el RSI Launcher.",
+    "fr": "Heure, météo, état des services RSI et un bouton pour le RSI Launcher.",
+    "pl": "Zegar, pogoda, stan usług RSI i przycisk RSI Launchera."
+  },
+  { "en": "Your data stays with you", "de": "Deine Daten bleiben bei dir", "es": "Tus datos se quedan contigo", "fr": "Vos données restent chez vous", "pl": "Twoje dane zostają u ciebie" },
+  {
+    "en": "No account, no cloud, no tracking. <a>What RustyMFD does with your data</a>",
+    "de": "Kein Konto, keine Cloud, kein Tracking. <a>Was RustyMFD mit deinen Daten macht</a> (Englisch)",
+    "es": "Sin cuenta, sin nube, sin rastreo. <a>Qué hace RustyMFD con tus datos</a> (en inglés)",
+    "fr": "Pas de compte, pas de cloud, pas de pistage. <a>Ce que RustyMFD fait de vos données</a> (en anglais)",
+    "pl": "Bez konta, bez chmury, bez śledzenia. <a>Co RustyMFD robi z twoimi danymi</a> (po angielsku)"
+  },
+  { "en": "Windows 10 and 11", "de": "Windows 10 und 11", "es": "Windows 10 y 11", "fr": "Windows 10 et 11", "pl": "Windows 10 i 11" },
+  { "en": "Installer", "de": "Installer", "es": "Instalador", "fr": "Installateur", "pl": "Instalator" },
+  { "en": "Portable version", "de": "Portable Version", "es": "Versión portable", "fr": "Version portable", "pl": "Wersja przenośna" },
+  {
+    "en": "The builds are not code-signed, so Windows may warn you: More info, then Run anyway.",
+    "de": "Die Programme sind nicht signiert, deshalb kann Windows warnen: „Weitere Informationen“, dann „Trotzdem ausführen“.",
+    "es": "Los programas no están firmados, por lo que Windows puede avisarte: «Más información» y luego «Ejecutar de todas formas».",
+    "fr": "Les programmes ne sont pas signés, Windows peut donc vous avertir : « Informations complémentaires », puis « Exécuter quand même ».",
+    "pl": "Programy nie są podpisane cyfrowo, więc Windows może ostrzegać: „Więcej informacji”, potem „Uruchom mimo to”."
+  },
+  { "en": "Linux x86_64", "de": "Linux x86_64", "es": "Linux x86_64", "fr": "Linux x86_64", "pl": "Linux x86_64" },
+  { "en": "AppImage", "de": "AppImage", "es": "AppImage", "fr": "AppImage", "pl": "AppImage" },
+  {
+    "en": "The portable version needs WebKitGTK 4.1 from your system.",
+    "de": "Die portable Version braucht WebKitGTK 4.1 aus deinem System.",
+    "es": "La versión portable necesita WebKitGTK 4.1 instalado en tu sistema.",
+    "fr": "La version portable a besoin de WebKitGTK 4.1 installé sur votre système.",
+    "pl": "Wersja przenośna wymaga WebKitGTK 4.1 zainstalowanego w systemie."
+  },
+  {
+    "en": "Before you install, read <a>what RustyMFD does, what it cannot do and how it uses data</a>.",
+    "de": "Lies vor der Installation, <a>was RustyMFD macht, was es nicht kann und wie es Daten verwendet</a> (Englisch).",
+    "es": "Antes de instalar, lee <a>qué hace RustyMFD, qué no puede hacer y cómo usa los datos</a> (en inglés).",
+    "fr": "Avant l'installation, lisez <a>ce que fait RustyMFD, ce qu'il ne peut pas faire et comment il utilise les données</a> (en anglais).",
+    "pl": "Przed instalacją przeczytaj, <a>co robi RustyMFD, czego nie potrafi i jak używa danych</a> (po angielsku)."
+  },
+  {
+    "en": "<a>User guide</a> · <a>All versions</a> · <a>Support and privacy contact</a>",
+    "de": "<a>Anleitung (Englisch)</a> · <a>Alle Versionen</a> · <a>Hilfe und Kontakt zum Datenschutz</a>",
+    "es": "<a>Guía de uso (en inglés)</a> · <a>Todas las versiones</a> · <a>Ayuda y contacto de privacidad</a>",
+    "fr": "<a>Guide d'utilisation (en anglais)</a> · <a>Toutes les versions</a> · <a>Aide et contact confidentialité</a>",
+    "pl": "<a>Instrukcja (po angielsku)</a> · <a>Wszystkie wersje</a> · <a>Pomoc i kontakt w sprawie prywatności</a>"
+  },
+  {
+    "en": "<strong>This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.</strong> Star Citizen®, Squadron 42®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.",
+    "de": "<strong>Dieses Projekt ist inoffiziell und unabhängig. Es wird weder von Roberts Space Industries noch von Cloud Imperium Games unterstützt oder befürwortet.</strong> Star Citizen®, Squadron 42®, Roberts Space Industries® und Cloud Imperium® sind eingetragene Marken der Cloud Imperium Rights LLC.",
+    "es": "<strong>Este proyecto es no oficial e independiente. No está respaldado ni apoyado por Roberts Space Industries ni por Cloud Imperium Games.</strong> Star Citizen®, Squadron 42®, Roberts Space Industries® y Cloud Imperium® son marcas registradas de Cloud Imperium Rights LLC.",
+    "fr": "<strong>Ce projet est non officiel et indépendant. Il n'est ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games.</strong> Star Citizen®, Squadron 42®, Roberts Space Industries® et Cloud Imperium® sont des marques déposées de Cloud Imperium Rights LLC.",
+    "pl": "<strong>Ten projekt jest nieoficjalny i niezależny. Nie jest wspierany ani popierany przez Roberts Space Industries ani Cloud Imperium Games.</strong> Star Citizen®, Squadron 42®, Roberts Space Industries® i Cloud Imperium® są zastrzeżonymi znakami towarowymi Cloud Imperium Rights LLC."
+  },
+  {
+    "en": "© 2026 Miwshera and the RustyMFD contributors. RustyMFD's own code is under the <a>Apache License 2.0</a>. It uses the Star Citizen SDK, whose <a>licence</a> allows free, non-commercial Star Citizen projects only; the field names in the demo come from it. <a>Notices</a> · <a>Font licence</a>",
+    "de": "© 2026 Miwshera und die Mitwirkenden an RustyMFD. Der eigene Code von RustyMFD steht unter der <a>Apache License 2.0</a>. Es nutzt das Star Citizen SDK, dessen <a>Lizenz</a> nur kostenlose, nicht kommerzielle Star-Citizen-Projekte erlaubt; die Feldnamen in der Demo stammen daraus. <a>Hinweise</a> · <a>Schriftlizenz</a>",
+    "es": "© 2026 Miwshera y los colaboradores de RustyMFD. El código propio de RustyMFD está bajo la <a>Apache License 2.0</a>. Usa el SDK de Star Citizen, cuya <a>licencia</a> solo permite proyectos de Star Citizen gratuitos y no comerciales; los nombres de los campos de la demo proceden de él. <a>Avisos</a> · <a>Licencia de las fuentes</a>",
+    "fr": "© 2026 Miwshera et les contributeurs de RustyMFD. Le code propre à RustyMFD est sous <a>Apache License 2.0</a>. Il utilise le SDK de Star Citizen, dont la <a>licence</a> n'autorise que des projets Star Citizen gratuits et non commerciaux ; les noms des champs de la démo en proviennent. <a>Mentions</a> · <a>Licence des polices</a>",
+    "pl": "© 2026 Miwshera i współtwórcy RustyMFD. Własny kod RustyMFD jest objęty <a>Apache License 2.0</a>. Korzysta z SDK Star Citizen, którego <a>licencja</a> pozwala tylko na darmowe, niekomercyjne projekty związane ze Star Citizen; z niego pochodzą nazwy pól w demie. <a>Informacje prawne</a> · <a>Licencja czcionek</a>"
+  },
+  {
+    "en": "This page sets no cookies and loads nothing from other servers. The demo keeps your choices in this browser. GitHub hosts the page and sees your IP address.",
+    "de": "Diese Seite setzt keine Cookies und lädt nichts von anderen Servern. Die Demo merkt sich deine Auswahl in diesem Browser. GitHub hostet die Seite und sieht deine IP-Adresse.",
+    "es": "Esta página no usa cookies ni carga nada de otros servidores. La demo guarda tus preferencias en este navegador. GitHub aloja la página y ve tu dirección IP.",
+    "fr": "Cette page ne dépose aucun cookie et ne charge rien depuis d'autres serveurs. La démo garde vos choix dans ce navigateur. GitHub héberge la page et voit votre adresse IP.",
+    "pl": "Ta strona nie używa ciasteczek i niczego nie wczytuje z innych serwerów. Demo zapamiętuje twoje ustawienia w tej przeglądarce. Stronę hostuje GitHub i widzi twój adres IP."
+  },
+  { "en": "RustyMFD demo", "de": "RustyMFD-Demo", "es": "Demo de RustyMFD", "fr": "Démo de RustyMFD", "pl": "Demo RustyMFD" },
+  { "en": "Back to RustyMFD", "de": "Zurück zu RustyMFD", "es": "Volver a RustyMFD", "fr": "Retour à RustyMFD", "pl": "Wróć do RustyMFD" },
+  {
+    "en": "Demo with generated data, fitted to this device",
+    "de": "Demo mit erzeugten Daten, an dieses Gerät angepasst",
+    "es": "Demo con datos generados, adaptada a este dispositivo",
+    "fr": "Démo avec des données générées, adaptée à cet appareil",
+    "pl": "Demo z wygenerowanymi danymi, dopasowane do tego urządzenia"
+  }
+]

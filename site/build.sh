@@ -12,13 +12,17 @@ rm -f "$out/demo/manifest.json"
 sed -i 's|<title>|<meta name="robots" content="noindex" />\n    <title>|' "$out/demo/index.html"
 grep -q noindex "$out/demo/index.html"
 mkdir -p "$out/images" "$out/fonts" "$out/licenses"
-cp site/*.html site/*.css site/*.js "$out/"
+cp site/*.css site/*.js "$out/"
+node site/translate.mjs "$out"
 cp docs/images/*.webp "$out/images/"
 # After those of the README: phone.webp is one phone here, three there.
 cp site/images/* "$out/images/"
-cp ui/node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2 \
-  ui/node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2 \
-  ui/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2 "$out/fonts/"
+# latin-ext has the Polish letters.
+for set in latin latin-ext; do
+  cp "ui/node_modules/@fontsource/barlow/files/barlow-$set-400-normal.woff2" \
+    "ui/node_modules/@fontsource/barlow/files/barlow-$set-600-normal.woff2" \
+    "ui/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-$set-700-normal.woff2" "$out/fonts/"
+done
 cp LICENSE "$out/licenses/LICENSE.txt"
 cp NOTICE "$out/licenses/NOTICE.txt"
 cp licenses/LICENSE-StarCitizen-SDK.txt licenses/FONTS-OFL.txt "$out/licenses/"

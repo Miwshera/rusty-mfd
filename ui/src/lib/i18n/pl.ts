@@ -57,7 +57,7 @@ export const pl: Locale = {
 
     'offline.token.title': 'Wymagany token',
     'offline.token.text':
-      'To urządzenie potrzebuje ważnego tokenu. Na komputerze z RustyMFD otwórz Setup › Inne urządzenia i zeskanuj tam kod QR.',
+      'To urządzenie potrzebuje ważnego tokenu. Na komputerze z RustyMFD otwórz Ustawienia › Inne urządzenia i zeskanuj tam kod QR.',
     'offline.link': 'Łączenie z RustyMFD…',
     'offline.auth_failed': 'Hasło odrzucone',
     'offline.connected.title': 'Połączono',

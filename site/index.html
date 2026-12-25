@@ -39,7 +39,16 @@
         supported by Roberts Space Industries or Cloud Imperium Games.</p>
     </div>
     <div class="demo" id="demo">
-      <div class="row" role="group" aria-label="Display">
+      <div class="area">
+      <div class="device" id="device" style="--w:390;--h:844">
+        <img id="poster" src="images/phone.webp" alt="RustyMFD's pilot screen" />
+        <button id="start" class="primary">Start the live demo</button>
+      </div>
+      </div>
+    </div>
+    <div class="choice">
+      <span class="muted" id="by-display">Display</span>
+      <div role="group" aria-labelledby="by-display">
         <button data-device="phone">Phone</button>
         <button data-device="tablet">Tablet</button>
         <button data-device="monitor">Monitor</button>
@@ -47,19 +56,16 @@
         <button data-device="strip">Strip</button>
         <button id="turn">Turn it</button>
       </div>
-      <div class="row" role="group" aria-label="Situation">
+      <span class="muted" id="by-situation">Situation</span>
+      <div role="group" aria-labelledby="by-situation">
         <button data-at="on_foot">On foot</button>
         <button data-at="flight">Flying</button>
         <button data-at="quantum">Quantum jump</button>
         <button data-at="mining">Mining seat</button>
         <button data-at="standby">Game closed</button>
       </div>
-      <div class="device" id="device" style="--w:390;--h:844;--tall:min(720px,calc(100vh - 250px))">
-        <img id="poster" src="images/phone.webp" alt="RustyMFD's pilot screen" />
-        <button id="start" class="primary">Start the live demo</button>
-      </div>
-      <p class="muted">The real interface with generated data. The buttons work.</p>
     </div>
+    <p class="muted note">The real interface with generated data. The buttons work.</p>
   </div>
 </section>
 
@@ -129,7 +135,7 @@
   <p><strong>This project is unofficial and independent. It is neither endorsed nor supported by Roberts
     Space Industries or Cloud Imperium Games.</strong> Star Citizen®, Squadron 42®, Roberts Space
     Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.</p>
-  <p class="muted">RustyMFD's own code is under the <a href="licenses/LICENSE.txt">Apache License 2.0</a>.
+  <p class="muted">© 2026 Miwshera and the RustyMFD contributors. RustyMFD's own code is under the <a href="licenses/LICENSE.txt">Apache License 2.0</a>.
     It uses the Star Citizen SDK, whose <a href="licenses/LICENSE-StarCitizen-SDK.txt">licence</a> allows
     free, non-commercial Star Citizen projects only; the field names in the demo come from it.
     <a href="licenses/NOTICE.txt">Notices</a> · <a href="licenses/FONTS-OFL.txt">Font licence</a></p>

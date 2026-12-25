@@ -22,13 +22,11 @@ function draw() {
   const d = DEVICES[device];
   frame.style.setProperty('--w', d.w);
   frame.style.setProperty('--h', d.h);
-  // A computer screen is no higher than this; the page stays usable beside it.
-  frame.style.setProperty('--tall', d.h > d.w ? 'min(720px, calc(100vh - 250px))' : '700px');
   frame.classList.toggle('flat', !d.turned);
-  // Upright devices stand beside the text, wide ones get the full width below it.
+  // Upright devices stand beside the text, wide ones get the full width above it.
   $('stage').classList.toggle('upright', d.h > d.w);
   for (const b of picks) b.setAttribute('aria-pressed', String(b.dataset.device === device || b.dataset.device === d.turned));
-  $('turn').hidden = !d.turned;
+  $('turn').disabled = !d.turned;
   frame.querySelector('iframe')?.remove();
   $('poster').src = d.image;
   $('start').hidden = running;

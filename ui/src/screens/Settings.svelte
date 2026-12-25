@@ -133,6 +133,9 @@
     openProfile(id);
   }
 
+  const hideWindow = () =>
+    api.windowAction({ action: 'hide' }).catch((e) => (message = { text: (e as Error).message, error: true }));
+
   const saveCustom = () =>
     run(async () => {
       // Exactly the size entered: filling the window is what "Auto adjust" is for.
@@ -223,7 +226,6 @@
     {#if info && !live}
       <p class="muted">{t('settings.source', { kind: info.mode.kind, name: 'name' in info.mode ? info.mode.name : '' })}</p>
     {:else}
-      {#if status?.error && gameState !== 'connected'}<p class="msg error">{status.error}</p>{/if}
       <label>{t('settings.address')} <input bind:value={gameAddr} placeholder="127.0.0.1:2942" spellcheck="false" /></label>
       <label>{t('settings.passphrase')}
         <input type="password" bind:value={passphrase} autocomplete="off"
@@ -237,6 +239,8 @@
           <button onclick={() => run(api.forgetPassphrase, t('settings.msg.forgotten'))}>{t('settings.forget')}</button>
         {/if}
       </div>
+      <!-- Below the fields, so that they never move. A closed game needs no text: the header says it. -->
+      {#if status?.error && gameState === 'auth_failed'}<p class="msg error">{status.error}</p>{/if}
     {/if}
   </Panel>
 {/snippet}
@@ -319,6 +323,10 @@
         <span>{t('settings.window.fullscreen')}</span>
         <span class="hint">{t('settings.window.fullscreen_hint')}</span>
       </label>
+      {#if info.window.tray}
+        <!-- Fullscreen has no title bar to minimize with. -->
+        <div class="row"><button onclick={hideWindow}>{t('settings.window.hide')}</button></div>
+      {/if}
       <label class="check opt">
         <input
           type="checkbox"
@@ -429,6 +437,7 @@
       {#if awake.unsupported}<p class="hint">{t('settings.awake.apple')}</p>
       {:else}
         <label class="check"><input type="checkbox" checked={awake.setting} onchange={(e) => awake.set(e.currentTarget.checked)} /> {t('settings.awake')}</label>
+        {#if inAppWindow}<p class="hint">{t('settings.awake.computer')}</p>{/if}
       {/if}
     {/if}
   </Panel>
@@ -823,7 +832,9 @@
   .state, .info, .version { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
   .state::before { content: ''; display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.45em; border-radius: 50%; background: currentColor; vertical-align: 0.08em; }
   .state.connected { color: var(--ok); }
-  .state.connecting { color: var(--warn); }
+  .state.connecting { color: var(--warn); animation: working 1.2s ease-in-out infinite; }
+  @keyframes working { 50% { opacity: 0.35; } }
+  @media (prefers-reduced-motion: reduce) { .state.connecting { animation: none; } }
   .state.auth_failed, .state.offline { color: var(--crit); }
   .info { color: var(--info); }
   .version { color: var(--text); }

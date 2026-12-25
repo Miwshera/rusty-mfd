@@ -57,6 +57,16 @@ unpack it anywhere and start it, nothing is installed.
 
 All versions and release notes: [Releases](https://github.com/Miwshera/rusty-mfd/releases).
 
+**Linux**: take the AppImage if you are unsure, it brings WebKitGTK and the tray library along. The
+portable version uses those of your system and does not start without WebKitGTK 4.1, not even with
+`--headless`. Both need glibc 2.35 or newer (for example Ubuntu 22.04, Debian 12).
+
+| For the portable version | Arch | Debian/Ubuntu | Fedora |
+|---|---|---|---|
+| WebKitGTK (required) | `webkit2gtk-4.1` | `libwebkit2gtk-4.1-0` | `webkit2gtk4.1` |
+| Tray icon | `libayatana-appindicator` | `libayatana-appindicator3-1` | `libayatana-appindicator-gtk3` |
+| Alarm sounds | `gst-plugins-good` | `gstreamer1.0-plugins-good` | `gstreamer1-plugins-good` |
+
 **Windows SmartScreen**: the Windows builds are not code-signed (see
 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)), so Windows may warn *"Windows protected your
 PC"* when you start a new download. Click **More info**, then **Run anyway**. To be sure that you
@@ -137,6 +147,8 @@ saved; choosing a default in Setup replaces it).
 **Keeping the screen on**: while the game sends data, RustyMFD keeps the screen of Android phones
 and tablets on (Chrome and browsers based on it; switch in **Setup › This device**). On iPhone and
 iPad this is not possible over HTTP: set *Auto-Lock* to *Never* while you play.
+RustyMFD's own window has the same switch, off by default: it keeps the computer's display on, and
+the computer from locking itself, while the game is connected and the window is visible.
 
 **Without the browser's bars**: on Android phones and tablets, press the fullscreen button in the
 navigation bar. The browser ends fullscreen on every reload; the next tap brings it back. "Add to
@@ -160,7 +172,8 @@ On Linux this needs a desktop with a system tray (GNOME: the AppIndicator extens
 
 For computers without a graphical desktop, and for development: `--headless` runs only the web
 server, with the access and port chosen in Setup. On Windows it opens a console window with the
-log. Ctrl+C stops it. All settings can be changed while it runs: open `http://127.0.0.1:2943/` in a
+log. On Linux the portable version needs WebKitGTK for this as well (see [Install](#install)).
+Ctrl+C stops it. All settings can be changed while it runs: open `http://127.0.0.1:2943/` in a
 browser on the same computer.
 
 ### Standby screen
@@ -260,7 +273,7 @@ are converted too.
 
 Prerequisites:
 
-- Rust 1.88 or later
+- Rust 1.90 or later
 - `protoc` (Protocol Buffers compiler), needed by the SDK
 - Node.js 20 or later with npm: `cargo build` builds the UI in `ui/` and embeds it
 - Linux, for the window: WebKitGTK 4.1 (`webkit2gtk-4.1` on Arch, `libwebkit2gtk-4.1-dev` on

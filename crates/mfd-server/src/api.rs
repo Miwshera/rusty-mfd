@@ -700,6 +700,10 @@ pub enum WindowAction {
         #[serde(default)]
         on_tap: bool,
     },
+    /// The page wants the display to stay on, or no longer.
+    Awake {
+        wanted: bool,
+    },
 }
 
 /// Shows or hides the app window or ends the program. Only from this computer.
@@ -726,6 +730,7 @@ pub async fn window_action(
         Ok(Json(WindowAction::Keyboard { wanted, on_tap })) => {
             WindowCommand::Keyboard { wanted, on_tap }
         }
+        Ok(Json(WindowAction::Awake { wanted })) => WindowCommand::Awake(wanted),
         Ok(Json(WindowAction::Asked)) => WindowCommand::Asked,
         Ok(Json(WindowAction::Labels { show, quit })) => {
             if [&show, &quit].iter().any(|s| s.is_empty() || s.len() > 100) {

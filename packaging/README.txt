@@ -9,6 +9,11 @@ under "Other devices"; the window keeps working next to them.
 To use only tablets and phones, close the window and let RustyMFD keep running in the system
 tray. Click its icon to get the window back.
 
+Linux: this version needs WebKitGTK 4.1 from your system and does not start without it:
+webkit2gtk-4.1 (Arch), libwebkit2gtk-4.1-0 (Debian/Ubuntu), webkit2gtk4.1 (Fedora). The
+tray icon and the alarm sounds need further packages, listed on the project page under
+"Install". The AppImage brings WebKitGTK along.
+
 See all options:
     rusty-mfd --help
 

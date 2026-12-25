@@ -11,7 +11,7 @@ default-run = "rusty-mfd"
 [features]
 default = ["gui"]
 # The Tauri window. Without it the binary runs headless only and needs no WebView libraries.
-gui = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-updater", "dep:open", "dep:dbus", "dep:libloading"]
+gui = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-updater", "dep:open", "dep:dbus", "dep:libloading", "dep:gtk"]
 
 [dependencies]
 mfd-core.workspace = true
@@ -43,12 +43,14 @@ flate2 = "1"
 [target.'cfg(windows)'.dependencies]
 # Starts the RSI Launcher, also without the window.
 open = "5.4.5"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_UI_Accessibility"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Power", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_UI_Accessibility"] }
 
 # Is there a system tray? The same versions the tray and the keyring use.
 [target.'cfg(target_os = "linux")'.dependencies]
 dbus = { version = "0.9", optional = true }
 libloading = { version = "0.7", optional = true }
+# Fullscreen on a chosen monitor. The same version Tauri uses.
+gtk = { version = "0.18", optional = true }
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true, features = [] }

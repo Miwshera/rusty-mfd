@@ -14,6 +14,7 @@ use tauri::{
 };
 
 use crate::Started;
+use crate::awake::Awake;
 use crate::tray::{self, Tray};
 use mfd_server::{AppState, WindowCommand};
 
@@ -119,6 +120,9 @@ fn place(
     let monitors = window.available_monitors()?;
     let known: Vec<MonitorRef> = monitors.iter().map(monitor_ref).collect();
     let primary = window.primary_monitor()?.as_ref().map(monitor_ref);
+    // Wayland names no primary monitor: the first one stands in.
+    #[cfg(target_os = "linux")]
+    let primary = primary.or_else(|| known.first().cloned());
     let current = if running {
         window.current_monitor()?.as_ref().map(monitor_ref)
     } else {
@@ -210,6 +214,8 @@ struct AppWindow {
     field: AtomicBool,
     /// The page was told to ask what closing should do and has not answered yet.
     asking: AtomicBool,
+    awake_wanted: AtomicBool,
+    awake: Mutex<Option<Awake>>,
 }
 
 fn warn<T>(what: &str, result: tauri::Result<T>) {
@@ -271,6 +277,21 @@ impl AppWindow {
             self.window
                 .eval(format!("window.rustyMfdHidden = {hidden}")),
         );
+    }
+
+    /// Keeps the display on while the page wants it and can be seen.
+    fn update_awake(&self) {
+        let wanted =
+            self.awake_wanted.load(Ordering::Relaxed) && !self.hidden.load(Ordering::Relaxed);
+        let mut awake = self.awake.lock().unwrap_or_else(PoisonError::into_inner);
+        if !wanted {
+            *awake = None;
+        } else if awake.is_none() {
+            match Awake::hold() {
+                Ok(held) => *awake = Some(held),
+                Err(e) => tracing::warn!("cannot keep the display on: {e}"),
+            }
+        }
     }
 
     /// False if the monitor the window belongs on is not there.
@@ -351,6 +372,7 @@ impl AppWindow {
         warn("focus the window", self.window.set_focus());
         self.hidden.store(false, Ordering::Relaxed);
         self.update_tray();
+        self.update_awake();
         self.tell_page();
         self.above_taskbar();
     }
@@ -367,6 +389,7 @@ impl AppWindow {
             self.placed.store(false, Ordering::Relaxed);
         }
         self.update_tray();
+        self.update_awake();
         warn("hide the window", self.window.hide());
         self.tell_page();
         tracing::info!("window hidden in the tray");
@@ -564,6 +587,10 @@ impl AppWindow {
                 self.set_on_top();
                 self.above_taskbar();
             }
+            WindowCommand::Awake(wanted) => {
+                self.awake_wanted.store(wanted, Ordering::Relaxed);
+                self.update_awake();
+            }
             WindowCommand::Show => self.show(),
             WindowCommand::Hide => self.hide(),
             WindowCommand::Quit => self.quit(),
@@ -635,6 +662,8 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
                 #[cfg(windows)]
                 field: AtomicBool::new(false),
                 asking: AtomicBool::new(false),
+                awake_wanted: AtomicBool::new(false),
+                awake: Mutex::new(None),
             });
             let _ = loaded.set(Arc::downgrade(&me));
 
@@ -699,8 +728,30 @@ pub fn run(runtime: tokio::runtime::Runtime, started: Started) -> anyhow::Result
     Ok(())
 }
 
+/// "Fullscreen": the system's own. Under Wayland a window can neither choose its place nor stay in
+/// front, so a borderless one as large as the monitor stayed behind the taskbar.
+#[cfg(target_os = "linux")]
+fn cover(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
+    use gtk::prelude::{GtkWindowExt, WidgetExt};
+    set_frame(window, true)?;
+    let gtk_window = window.gtk_window()?;
+    // Tauri lists the monitors in the order of GTK's numbers for them.
+    let wanted = monitor_ref(monitor);
+    let number = window
+        .available_monitors()?
+        .iter()
+        .position(|m| monitor_ref(m) == wanted)
+        .and_then(|i| i32::try_from(i).ok());
+    match (number, WidgetExt::screen(&gtk_window)) {
+        (Some(number), Some(screen)) => gtk_window.fullscreen_on_monitor(&screen, number),
+        _ => gtk_window.fullscreen(),
+    }
+    Ok(())
+}
+
 /// "Fullscreen": a borderless window exactly over the monitor. Not the system's fullscreen: on
 /// Windows that hid the mouse pointer over the window and left frozen copies of it behind.
+#[cfg(not(target_os = "linux"))]
 fn cover(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
     if window.is_maximized()? {
         window.unmaximize()?;
@@ -711,7 +762,7 @@ fn cover(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
     window.set_size(PhysicalSize::new(size.width, size.height))
 }
 
-/// Borderless over the window's monitor, or back to a framed window (`place` then sizes it).
+/// Fullscreen on the window's monitor, or back to a framed window (`place` then sizes it).
 fn set_fullscreen(window: &WebviewWindow, on: bool) -> tauri::Result<()> {
     if on {
         if let Some(monitor) = window.current_monitor()? {
@@ -719,6 +770,8 @@ fn set_fullscreen(window: &WebviewWindow, on: bool) -> tauri::Result<()> {
         }
         Ok(())
     } else {
+        #[cfg(target_os = "linux")]
+        gtk::prelude::GtkWindowExt::unfullscreen(&window.gtk_window()?);
         set_frame(window, false)
     }
 }

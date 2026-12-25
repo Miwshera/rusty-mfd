@@ -95,7 +95,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libdbus-1-dev \
             libayatana-appindicator3-dev patchelf file pkg-config
-
+          # Copied into the AppImage (bundleMediaFramework): WebKitGTK plays the alarm sounds with
+          # GStreamer, and "autoaudiosink", which it asks for, is in the "good" plugins.
+          sudo apt-get install -y gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-pulseaudio gstreamer1.0-alsa libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 
       - uses: actions/setup-node@v7
         with:
@@ -186,6 +189,20 @@ jobs:
             done
           fi
           ls -la dist signatures
+
+      # Without these the alarms are silent (0.1.20 had none of them).
+      - name: The AppImage can play sounds
+        if: matrix.platform == 'linux'
+        run: |
+          chmod +x "dist/${{ matrix.installer }}"
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/dist/${{ matrix.installer }}" --appimage-extract > /dev/null)
+          for plugin in coreelements app typefindfunctions playback wavparse audioconvert audioresample volume autodetect pulseaudio; do
+            if [ -z "$(find "$RUNNER_TEMP/squashfs-root" -name "libgst$plugin.so")" ]; then
+              echo "::error::The AppImage lacks the GStreamer plugin $plugin"
+              missing=1
+            fi
+          done
+          [ -z "${missing:-}" ]
 
       - name: No build paths in the program
         run: |

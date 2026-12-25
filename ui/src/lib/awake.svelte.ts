@@ -1,10 +1,12 @@
-// Keeps the screen of a phone or tablet on while the game sends data.
+// Keeps the screen on while the game sends data: of a phone or tablet, and of the computer with
+// RustyMFD's own window (a second computer gets no input while its user plays).
 //
 // Browsers offer a wake lock only to secure pages, and other devices reach RustyMFD over plain
 // HTTP. Chrome also keeps the screen on while a page plays a video stream, even a silent one, so
 // a tiny stream from a canvas does it there. Safari counts only videos with sound: on iPhones
 // and iPads the automatic lock has to be changed in the system's settings (`unsupported`).
 
+import { api } from './api';
 import { inAppWindow, touchDevice } from './params';
 
 const KEY = 'rusty-mfd.awake';
@@ -12,11 +14,12 @@ const KEY = 'rusty-mfd.awake';
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 class Awake {
-  /** Computers have their own energy settings. */
-  readonly available = !inAppWindow && touchDevice;
+  /** A browser on a computer leaves this to the computer's energy settings. */
+  readonly available = inAppWindow || touchDevice;
   readonly unsupported = apple && !('wakeLock' in navigator);
-  setting = $state(localStorage.getItem(KEY) !== 'off');
-  #wanted = false;
+  /** Off until chosen in the app window: the computer does not lock itself meanwhile. */
+  setting = $state((localStorage.getItem(KEY) ?? (inAppWindow ? 'off' : 'on')) === 'on');
+  #wanted: boolean | null = null;
   #lock: WakeLockSentinel | null = null;
   #video: HTMLVideoElement | null = null;
   #timer: ReturnType<typeof setInterval> | undefined;
@@ -24,7 +27,7 @@ class Awake {
   constructor() {
     // The browser drops both when the page is hidden, and may wait for a first tap.
     const again = () => {
-      if (this.#wanted && document.visibilityState === 'visible') void this.#hold();
+      if (!inAppWindow && this.#wanted && document.visibilityState === 'visible') void this.#hold();
     };
     document.addEventListener('visibilitychange', again);
     addEventListener('click', again, { capture: true });
@@ -38,6 +41,11 @@ class Awake {
   want(on: boolean): void {
     if (on === this.#wanted) return;
     this.#wanted = on;
+    // The program does it for its own window, also after this page was loaded anew.
+    if (inAppWindow) {
+      api.windowAction({ action: 'awake', wanted: on }).catch(() => {});
+      return;
+    }
     if (on) void this.#hold();
     else this.#release();
   }

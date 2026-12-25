@@ -60,7 +60,7 @@ export const api = {
   /** Starts RustyMFD when the user logs in, or not. */
   windowAutostart: (enabled: boolean) => call<void>('PUT', '/api/window/autostart', { enabled }),
   windowAction: (
-    action: { action: 'show' | 'hide' | 'quit' | 'asked' } | { action: 'keyboard'; wanted: boolean; on_tap: boolean } | { action: 'labels'; show: string; quit: string },
+    action: { action: 'show' | 'hide' | 'quit' | 'asked' } | { action: 'keyboard'; wanted: boolean; on_tap: boolean } | { action: 'awake'; wanted: boolean } | { action: 'labels'; show: string; quit: string },
   ) => call<void>('POST', '/api/window/action', action),
   actions: () => call<ActionsInfo>('GET', '/api/actions'),
   setActions: (enabled: boolean) => call<void>('PUT', '/api/actions', { enabled }),

@@ -98,6 +98,8 @@ pub enum WindowCommand {
     /// The page needs the keyboard, or no longer. `on_tap`: it has a text field that asks for the
     /// keyboard when it is tapped.
     Keyboard { wanted: bool, on_tap: bool },
+    /// Keep the display on while the window is visible, or no longer.
+    Awake(bool),
     /// Out of the tray, to the front.
     Show,
     /// Into the tray.

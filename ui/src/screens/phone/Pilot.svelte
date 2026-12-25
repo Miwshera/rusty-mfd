@@ -8,7 +8,7 @@
   import VerticalSpeed from '../../components/VerticalSpeed.svelte';
   import { actions } from '../../lib/actions.svelte';
   import { MODES, SEATED, SHIP } from '../../lib/actionlists';
-  import { planetBelow } from '../../lib/format';
+  import { planetBelow, shortSpeed } from '../../lib/format';
   import { fieldLabel, t, value } from '../../lib/i18n/index.svelte';
   import { nav } from '../../lib/nav.svelte';
   import { telemetry } from '../../lib/telemetry.svelte';
@@ -30,7 +30,7 @@
     return known ? t(known.label) : (value(seat()?.replaceAll('_', ' ')) ?? '—');
   });
   // Four digits before the point: smaller, so the figure stays clear of the shields.
-  const fit = $derived(Math.min(1, 5 / telemetry.text('speed').split(' ')[0].length));
+  const fit = $derived(Math.min(1, 5 / (shortSpeed(telemetry.field('speed')) ?? telemetry.text('speed')).split(' ')[0].length));
   const main = $derived<Control[]>([
     { lamp: 'gear' }, action('v_atc_request'), action('v_flightready'),
     { lamp: 'lights' },

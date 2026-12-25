@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RustyMFD</title>
+<meta name="description" content="Star Citizen telemetry on the phone, tablet or second monitor you already have. Free, unofficial, for Windows and Linux." />
+<meta name="theme-color" content="#0a0d12" />
+<meta property="og:title" content="RustyMFD" />
+<meta property="og:description" content="Star Citizen telemetry on the phone, tablet or second monitor you already have. Free and unofficial." />
+<meta property="og:image" content="https://miwshera.github.io/rusty-mfd/images/tablet.webp" />
+<link rel="icon" href="demo/favicon.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<nav>
+  <strong><img src="demo/icon-192.png" alt="" width="32" height="32" /> RustyMFD</strong>
+  <a href="#how">How it works</a>
+  <a href="#displays">Displays</a>
+  <a href="#download">Download</a>
+  <a href="https://github.com/Miwshera/rusty-mfd">GitHub</a>
+</nav>
+
+<main>
+<section class="band hero">
+  <div id="stage" class="upright">
+    <div class="pitch">
+      <h1>Star Citizen telemetry on the phone you already have</h1>
+      <p>RustyMFD shows your ship, your health and your quantum jump on a phone, a tablet or a second
+        monitor, and changes the screen with what you do in game. With touch, it also gives you
+        buttons for the ship.</p>
+      <p>You need no special display. RustyMFD runs on your PC, and the other device just opens a
+        page in its browser.</p>
+      <div class="row">
+        <a class="button primary" href="#download">Download</a>
+        <a class="button" href="try.html">Open the demo in the whole window</a>
+      </div>
+      <p class="muted">Free, for Windows and Linux. An unofficial project, neither endorsed nor
+        supported by Roberts Space Industries or Cloud Imperium Games.</p>
+    </div>
+    <div class="demo" id="demo">
+      <div class="row" role="group" aria-label="Display">
+        <button data-device="phone">Phone</button>
+        <button data-device="tablet">Tablet</button>
+        <button data-device="monitor">Monitor</button>
+        <button data-device="bar">Touch bar</button>
+        <button data-device="strip">Strip</button>
+        <button id="turn">Turn it</button>
+      </div>
+      <div class="row" role="group" aria-label="Situation">
+        <button data-at="on_foot">On foot</button>
+        <button data-at="flight">Flying</button>
+        <button data-at="quantum">Quantum jump</button>
+        <button data-at="mining">Mining seat</button>
+        <button data-at="standby">Game closed</button>
+      </div>
+      <div class="device" id="device" style="--w:390;--h:844;--tall:min(720px,calc(100vh - 250px))">
+        <img id="poster" src="images/phone.webp" alt="RustyMFD's pilot screen" />
+        <button id="start" class="primary">Start the live demo</button>
+      </div>
+      <p class="muted">The real interface with generated data. The buttons work.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band tone" id="how">
+  <h2>Set up in three steps</h2>
+  <ol class="steps">
+    <li><h3>Install it on your PC</h3>
+      <p>Start RustyMFD, or unpack the portable version. Your phone and tablet need no app.</p></li>
+    <li><h3>Connect the game</h3>
+      <p>In Star Citizen, switch on Game Telemetry under Options › Comms, FOIP, VR &amp; Head Tracking,
+        copy the passphrase and paste it into RustyMFD's Setup.</p></li>
+    <li><h3>Scan the QR code</h3>
+      <p>Allow access from other devices in Setup and scan the code with your phone or tablet. Both
+        must be in the same network as the PC.</p></li>
+  </ol>
+</section>
+
+<section class="band" id="displays">
+  <h2>It fits the display, not the other way round</h2>
+  <div class="displays">
+    <figure><img src="images/phone-landscape.webp" width="1200" height="555" loading="lazy" alt="Phone on its side: values on the left, buttons on the right" />
+      <figcaption><b>Phone</b> A few large values and the buttons you need, upright or on its side. Also for 7" touch displays.</figcaption></figure>
+    <figure><img src="images/tablet.webp" width="1180" height="820" loading="lazy" alt="Tablet with navigation, controls and weapons side by side" />
+      <figcaption><b>Tablet</b> A whole situation on one page, and you can arrange the panels yourself.</figcaption></figure>
+    <figure><img src="images/monitor.webp" width="1600" height="900" loading="lazy" alt="Monitor with all panels of the pilot screen" />
+      <figcaption><b>Second monitor</b> All panels at a glance. RustyMFD arranges them for the shape of the window.</figcaption></figure>
+    <figure><img src="images/touch-bar.webp" width="1600" height="450" loading="lazy" alt="Touch bar with navigation, shields, power, flight control and weapons" />
+      <figcaption><b>Dedicated displays</b> If you own a Corsair Xeneon Edge or a Lian Li 8.8" screen, they get layouts of their own. Nice to have, not needed.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band tone">
+  <h2>What it does</h2>
+  <ul class="features">
+    <li><h3>Follows the game</h3><p>On foot, EVA, flying, driving, turret, crew station: the screen changes by itself. Tap to pin one.</p></li>
+    <li><h3>Buttons for the ship</h3><p>Shields, lights, landing request, radar ping, scan, station modes, 34 emotes. Off until you switch them on; nothing happens unless you press.</p></li>
+    <li><h3>Quantum travel</h3><p>Spool, calibration, destination, progress, time and distance left, then the cooldown.</p></li>
+    <li><h3>Breathing alerts</h3><p>A warning in air you cannot breathe, and an alarm when your oxygen drops there. An aid, not a guarantee.</p></li>
+    <li><h3>Useful when the game is closed</h3><p>Clock, weather, the status of the RSI services and a button for the RSI Launcher.</p></li>
+    <li><h3>Your data stays with you</h3><p>No account, no cloud, no tracking. <a href="https://github.com/Miwshera/rusty-mfd/blob/main/PRIVACY.md">What RustyMFD does with your data</a></p></li>
+  </ul>
+</section>
+
+<section class="band" id="download">
+  <h2>Download</h2>
+  <div class="downloads">
+    <div><h3>Windows 10 and 11</h3>
+      <a class="button primary" href="https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-installer-windows.zip">Installer</a>
+      <a class="button" href="https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-portable-windows.zip">Portable version</a>
+      <p class="muted">The builds are not code-signed, so Windows may warn you: More info, then Run anyway.</p></div>
+    <div><h3>Linux x86_64</h3>
+      <a class="button primary" href="https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-installer-linux.AppImage">AppImage</a>
+      <a class="button" href="https://github.com/Miwshera/rusty-mfd/releases/latest/download/rusty-mfd-portable-linux.tar.gz">Portable version</a>
+      <p class="muted">The portable version needs WebKitGTK 4.1 from your system.</p></div>
+  </div>
+  <div class="notes">
+    <p>Before you install, read <a href="https://github.com/Miwshera/rusty-mfd/blob/main/PRIVACY.md">what RustyMFD does, what it cannot do and how it uses data</a>.</p>
+    <p><a href="https://github.com/Miwshera/rusty-mfd/blob/main/docs/guide.md">User guide</a> ·
+      <a href="https://github.com/Miwshera/rusty-mfd/releases">All versions</a> ·
+      <a href="https://github.com/Miwshera/rusty-mfd/issues">Support and privacy contact</a></p>
+  </div>
+</section>
+</main>
+
+<footer class="band tone">
+<div>
+  <p><strong>This project is unofficial and independent. It is neither endorsed nor supported by Roberts
+    Space Industries or Cloud Imperium Games.</strong> Star Citizen®, Squadron 42®, Roberts Space
+    Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.</p>
+  <p class="muted">RustyMFD's own code is under the <a href="licenses/LICENSE.txt">Apache License 2.0</a>.
+    It uses the Star Citizen SDK, whose <a href="licenses/LICENSE-StarCitizen-SDK.txt">licence</a> allows
+    free, non-commercial Star Citizen projects only; the field names in the demo come from it.
+    <a href="licenses/NOTICE.txt">Notices</a> · <a href="licenses/FONTS-OFL.txt">Font licence</a></p>
+  <p class="muted">This page sets no cookies and loads nothing from other servers. The demo keeps your choices
+    in this browser. GitHub hosts the page and sees your IP address.</p>
+</div>
+</footer>
+<script src="demo.js"></script>
+</body>
+</html>

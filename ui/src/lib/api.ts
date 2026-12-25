@@ -2,6 +2,7 @@ import { token } from './params';
 import type { ActionsInfo, DisplayProfile, Info, OnClose, ProfileEntry, RsiStatus, TriggerStatus, Units, UpdateStatus, Weather } from './types';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (import.meta.env.MODE === 'demo') return (await (await import('./demo')).answer(method, path, body)) as T;
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';

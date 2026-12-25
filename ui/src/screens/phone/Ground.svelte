@@ -5,7 +5,7 @@
   import Panel from '../../components/Panel.svelte';
   import Readout from '../../components/Readout.svelte';
   import VerticalSpeed from '../../components/VerticalSpeed.svelte';
-  import { planetBelow } from '../../lib/format';
+  import { planetBelow, shortSpeed } from '../../lib/format';
   import { t } from '../../lib/i18n/index.svelte';
   import { nav } from '../../lib/nav.svelte';
   import { telemetry } from '../../lib/telemetry.svelte';
@@ -16,7 +16,7 @@
   import WeaponsBox from './WeaponsBox.svelte';
 
   // Long figures get smaller, so they stay clear of the heading.
-  const fit = $derived(Math.min(1, 6 / telemetry.text('speed').split(' ')[0].length));
+  const fit = $derived(Math.min(1, 6 / (shortSpeed(telemetry.field('speed')) ?? telemetry.text('speed')).split(' ')[0].length));
   const LAMPS = ['pwr_engines', 'pwr_shields', 'pwr_weapons', 'lights', 'doors_lock', 'ifcs_speed_limiter'];
 </script>
 

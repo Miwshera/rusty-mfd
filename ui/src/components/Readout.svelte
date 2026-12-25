@@ -3,7 +3,7 @@
   // the number ("362.7 km/h") is set smaller, so the figure itself reads at a glance.
   import { telemetry, NO_DATA } from '../lib/telemetry.svelte';
   import { fieldLabel, fieldLongLabel, value } from '../lib/i18n/index.svelte';
-  import { shortAmount } from '../lib/format';
+  import { shortAmount, shortSpeed } from '../lib/format';
 
   let {
     id,
@@ -21,10 +21,10 @@
   const reading = $derived(telemetry.field(id));
   const def = $derived(telemetry.def(id));
   const full = $derived(value(reading?.text) ?? NO_DATA);
-  const amount = $derived(short ? shortAmount(reading?.value) : null);
+  const amount = $derived(id === 'speed' ? shortSpeed(reading) : short ? shortAmount(reading?.value) : null);
   const text = $derived(amount ?? full);
-  // "362.7 km/h" → 362.7 + km/h; "273.5°" and words stay whole.
-  const parts = $derived(/^([-+−]?[\d.,]+)\s+(\S.*)$/.exec(text));
+  // "362.7 km/h" → 362.7 + km/h, "518.0M km/h" too; "273.5°" and words stay whole.
+  const parts = $derived(/^([-+−]?[\d.,]+[KM]?)\s+(\S.*)$/.exec(text));
 </script>
 
 <div class={["readout", `size-${size}`, reading?.level, { empty: !reading }]} title={amount ? `${fieldLongLabel(def, id)}: ${full}` : fieldLongLabel(def, id)}>

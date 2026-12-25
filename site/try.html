@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>RustyMFD demo</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#1a2230" />
+<link rel="icon" href="demo/favicon.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="try">
+<header>
+  <a href="./">Back to RustyMFD</a>
+  <span class="muted">Demo with generated data, fitted to this device</span>
+  <select id="at" aria-label="Situation">
+    <option value="flight">Flying</option>
+    <option value="on_foot">On foot</option>
+    <option value="quantum">Quantum jump</option>
+    <option value="mining">Mining seat</option>
+    <option value="turret">Turret</option>
+    <option value="standby">Game closed</option>
+  </select>
+</header>
+<iframe id="demo" title="RustyMFD demo" allow="fullscreen; screen-wake-lock"></iframe>
+<script>
+  const at = document.getElementById('at');
+  const demo = document.getElementById('demo');
+  const wanted = new URLSearchParams(location.search).get('at');
+  if ([...at.options].some((o) => o.value === wanted)) at.value = wanted;
+  demo.src = `demo/index.html?at=${at.value}`;
+  at.onchange = () => demo.contentWindow.postMessage({ at: at.value }, location.origin);
+</script>
+</body>
+</html>

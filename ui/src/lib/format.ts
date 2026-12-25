@@ -1,6 +1,6 @@
 // Small display helpers for values the field catalog does not format.
 
-import type { Snapshot } from './types';
+import type { Reading, Snapshot } from './types';
 
 /**
  * Whether there are weapons to show. Some vehicles send a weapons frame without any weapons
@@ -40,6 +40,17 @@ export function shortAmount(n: number | undefined): string | null {
   if (n === undefined || !Number.isFinite(n) || n < 1e5) return null;
   const [size, suffix] = n >= 1e9 ? [1e9, 'B'] : n >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
   return `${Math.floor(n / (size / 100)) / 100}${suffix}`;
+}
+
+/** Speeds of a quantum jump short, with one decimal: "518.0M km/h". They have nine digits, more than
+ * the displays have room for. Below 100,000 the catalog's text fits and stays: `null`. */
+export function shortSpeed(r: Reading | undefined): string | null {
+  const n = r?.value;
+  if (n === undefined || !Number.isFinite(n) || n < 1e5) return null;
+  // By what is shown: 999,960 would read "1000.0K".
+  const [size, suffix] = n >= 999_950 ? [1e6, 'M'] : [1e3, 'K'];
+  const unit = r!.text.split(' ')[1];
+  return `${(n / size).toFixed(1)}${suffix}${unit ? ` ${unit}` : ''}`;
 }
 
 /** Metres in the units of the in-game HUD. */

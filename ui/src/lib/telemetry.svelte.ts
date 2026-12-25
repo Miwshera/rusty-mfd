@@ -20,6 +20,10 @@ class Telemetry {
   #retry = 0;
 
   start(): void {
+    if (import.meta.env.MODE === 'demo') {
+      void import('./demo').then((demo) => demo.play(this));
+      return;
+    }
     const q = new URLSearchParams();
     if (profileParam) q.set('profile', profileParam);
     // A phone or tablet fits itself; the default profile is meant for the computer's display.

@@ -1,0 +1,92 @@
+/* The website of RustyMFD: the colours and typefaces of the app. Plain CSS, nothing loaded from
+   other servers. */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/barlow-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); }
+
+:root {
+  color-scheme: dark;
+  --bg: #0a0d12;
+  --panel: #10151e;
+  --raised: #1a2230;
+  --line: #2a3648;
+  --text: #f1f5f9;
+  --muted: #a3b1c6;
+  --accent: #f59e0b;
+  --info: #38bdf8;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 Barlow, 'Segoe UI', system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; line-height: 1.05; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(40px, 6vw, 68px); }
+h2 { font-size: clamp(30px, 4vw, 44px); }
+h3 { font-size: 24px; }
+p { margin: 0; max-width: 66ch; }
+a { color: var(--info); }
+img { display: block; max-width: 100%; height: auto; }
+button, .button { font: 600 16px/1.2 Barlow, 'Segoe UI', system-ui, sans-serif; min-height: 44px; padding: 10px 18px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+button:hover, .button:hover { border-color: var(--muted); }
+.primary { background: var(--accent); border-color: var(--accent); color: #0a0d12; }
+.primary:hover { background: #ffb52e; }
+:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+.band { padding: clamp(36px, 6vw, 84px) max(5vw, 16px); }
+.band > * { max-width: 1200px; margin-inline: auto; }
+.muted { color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; padding: 14px max(5vw, 16px); }
+nav strong { display: flex; align-items: center; gap: 10px; font: 700 24px/1 'Barlow Condensed', sans-serif; margin-right: auto; }
+nav a { color: var(--text); text-decoration: none; padding-block: 10px; }
+nav a:hover { text-decoration: underline; }
+
+/* The opening: what it is on the left, the working demo on the right. */
+.hero { padding-top: 20px; }
+.hero > div { display: grid; gap: 32px 48px; grid-template-columns: minmax(0, 1fr); }
+.pitch { display: grid; gap: 20px; align-content: center; }
+.pitch p { font-size: 20px; }
+.pitch .muted { font-size: 16px; }
+@media (min-width: 900px) {
+  .hero > div.upright { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* Wide devices take the full width, above the text: so the buttons stay where they are. */
+  .hero > div:not(.upright) .demo { order: -1; }
+}
+
+.demo { display: grid; gap: 14px; justify-items: center; scroll-margin-top: 12px; }
+.demo .row { justify-content: center; }
+.demo .row button { padding-inline: 14px; }
+.demo button[aria-pressed='true'] { border-color: var(--accent); background: #33260c; color: #fcd34d; }
+.device { position: relative; width: min(100%, calc(var(--tall) * var(--w) / var(--h))); aspect-ratio: var(--w) / var(--h); background: #000; border: 10px solid #222c3b; border-radius: 26px; overflow: hidden; box-shadow: 0 24px 60px #0009; box-sizing: content-box; max-width: calc(100% - 20px); }
+.device.flat { border-width: 8px; border-radius: 12px; max-width: calc(100% - 16px); }
+.device img, .device iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.device button { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); box-shadow: 0 6px 24px #000c; white-space: nowrap; }
+[hidden] { display: none !important; }
+
+.steps, .displays, .features, .downloads { display: grid; gap: 28px; margin-top: 32px; padding: 0; list-style: none; }
+.steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.steps li { display: grid; gap: 8px; align-content: start; }
+.tone { background: var(--panel); }
+.displays figure { margin: 0; display: grid; gap: 12px; align-content: start; }
+.displays img { border-radius: 10px; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: var(--panel); }
+.displays figcaption b { display: block; font: 700 24px/1.2 'Barlow Condensed', sans-serif; }
+@media (min-width: 800px) {
+  .displays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.features { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px 44px; }
+.features li { display: grid; gap: 6px; align-content: start; }
+.downloads { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.downloads > div { background: var(--raised); border-radius: 12px; padding: 24px; display: grid; gap: 14px; align-content: start; }
+.notes { display: grid; gap: 14px; margin-top: 28px; }
+footer { font-size: 15px; }
+footer div { display: grid; gap: 14px; }
+footer p { max-width: 90ch; }
+
+/* try.html: the demo in the whole window. */
+body.try { display: grid; grid-template-rows: auto 1fr; height: 100dvh; overflow: hidden; }
+.try header { display: flex; align-items: center; gap: 12px; padding: 4px 12px; background: var(--raised); font-size: 15px; }
+.try header a { padding-block: 10px; white-space: nowrap; }
+.try header span { margin-right: auto; }
+.try select { font: inherit; font-size: 16px; min-height: 44px; max-width: 45vw; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
+.try iframe { border: 0; width: 100%; height: 100%; }
+@media (max-height: 480px) { .try header { padding-block: 0; } }
+@media (max-width: 480px) { .try header span { font-size: 0; margin: 0; } .try header { justify-content: space-between; } }

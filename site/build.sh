@@ -8,11 +8,14 @@ out=target/site
 (cd ui && npm run --silent build:demo)
 cargo run --quiet -p mfd-core --example demo_data -- "$out/demo/demo.json"
 rm -f "$out/demo/manifest.json"
+# Search engines should show the website, not the bare demo.
+sed -i 's|<title>|<meta name="robots" content="noindex" />\n    <title>|' "$out/demo/index.html"
+grep -q noindex "$out/demo/index.html"
 mkdir -p "$out/images" "$out/fonts" "$out/licenses"
 cp site/*.html site/*.css site/*.js "$out/"
 cp docs/images/*.webp "$out/images/"
 # After those of the README: phone.webp is one phone here, three there.
-cp site/images/*.webp "$out/images/"
+cp site/images/* "$out/images/"
 cp ui/node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2 \
   ui/node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2 \
   ui/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2 "$out/fonts/"

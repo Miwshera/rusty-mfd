@@ -118,4 +118,10 @@
   }
   :global([data-tablet='true']) .accent { border-color: var(--line); box-shadow: none; }
   :global([data-tablet='true']) h2 { font-size: var(--fs-s); letter-spacing: 0.04em; }
+  /* High bars: buttons and signs beside the title add no height, so that the titles of all panels
+     stand in one line. */
+  :global([data-tall='true']) .aside { position: relative; z-index: 1; margin-block: calc(var(--hit) * -0.5); }
+  /* Buttons there keep off the panel's edge, lamps off the values below. */
+  :global([data-tall='true']) .aside:has(:global(.tile)) { top: calc(var(--u) * 0.8); }
+  :global([data-tall='true']) .aside :global(.flags.flags) { grid-auto-rows: calc(var(--fs) * 1.7); }
 </style>

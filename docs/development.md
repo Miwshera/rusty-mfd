@@ -59,6 +59,17 @@ for more logging.
 | `crates/mfd-server` | Web server: embedded UI, `/ws`, `/api`, token check |
 | `app` | The `rusty-mfd` binary: CLI, headless mode, Tauri window (`gui` feature) |
 | `ui` | Svelte 5 UI: screens per context, explorer, settings |
+| `site` | The [website](https://miwshera.github.io/rusty-mfd/); its live demo is `ui` with generated data |
+
+## Website
+
+```sh
+cd ui && npm ci && cd ..        # once
+sh site/build.sh                # target/site
+python3 -m http.server -d target/site 8000
+```
+
+Every push to `main` builds and publishes it (`.github/workflows/pages.yml`).
 
 ## Translations
 

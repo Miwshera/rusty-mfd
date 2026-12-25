@@ -42,14 +42,22 @@ const DEVICES: Record<string, [number, number, boolean]> = {
   strip: [1920, 480, false],
 };
 
-/** Where the website's buttons jump to: the first step of that situation. */
+/** The situations of the website's buttons. A press jumps to the first step of one. */
 const SITUATIONS: Record<string, (s: Snapshot) => boolean> = {
   on_foot: (s) => s.context.kind === 'on_foot',
-  flight: (s) => s.context.kind === 'pilot' && !s.sub.quantum,
+  driving: (s) => s.context.kind === 'pilot' && s.context.vehicle === 'ground',
+  flight: (s) => s.context.kind === 'pilot' && s.context.vehicle !== 'ground' && !s.sub.quantum,
   quantum: (s) => s.sub.quantum === 'traveling',
   turret: (s) => s.context.kind === 'turret',
   mining: (s) => s.context.kind === 'crew',
 };
+
+/** The button that stands for a step: a spacewalk is on foot, spool and cooldown are quantum. */
+function situationOf(s: Snapshot): string {
+  if (s.context.kind === 'offline') return 'standby';
+  if (s.sub.quantum) return 'quantum';
+  return Object.keys(SITUATIONS).find((name) => SITUATIONS[name](s)) ?? 'on_foot';
+}
 
 const NOT_HERE: Record<string, string> = {
   en: 'Not part of the demo',
@@ -152,14 +160,21 @@ export async function play(to: Player): Promise<void> {
   to.hello = { type: 'hello', version: d.version, mode: { kind: 'mock', name: 'demo' }, profile: profile(d), catalog: d.catalog };
   to.link = 'open';
   let at = Math.max(0, find(query.get('at') ?? 'on_foot'));
+  let told = '';
   show = () => {
     current = round[at] ?? standby();
     to.snap = shown(current);
+    // The website marks the button of the situation.
+    const situation = situationOf(current);
+    if (situation !== told && window.parent !== window) window.parent.postMessage({ situation }, location.origin);
+    told = situation;
   };
   show();
   setInterval(() => {
     at = (at + 1) % (round.length + pause);
     if (at === 0) {
+      // Without the game's menu and loading screen, which no button stands for.
+      at = Math.max(0, find('on_foot'));
       switched = {};
       worded = {};
       seatMode = null;

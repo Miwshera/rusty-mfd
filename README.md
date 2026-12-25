@@ -8,6 +8,9 @@ Dedicated displays such as the Corsair Xeneon Edge or the Lian Li 8.8" get layou
 The screens follow what you do in game: on foot, EVA, flying, driving, in a turret or at a crew
 station.
 
+**[Website with a live demo](https://miwshera.github.io/rusty-mfd/)**: try the phone, tablet and
+monitor screens in your browser, without the game.
+
 > **This project is unofficial and independent. It is neither endorsed nor supported by Roberts
 > Space Industries or Cloud Imperium Games.** It is compatible with the
 > [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk), whose licence allows free,

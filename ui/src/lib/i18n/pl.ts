@@ -456,6 +456,7 @@ export const pl: Locale = {
       'Ten projekt jest nieoficjalny i niezależny. Nie jest wspierany ani popierany przez Roberts Space Industries ani Cloud Imperium Games.',
     'settings.about.privacy':
       'Twoja telemetria zostaje na tym komputerze i na urządzeniach, które podłączysz. Bez chmury, bez analityki; z internetem łączą się tylko opcjonalne sprawdzanie aktualizacji, opcjonalny stan usług RSI i, jeśli podasz miejsce, pogoda z wttr.in. Części z Star Citizen SDK są licencjonowane wyłącznie do bezpłatnego, niekomercyjnego użytku.',
+    'settings.about.sounds': 'Dźwięki alarmów: Kenney (kenney.nl), domena publiczna (CC0)',
     'settings.about.trademarks':
       'Star Citizen®, Squadron 42®, Roberts Space Industries® i Cloud Imperium® są zarejestrowanymi znakami towarowymi Cloud Imperium Rights LLC.',
     'settings.window.fullscreen': 'Pełny ekran bez ramki',

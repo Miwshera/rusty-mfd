@@ -28,6 +28,7 @@
     <p><strong>RustyMFD {version}</strong> · {t('settings.about.license')}</p>
     <p>{t('settings.about.independent')}</p>
     <p class="note">{t('settings.about.privacy')}</p>
+    <p class="credit">{t('settings.about.sounds')}</p>
     <p class="note fine">{t('settings.about.trademarks')}</p>
   </div>
 </dialog>
@@ -76,6 +77,7 @@
   button { min-width: calc(var(--fs) * 2.6); min-height: calc(var(--fs) * 2.6); }
   svg { width: calc(var(--fs) * 1.3); height: calc(var(--fs) * 1.3); fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   p { margin: 0; font-size: var(--fs-m); line-height: 1.45; }
+  .credit { font-size: var(--fs-s); }
   .note { font-size: var(--fs-s); color: var(--info); }
   .fine { padding-top: calc(var(--u) * 1.6); border-top: 1px solid var(--line); color: var(--muted); }
 </style>

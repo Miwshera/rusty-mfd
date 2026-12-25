@@ -462,6 +462,7 @@ export const en = {
     'This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.',
   'settings.about.privacy':
     'Your telemetry stays on this computer and the devices you connect. No cloud, no analytics; the only connections to the internet are the optional update check, the optional status of the RSI services and, once you enter a place, the weather from wttr.in. The Star Citizen SDK parts are licensed for free, non-commercial use only.',
+  'settings.about.sounds': 'Alarm sounds: Kenney (kenney.nl), public domain (CC0)',
   'settings.about.trademarks':
     'Star Citizen®, Squadron 42®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.',
   'settings.window.fullscreen': 'Fullscreen without frame',

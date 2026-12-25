@@ -1,11 +1,30 @@
-// Alarm sounds, generated with WebAudio (no sound files). Browsers start audio only after the
-// user touched the page once, so the context resumes on the first pointer or key press.
+// Alarm sounds: two short files by Kenney (CC0, see NOTICE), as WAV, which every browser reads.
+// Browsers start audio only after the user touched the page once, so the context resumes on the
+// first pointer or key press.
+import alarm from '../assets/sounds/alarm.wav';
+import warning from '../assets/sounds/warning.wav';
 
 const KEY = 'rusty-mfd.sound';
+/** An alarm that could not start within this time is dropped. */
+const MAX_LATE_MS = 1000;
+
+type Name = 'warning' | 'alarm';
+
+/** Loaded with the page, so that an alarm needs no connection. */
+const load = async (url: string): Promise<ArrayBuffer | null> => {
+  try {
+    const res = await fetch(url);
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+};
 
 class Sound {
   enabled = $state(localStorage.getItem(KEY) !== 'off');
   #ctx: AudioContext | null = null;
+  #files: Record<Name, Promise<ArrayBuffer | null>> = { warning: load(warning), alarm: load(alarm) };
+  #buffers: Partial<Record<Name, Promise<AudioBuffer | null>>> = {};
 
   constructor() {
     const unlock = () => void this.#context()?.resume();
@@ -27,36 +46,35 @@ class Sound {
     return this.#ctx;
   }
 
-  /** Tones of `ms` length at the given frequencies, one after another. */
-  play(freqs: number[], ms = 140, gap = 70): void {
+  #buffer(name: Name): Promise<AudioBuffer | null> {
+    const ctx = this.#context();
+    if (!ctx) return Promise.resolve(null);
+    // decodeAudioData takes the bytes away, so it gets a copy.
+    return (this.#buffers[name] ??= this.#files[name].then((bytes) => bytes && ctx.decodeAudioData(bytes.slice(0))).catch(() => null));
+  }
+
+  async #play(name: Name): Promise<void> {
     // The app sets this while its window is hidden in the tray.
     if (!this.enabled || (window as { rustyMfdHidden?: boolean }).rustyMfdHidden) return;
     const ctx = this.#context();
     if (!ctx) return;
-    void ctx.resume();
-    let t = ctx.currentTime + 0.02;
-    for (const f of freqs) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.value = f;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.12, t + 0.01);
-      gain.gain.setValueAtTime(0.12, t + ms / 1000 - 0.02);
-      gain.gain.linearRampToValueAtTime(0, t + ms / 1000);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + ms / 1000 + 0.01);
-      t += (ms + gap) / 1000;
-    }
+    const asked = performance.now();
+    const [buffer] = await Promise.all([this.#buffer(name), ctx.resume()]);
+    // Before the first touch the browser holds everything back; what is old by then stays silent,
+    // or all missed alarms would sound at once.
+    if (!buffer || performance.now() - asked > MAX_LATE_MS) return;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start();
   }
 
   warning(): void {
-    this.play([660, 880]);
+    void this.#play('warning');
   }
 
   critical(): void {
-    this.play([988, 740, 988, 740], 120, 40);
+    void this.#play('alarm');
   }
 }
 

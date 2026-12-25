@@ -57,7 +57,7 @@ export const pl: Locale = {
 
     'offline.token.title': 'Wymagany token',
     'offline.token.text':
-      'To urządzenie nie jest komputerem, na którym działa RustyMFD. Otwórz link z ?token=… z tamtejszych ustawień.',
+      'To urządzenie potrzebuje ważnego tokenu. Na komputerze z RustyMFD otwórz Setup › Inne urządzenia i zeskanuj tam kod QR.',
     'offline.link': 'Łączenie z RustyMFD…',
     'offline.auth_failed': 'Hasło odrzucone',
     'offline.connected.title': 'Połączono',
@@ -396,6 +396,11 @@ export const pl: Locale = {
       'Portu {port} używa inny program. RustyMFD działa na porcie {now} i tylko dla tego komputera, dopóki nie wybierzesz wolnego portu.',
     'settings.devices.token': 'Pokaż token',
     'settings.devices.token_hide': 'Ukryj token',
+    'settings.devices.token_new': 'Nowy token…',
+    'settings.devices.token_new_hint': 'Na przykład gdy był widoczny na streamie. Wszystkie inne urządzenia zostaną od razu rozłączone i muszą ponownie zeskanować kod QR.',
+    'settings.devices.token_replace': 'Zastąp token',
+    'settings.msg.token': 'Nowy token działa. Połącz ponownie inne urządzenia.',
+    'settings.cancel': 'Anuluj',
 
     'update.available': 'Dostępny jest RustyMFD {version}',
     'update.current': 'Masz wersję {version}.',

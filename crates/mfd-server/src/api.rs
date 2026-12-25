@@ -350,6 +350,27 @@ pub async fn put_server(
     }
 }
 
+/// Replaces the token, for example after it was seen in a stream. Every other device needs the new
+/// one from then on. Only from this computer: another device must not lock everyone else out.
+pub async fn replace_token(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Response {
+    if !crate::auth::is_local_request(peer, &headers) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "the token can only be replaced on the computer that runs RustyMFD",
+        );
+    }
+    state.replace_token();
+    tracing::info!("new token: other devices have to connect again with it");
+    if let Some(addr) = state.listening.addr() {
+        crate::listener::log_addresses(&state, addr);
+    }
+    StatusCode::NO_CONTENT.into_response()
+}
+
 #[derive(Deserialize)]
 pub struct PassphraseBody {
     passphrase: String,

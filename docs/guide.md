@@ -28,7 +28,8 @@ and Setup asks you to choose another.
 own). Press *Show QR code* and scan it with the camera of your phone or tablet, or *Show link* to
 type or copy the address, for example `http://192.168.1.20:2943/?token=…`. Both contain the token,
 so they stay hidden until you press the button: do not show them in a stream. The log shows the
-links as well. The browser stores the token after the first visit. Requests to `127.0.0.1`/`localhost` from the computer that runs
+links as well. If somebody saw the token, *New token* replaces it: all other devices are disconnected
+at once and have to scan the new code. The browser stores the token after the first visit. Requests to `127.0.0.1`/`localhost` from the computer that runs
 RustyMFD need no token.
 
 Phones and tablets fit the screens to themselves. Phones and 7" touch displays have screens of their

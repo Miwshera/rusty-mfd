@@ -51,6 +51,8 @@ pub struct AppState {
     pub catalog: Vec<FieldDefDto>,
     /// Where the server listens; the settings can move it.
     pub listening: listener::Listening,
+    /// Fires when the token is replaced. WebSockets opened with the old one watch it.
+    pub(crate) token_replaced: tokio::sync::watch::Sender<()>,
     /// Looks for and installs new versions; set by the app. Without it, `/api/update` reports
     /// that checks are off.
     pub updater: std::sync::OnceLock<Arc<dyn mfd_core::update::Updater>>,
@@ -133,6 +135,7 @@ impl AppState {
             profile_override: RwLock::new(None),
             catalog: field_defs(),
             listening: listener::Listening::default(),
+            token_replaced: tokio::sync::watch::Sender::new(()),
             updater: std::sync::OnceLock::new(),
             window: std::sync::OnceLock::new(),
             window_fullscreen: std::sync::atomic::AtomicBool::new(false),
@@ -177,6 +180,12 @@ impl AppState {
     #[must_use]
     pub fn token(&self) -> String {
         self.config().server.token.clone()
+    }
+
+    /// Makes a new token and disconnects every device that uses the old one.
+    pub fn replace_token(&self) {
+        self.update_config(|c| c.server.token = mfd_core::config::new_token());
+        self.token_replaced.send_replace(());
     }
 
     /// Makes `id` the default profile for browsers for this run, without saving it (`None`
@@ -237,6 +246,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/profiles/custom", put(api::put_custom_profile))
         .route("/api/config", put(api::put_config))
         .route("/api/server", put(api::put_server))
+        .route("/api/token", post(api::replace_token))
         .route(
             "/api/passphrase",
             post(api::post_passphrase).delete(api::delete_passphrase),

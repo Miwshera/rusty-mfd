@@ -212,6 +212,10 @@
   // The QR code, link or token that shows, one at a time. All of them give access, and this screen
   // may be in a stream: so only after a press.
   let revealed = $state<string | null>(null);
+  const replaceToken = () => {
+    revealed = null;
+    return run(api.replaceToken, t('settings.msg.token'));
+  };
   async function copy(text: string, el: HTMLElement | null) {
     try {
       await navigator.clipboard.writeText(text);
@@ -545,8 +549,16 @@
             <p class="hint">{t('settings.devices.link_hint')}</p>
           {/if}
         {/each}
-        <div class="row">{@render reveal('token', 'settings.devices.token', 'settings.devices.token_hide')}</div>
-        {#if revealed === 'token'}{@render copyBox(info.server.token, t('settings.devices.token'))}{/if}
+        <div class="row">
+          {@render reveal('token', 'settings.devices.token', 'settings.devices.token_hide')}
+          {#if info.server.can_change}{@render reveal('new', 'settings.devices.token_new', 'settings.cancel')}{/if}
+        </div>
+        {#if revealed === 'token'}
+          {@render copyBox(info.server.token, t('settings.devices.token'))}
+        {:else if revealed === 'new'}
+          <p class="hint warn">{t('settings.devices.token_new_hint')}</p>
+          <div class="row"><button class="primary" onclick={replaceToken}>{t('settings.devices.token_replace')}</button></div>
+        {/if}
       {:else}
         <p>{t('settings.devices.local')}</p>
       {/if}

@@ -56,7 +56,7 @@ export const fr: Locale = {
 
     'offline.token.title': 'Jeton requis',
     'offline.token.text':
-      "Cet appareil n'est pas l'ordinateur sur lequel RustyMFD fonctionne. Ouvrez le lien avec ?token=… indiqué dans les réglages de cet ordinateur.",
+      "Cet appareil a besoin d'un jeton valide. Sur l'ordinateur où tourne RustyMFD, ouvrez Setup › Autres appareils et scannez-y le code QR.",
     'offline.link': 'Connexion à RustyMFD…',
     'offline.auth_failed': 'Phrase secrète refusée',
     'offline.connected.title': 'Connecté',
@@ -394,6 +394,11 @@ export const fr: Locale = {
       "Le port {port} est utilisé par un autre programme. RustyMFD fonctionne sur le port {now}, pour cet ordinateur seulement, jusqu'à ce que vous choisissiez un port libre.",
     'settings.devices.token': 'Afficher le jeton',
     'settings.devices.token_hide': 'Masquer le jeton',
+    'settings.devices.token_new': 'Nouveau jeton…',
+    'settings.devices.token_new_hint': "Par exemple s'il est apparu en stream. Tous les autres appareils sont déconnectés aussitôt et doivent scanner à nouveau le code QR.",
+    'settings.devices.token_replace': 'Remplacer le jeton',
+    'settings.msg.token': 'Le nouveau jeton est actif. Reconnectez les autres appareils.',
+    'settings.cancel': 'Annuler',
 
     'update.available': 'RustyMFD {version} est disponible',
     'update.current': 'Vous avez la {version}.',

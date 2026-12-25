@@ -1107,3 +1107,58 @@ async fn a_passphrase_goes_to_the_connection_in_use() {
     assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
     assert_eq!(hub.addr(), "127.0.0.1:9");
 }
+
+#[tokio::test]
+async fn a_new_token_disconnects_other_devices() {
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+    let (_mock, addr, token) = setup().await;
+    // A foreign Host stands for another device: it needs the token.
+    let mut request = format!("ws://{addr}/ws?token={token}")
+        .into_client_request()
+        .unwrap();
+    request
+        .headers_mut()
+        .insert("host", "192.168.1.20:2943".parse().unwrap());
+    let (mut other, _) = tokio_tungstenite::connect_async(request).await.unwrap();
+    let (mut own, _) = tokio_tungstenite::connect_async(format!("ws://{addr}/ws"))
+        .await
+        .unwrap();
+    assert!(other.next().await.unwrap().is_ok());
+
+    let post = |host: String, query: String| async move {
+        let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+        let request = format!(
+            "POST /api/token{query} HTTP/1.1\r\nHost: {host}\r\nContent-Length: 0\r\n\
+             Connection: close\r\n\r\n"
+        );
+        s.write_all(request.as_bytes()).await.unwrap();
+        let mut answer = String::new();
+        s.read_to_string(&mut answer).await.unwrap();
+        answer.split(' ').nth(1).unwrap().to_owned()
+    };
+    let with_token = format!("?token={token}");
+    assert_eq!(
+        post("192.168.1.20".into(), with_token.clone()).await,
+        "403",
+        "not from another device"
+    );
+    assert_eq!(post(addr.to_string(), String::new()).await, "204");
+
+    // The other device is dropped and its token is void.
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while let Some(Ok(message)) = other.next().await {
+            if message.is_close() {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("disconnected");
+    let path = format!("/api/info{with_token}");
+    assert_eq!(get(addr, &path, "192.168.1.20", "").await, 401);
+    // This computer stays connected.
+    for _ in 0..20 {
+        let message = own.next().await.unwrap().unwrap();
+        assert!(!message.is_close());
+    }
+}

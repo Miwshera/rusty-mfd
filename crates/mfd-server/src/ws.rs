@@ -25,6 +25,7 @@ use std::time::Duration;
 
 use axum::extract::ws::{Message, Utf8Bytes, WebSocket, WebSocketUpgrade};
 use axum::extract::{ConnectInfo, Query, State};
+use axum::http::HeaderMap;
 use axum::response::Response;
 use mfd_core::profiles::DisplayProfile;
 use mfd_core::snapshot::{FieldDefDto, Snapshot};
@@ -74,24 +75,40 @@ fn to_text(msg: &Outgoing<'_>) -> Message {
 pub async fn upgrade(
     State(state): State<Arc<AppState>>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Query(query): Query<WsQuery>,
     ws: WebSocketUpgrade,
 ) -> Response {
     let address = state.listening.watch();
-    ws.on_upgrade(move |socket| run(socket, state, query, peer, address))
+    // This computer needs no token, so a new one does not concern it.
+    let token =
+        (!crate::auth::is_local_request(peer, &headers)).then(|| state.token_replaced.subscribe());
+    ws.on_upgrade(move |socket| run(socket, state, query, peer, address, token))
 }
 
-/// Streams until the client leaves or the server moves away from it.
+/// Waits until the token this client came with is replaced.
+async fn token_replaced(token: Option<watch::Receiver<()>>) {
+    if let Some(mut token) = token
+        && token.changed().await.is_ok()
+    {
+        return;
+    }
+    std::future::pending().await
+}
+
+/// Streams until the client leaves, the server moves away from it or its token is replaced.
 async fn run(
     mut socket: WebSocket,
     state: Arc<AppState>,
     query: WsQuery,
     peer: SocketAddr,
     address: watch::Receiver<Option<SocketAddr>>,
+    token: Option<watch::Receiver<()>>,
 ) {
     let moved = tokio::select! {
         () = stream(&mut socket, state, query) => None,
         moved = server_left(peer, address) => moved,
+        () = token_replaced(token) => None,
     };
     // The client may be gone without a goodbye: do not wait for it forever.
     let _ = tokio::time::timeout(Duration::from_secs(2), async {

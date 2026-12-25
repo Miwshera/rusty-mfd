@@ -301,7 +301,8 @@ export const es: Locale = {
     'settings.msg.units': 'Unidades guardadas',
     'settings.msg.default_profile': 'Perfil predeterminado guardado',
 
-    'settings.profile.title': 'Perfil de pantalla',
+    'settings.profile.title': 'Pantalla',
+    'settings.startup.title': 'Inicio y cierre',
     'settings.profile.device': 'Este dispositivo:',
     'settings.profile.touch': 'táctil',
     'settings.profile.label': 'Perfil',
@@ -440,7 +441,6 @@ export const es: Locale = {
 
     'settings.game.connected': 'Conectado',
 
-    'settings.group.display': 'Pantalla y personalizada',
 
     'settings.group.device': 'Este dispositivo y unidades',
 
@@ -490,7 +490,7 @@ export const es: Locale = {
     'close.tray': 'Seguir en la bandeja',
     'close.quit': 'Salir',
     'close.cancel': 'Cancelar',
-    'close.note': 'Se recordará tu elección. Cámbiala en Ajustes › Perfil de pantalla.',
+    'close.note': 'Se recordará tu elección. Cámbiala en Ajustes › Inicio y cierre.',
     'tray.show': 'Mostrar RustyMFD',
     'tray.quit': 'Salir',
     // Game actions (touch controls) and emotes.

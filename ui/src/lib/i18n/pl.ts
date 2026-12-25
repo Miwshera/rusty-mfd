@@ -303,7 +303,8 @@ export const pl: Locale = {
     'settings.msg.units': 'Jednostki zapisane',
     'settings.msg.default_profile': 'Profil domyślny zapisany',
 
-    'settings.profile.title': 'Profil wyświetlacza',
+    'settings.profile.title': 'Wyświetlacz',
+    'settings.startup.title': 'Uruchamianie i zamykanie',
     'settings.profile.device': 'To urządzenie:',
     'settings.profile.touch': 'dotyk',
     'settings.profile.label': 'Profil',
@@ -441,7 +442,6 @@ export const pl: Locale = {
       'Sprawdzenie pobiera mały plik z GitHuba; GitHub widzi przy tym twój adres IP. Nic więcej nie jest wysyłane. Aktualizacje instalują się tylko po naciśnięciu przycisku.',
 
     'settings.game.connected': 'Połączono',
-    'settings.group.display': 'Wyświetlacz i własny',
     'settings.group.device': 'Urządzenie i jednostki',
     'settings.group.alerts': 'Alarmy',
     'settings.alerts.on': 'Dźwięk wł.',
@@ -481,7 +481,7 @@ export const pl: Locale = {
     'close.tray': 'Działaj dalej',
     'close.quit': 'Zakończ',
     'close.cancel': 'Anuluj',
-    'close.note': 'Wybór zostanie zapamiętany. Zmienisz go w Ustawienia › Profil wyświetlacza.',
+    'close.note': 'Wybór zostanie zapamiętany. Zmienisz go w Ustawienia › Uruchamianie i zamykanie.',
     'tray.show': 'Pokaż RustyMFD',
     'tray.quit': 'Zakończ',
     // Game actions (touch controls) and emotes.

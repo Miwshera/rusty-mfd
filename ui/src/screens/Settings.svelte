@@ -163,7 +163,7 @@
 
   // Three columns on monitors, a category list with one group at a time on bar displays,
   // one scrolling column on small and portrait screens.
-  type Group = 'connection' | 'standby' | 'display' | 'device' | 'alerts' | 'devices' | 'actions' | 'emotes' | 'updates';
+  type Group = 'connection' | 'standby' | 'display' | 'startup' | 'device' | 'alerts' | 'devices' | 'actions' | 'emotes' | 'updates';
   const beside = $derived(display.wide || display.tablet);
   const shape = $derived(display.hand ? 'phone' : display.layout === 'bar' ? 'bar' : display.layout === 'wide' ? 'columns' : 'column');
   // Another screen may lead to one part.
@@ -191,7 +191,10 @@
   const groups = $derived<{ id: Group; title: string; summary: string }[]>([
     { id: 'connection', title: t('settings.connection'), summary: `${gameText} · ${info?.game_addr ?? ''}` },
     { id: 'standby', title: t('settings.standby.title'), summary: weather?.location || t('settings.standby.no_place') },
-    { id: 'display', title: t('settings.group.display'), summary: current ? `${current.name}${current.fill ? ` · ${t(`kind.${display.kind}`)}` : ` · ${current.width}×${current.height}`}` : '' },
+    { id: 'display', title: t('settings.profile.title'), summary: current ? `${current.name}${current.fill ? ` · ${t(`kind.${display.kind}`)}` : ` · ${current.width}×${current.height}`}` : '' },
+    ...(inAppWindow && info?.window
+      ? [{ id: 'startup' as const, title: t('settings.startup.title'), summary: info.window.tray ? t(`settings.window.on_close.${info.window.on_close}`) : '' }]
+      : []),
     { id: 'device', title: t('settings.group.device'), summary: `${i18n.locale.name} · ${speedUnit} · ${tempUnit}` },
     { id: 'alerts', title: t('settings.group.alerts'), summary: `${t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')}` },
     { id: 'devices', title: t('settings.devices.title'), summary: t(shared ? 'settings.devices.shared' : 'settings.devices.local_only') },
@@ -345,34 +348,15 @@
         <span>{t('settings.window.game_focus')}</span>
         <span class="hint">{t('settings.window.game_focus_hint')}</span>
       </label>
-      {#if info.window.autostart !== undefined}
-        <label class="check opt">
-          <input
-            type="checkbox"
-            checked={info.window.autostart}
-            onchange={(e) => run(() => api.windowAutostart(e.currentTarget.checked), t('settings.msg.saved'))}
-          />
-        <span>{t('settings.window.autostart')}</span>
-        <span class="hint">{t('settings.window.autostart_hint')}</span>
-      </label>
-      {/if}
-      {#if info.window.tray}
-        <label>{t('settings.window.on_close')}
-          <select value={info.window.on_close} onchange={(e) => run(() => api.windowTray({ on_close: e.currentTarget.value as OnClose }), t('settings.msg.saved'))}>
-            {#each ON_CLOSE as c (c)}<option value={c}>{t(`settings.window.on_close.${c}`)}</option>{/each}
-          </select>
-        </label>
-        <label class="check opt">
-          <input
-            type="checkbox"
-            checked={info.window.start_minimized}
-            onchange={(e) => run(() => api.windowTray({ start_minimized: e.currentTarget.checked }), t('settings.msg.saved'))}
-          />
-        <span>{t('settings.window.start_minimized')}</span>
-        <span class="hint">{t('settings.window.tray_hint')}</span>
-      </label>
+    {/if}
+    {#if awake.available}
+      {#if awake.unsupported}<p class="hint">{t('settings.awake.apple')}</p>
       {:else}
-        <p class="hint">{t('settings.window.no_tray')}</p>
+        <label class={['check', { opt: inAppWindow }]}>
+          <input type="checkbox" checked={awake.setting} onchange={(e) => awake.set(e.currentTarget.checked)} />
+          <span>{t('settings.awake')}</span>
+          {#if inAppWindow}<span class="hint">{t('settings.awake.computer')}</span>{/if}
+        </label>
       {/if}
     {/if}
     <button class="fold" aria-expanded={customOpen} onclick={() => (customOpen = !customOpen)}>
@@ -401,6 +385,43 @@
       </div>
     {/if}
   </Panel>
+{/snippet}
+
+<!-- Only in the app window. -->
+{#snippet startupPanel()}
+  {#if inAppWindow && info?.window}
+    <Panel title={t('settings.startup.title')}>
+      {#if info.window.autostart !== undefined}
+        <label class="check opt">
+          <input
+            type="checkbox"
+            checked={info.window.autostart}
+            onchange={(e) => run(() => api.windowAutostart(e.currentTarget.checked), t('settings.msg.saved'))}
+          />
+          <span>{t('settings.window.autostart')}</span>
+          <span class="hint">{t('settings.window.autostart_hint')}</span>
+        </label>
+      {/if}
+      {#if info.window.tray}
+        <label class="check opt">
+          <input
+            type="checkbox"
+            checked={info.window.start_minimized}
+            onchange={(e) => run(() => api.windowTray({ start_minimized: e.currentTarget.checked }), t('settings.msg.saved'))}
+          />
+          <span>{t('settings.window.start_minimized')}</span>
+          <span class="hint">{t('settings.window.tray_hint')}</span>
+        </label>
+        <label>{t('settings.window.on_close')}
+          <select value={info.window.on_close} onchange={(e) => run(() => api.windowTray({ on_close: e.currentTarget.value as OnClose }), t('settings.msg.saved'))}>
+            {#each ON_CLOSE as c (c)}<option value={c}>{t(`settings.window.on_close.${c}`)}</option>{/each}
+          </select>
+        </label>
+      {:else}
+        <p class="hint">{t('settings.window.no_tray')}</p>
+      {/if}
+    </Panel>
+  {/if}
 {/snippet}
 
 {#snippet devicePanel()}
@@ -433,13 +454,6 @@
       </select>
     </label>
     <p class="hint">{t('settings.controls.hint')}</p>
-    {#if awake.available}
-      {#if awake.unsupported}<p class="hint">{t('settings.awake.apple')}</p>
-      {:else}
-        <label class="check"><input type="checkbox" checked={awake.setting} onchange={(e) => awake.set(e.currentTarget.checked)} /> {t('settings.awake')}</label>
-        {#if inAppWindow}<p class="hint">{t('settings.awake.computer')}</p>{/if}
-      {/if}
-    {/if}
   </Panel>
 {/snippet}
 
@@ -590,6 +604,7 @@
   {#if group === 'connection'}{@render connectionPanel()}
   {:else if group === 'standby'}{@render standbyPanel()}
   {:else if group === 'display'}{@render displayPanel()}
+  {:else if group === 'startup'}{@render startupPanel()}
   {:else if group === 'device'}{@render devicePanel()}{@render unitsPanel()}
   {:else if group === 'alerts'}{@render alertsPanel()}
   {:else if group === 'devices'}{@render devicesPanel()}
@@ -643,7 +658,7 @@
   <div class="settings columns">
     <div class="col">{@render connectionPanel()}{@render actionsPanel()}{@render emotesPanel()}{@render devicesPanel()}</div>
     <div class="col">{@render displayPanel()}{@render devicePanel()}{@render unitsPanel()}</div>
-    <div class="col">{@render standbyPanel()}{@render alertsPanel()}{@render updatesPanel()}</div>
+    <div class="col">{@render standbyPanel()}{@render startupPanel()}{@render alertsPanel()}{@render updatesPanel()}</div>
   </div>
 {:else}
   <div class="settings column">
@@ -652,6 +667,7 @@
     {@render emotesPanel()}
     {@render standbyPanel()}
     {@render displayPanel()}
+    {@render startupPanel()}
     {@render devicePanel()}
     {@render unitsPanel()}
     {@render alertsPanel()}

@@ -299,7 +299,8 @@ export const en = {
   'settings.msg.units': 'Units saved',
   'settings.msg.default_profile': 'Default profile saved',
 
-  'settings.profile.title': 'Display profile',
+  'settings.profile.title': 'Display',
+  'settings.startup.title': 'Start & close',
   'settings.profile.device': 'This device:',
   'settings.profile.touch': 'touch',
   'settings.profile.label': 'Profile',
@@ -437,7 +438,6 @@ export const en = {
 
   'settings.game.connected': 'Connected',
 
-  'settings.group.display': 'Display & custom',
 
   'settings.group.device': 'This device & units',
 
@@ -487,7 +487,7 @@ export const en = {
   'close.tray': 'Keep in the tray',
   'close.quit': 'Quit',
   'close.cancel': 'Cancel',
-  'close.note': 'Your choice is remembered. Change it in Setup › Display profile.',
+  'close.note': 'Your choice is remembered. Change it in Setup › Start & close.',
   'tray.show': 'Show RustyMFD',
   'tray.quit': 'Quit',
   // Game actions (touch controls) and emotes.

@@ -103,7 +103,7 @@ rusty-mfd --headless --profile fit-window   # browsers' default profile for this
 
 The window opens on the monitor given with `--monitor <index|name>`, else on one whose resolution
 matches the profile, else where it was last closed, else on the primary monitor.
-For a dedicated display, tick **Setup › Display profile › Fullscreen without frame** (or press
+For a dedicated display, tick **Setup › Display › Fullscreen without frame** (or press
 F11 in the window, or start with `--fullscreen`): the window fills its monitor, also at the next start.
 If the taskbar covers it, also tick **Always in front**. Other windows on that monitor then stay
 behind RustyMFD, so do not use it on the monitor you play on. On Linux it depends on the desktop:
@@ -112,7 +112,7 @@ Wayland desktops often ignore it.
 In fullscreen, **The game stays active when you tap** is on: tapping a control leaves mouse and
 keyboard with the game. Only Setup and the filter on the Data screen take them, because you can type there.
 
-**Start with the computer**: tick **Setup › Display profile › Start with the computer** in the app
+**Start with the computer**: tick **Setup › Start & close › Start with the computer** in the app
 window. RustyMFD then starts when you log in and opens on the same monitor as before; if that display
 turns up a little later, the window moves there. On Windows this is an entry for your user, also
 listed in the Task Manager under startup apps, which the uninstaller removes; on Linux it is
@@ -145,7 +145,7 @@ profile chosen in **Setup**. A profile given with `--headless --profile` applies
 saved; choosing a default in Setup replaces it).
 
 **Keeping the screen on**: while the game sends data, RustyMFD keeps the screen of Android phones
-and tablets on (Chrome and browsers based on it; switch in **Setup › This device**). On iPhone and
+and tablets on (Chrome and browsers based on it; switch in **Setup › Display**). On iPhone and
 iPad this is not possible over HTTP: set *Auto-Lock* to *Never* while you play.
 RustyMFD's own window has the same switch, off by default: it keeps the computer's display on, and
 the computer from locking itself, while the game is connected and the window is visible.
@@ -161,7 +161,7 @@ URL parameters: `profile=<id>`, `screen=explorer|settings|pilot|…` (pin a scre
 
 RustyMFD can keep running without its window, for example when you only use a tablet or phone. The
 first time you close the window it asks whether to keep running in the system tray or to quit, and
-remembers the answer. **Setup › Display profile** changes it, and can start RustyMFD minimized in
+remembers the answer. **Setup › Start & close** changes it, and can start RustyMFD minimized in
 the tray (or start it with `--minimized`). Click the tray icon, or start RustyMFD again, to get
 the window back; to quit, right-click the icon.
 

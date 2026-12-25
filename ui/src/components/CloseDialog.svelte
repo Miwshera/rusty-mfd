@@ -1,6 +1,6 @@
 <script lang="ts">
   // The first time the app window is closed: quit, or keep running in the system tray? The
-  // answer is remembered (Setup › Display profile changes it). The app asks with an event.
+  // answer is remembered (Setup › Start & close changes it). The app asks with an event.
   import { api } from '../lib/api';
   import { t } from '../lib/i18n/index.svelte';
 

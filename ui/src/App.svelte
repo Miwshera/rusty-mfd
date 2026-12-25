@@ -37,7 +37,7 @@
   actions.start();
   fullscreen.start();
 
-  // F11 in the app window: borderless fullscreen on and off (also in Setup › Display profile).
+  // F11 in the app window: borderless fullscreen on and off (also in Setup › Display).
   async function onkeydown(e: KeyboardEvent) {
     if (e.key !== 'F11' || !inAppWindow) return;
     e.preventDefault();

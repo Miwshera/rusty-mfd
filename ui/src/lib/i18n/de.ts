@@ -301,7 +301,8 @@ export const de: Locale = {
     'settings.msg.units': 'Einheiten gespeichert',
     'settings.msg.default_profile': 'Standardprofil gespeichert',
 
-    'settings.profile.title': 'Anzeigeprofil',
+    'settings.profile.title': 'Anzeige',
+    'settings.startup.title': 'Start & Schließen',
     'settings.profile.device': 'Dieses Gerät:',
     'settings.profile.touch': 'Touch',
     'settings.profile.label': 'Profil',
@@ -440,7 +441,6 @@ export const de: Locale = {
 
     'settings.game.connected': 'Verbunden',
 
-    'settings.group.display': 'Anzeige & eigenes Display',
 
     'settings.group.device': 'Dieses Gerät & Einheiten',
 
@@ -490,7 +490,7 @@ export const de: Locale = {
     'close.tray': 'Weiterlaufen',
     'close.quit': 'Beenden',
     'close.cancel': 'Abbrechen',
-    'close.note': 'Deine Wahl wird gemerkt. Ändern kannst du sie unter Setup › Anzeigeprofil.',
+    'close.note': 'Deine Wahl wird gemerkt. Ändern kannst du sie unter Setup › Start & Schließen.',
     'tray.show': 'RustyMFD anzeigen',
     'tray.quit': 'Beenden',
     // Game actions (touch controls) and emotes.

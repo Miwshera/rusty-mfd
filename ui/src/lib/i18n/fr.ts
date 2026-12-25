@@ -301,7 +301,8 @@ export const fr: Locale = {
     'settings.msg.units': 'Unités enregistrées',
     'settings.msg.default_profile': 'Profil par défaut enregistré',
 
-    'settings.profile.title': "Profil d'affichage",
+    'settings.profile.title': 'Affichage',
+    'settings.startup.title': 'Démarrage & fermeture',
     'settings.profile.device': 'Cet appareil :',
     'settings.profile.touch': 'tactile',
     'settings.profile.label': 'Profil',
@@ -441,7 +442,6 @@ export const fr: Locale = {
 
     'settings.game.connected': 'Connecté',
 
-    'settings.group.display': 'Affichage & personnalisé',
 
     'settings.group.device': 'Cet appareil & unités',
 
@@ -491,7 +491,7 @@ export const fr: Locale = {
     'close.tray': 'Continuer',
     'close.quit': 'Quitter',
     'close.cancel': 'Annuler',
-    'close.note': "Votre choix est retenu. Modifiez-le dans Réglages › Profil d'affichage.",
+    'close.note': "Votre choix est retenu. Modifiez-le dans Réglages › Démarrage & fermeture.",
     'tray.show': 'Afficher RustyMFD',
     'tray.quit': 'Quitter',
     // Game actions (touch controls) and emotes.

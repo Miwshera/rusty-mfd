@@ -858,9 +858,6 @@ impl mfd_core::weather::WeatherSource for FakeWeather {
             ..Default::default()
         }
     }
-    fn refresh(&self, location: &str) -> mfd_core::weather::WeatherStatus {
-        self.get(location)
-    }
 }
 
 #[tokio::test]
@@ -879,11 +876,9 @@ async fn weather_is_asked_for_only_with_a_place() {
         .addr;
     let asked = || fake.0.load(std::sync::atomic::Ordering::SeqCst);
 
-    for (method, path) in [("GET", "/api/weather"), ("POST", "/api/weather/refresh")] {
-        let (code, body) = send(addr, method, path, "", "").await;
-        assert_eq!(code, 200);
-        assert!(body.contains(r#""location":"""#), "{body}");
-    }
+    let (code, body) = send(addr, "GET", "/api/weather", "", "").await;
+    assert_eq!(code, 200);
+    assert!(body.contains(r#""location":"""#), "{body}");
     assert_eq!(asked(), 0, "no place, no request");
 
     let place = |p: &str| format!(r#"{{"weather":{{"location":"{p}"}}}}"#);

@@ -376,7 +376,7 @@ What RustyMFD does with your data, so you know before you install it:
   Like the game's own service, the local network connection is not encrypted: allow other
   devices only on a network you trust.
 - **Weather**: off until you enter a place. Then RustyMFD asks [wttr.in](https://wttr.in) for the
-  weather there, at most every 30 minutes (or when you press refresh), and only while a standby
+  weather there, at most every 30 minutes, and only while a standby
   screen or the settings are open. wttr.in sees the place and your IP address; no telemetry is sent.
   To stop it, press *Switch weather off* in *Setup › Standby screen*.
 - **Status of the RSI services**: while a standby screen or the settings are open, RustyMFD asks

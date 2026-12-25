@@ -42,9 +42,9 @@
           }}
         >
           <span class="dot"></span>
-          <!-- The size leads, in its own column, so the groups line up by size. -->
+          <!-- The size leads, in its own column, so the groups line up by size. How many weapons
+               a group has stands at the end of its row. -->
           <span class={['size', { none: !g.size }]}>{g.size ? `S${g.size}` : ''}</span>
-          {#if g.count > 1}<span class="n">{g.count}×</span>{/if}
           <span class="name">{g.name}</span>
           <span class="rdy">{g.ready}/{g.count}</span>
         </li>
@@ -71,16 +71,15 @@
   .count.all { color: var(--ok); }
   ul { list-style: none; margin: auto 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); overflow: hidden; }
   li { font-size: var(--fs-l); font-weight: 500; display: flex; align-items: center; gap: var(--u); white-space: nowrap; color: var(--muted); min-width: 0; }
-  .n { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
   .name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .size {
     flex: none;
     min-width: 2.3em;
     text-align: center;
     font-family: var(--font-display);
-    font-size: var(--fs-l);
+    font-size: var(--fs-xl);
     font-weight: 700;
-    line-height: 1.35;
+    line-height: 1.15;
     letter-spacing: 0.04em;
     border: 1px solid color-mix(in srgb, var(--muted) 45%, var(--panel));
     border-radius: calc(var(--radius) * 0.5);
@@ -134,13 +133,13 @@
   /* High bars: the rows share the height, between a finger-sized and a large one. */
   :global([data-tall='true']) .boxed ul { flex: 1; min-height: 0; margin: 0; grid-auto-rows: minmax(calc(var(--fs) * 2.1), calc(var(--fs) * 3.8)); }
   :global([data-tall='true']) .boxed li { padding-block: 0; }
-  :global([data-tall='true']) .boxed .size { font-size: var(--fs-m); }
+  :global([data-tall='true']) .boxed .size { font-size: calc(var(--fs) * 1.6); line-height: 1.2; }
   :global([data-tall='true']) .boxed .rdy { font-size: calc(var(--fs) * 1.6); }
   :global([data-tall='true']) .cm { padding-top: calc(var(--u) * 0.2); }
   .none { color: var(--dim); font-size: var(--fs-s); }
   :global([data-hand='true']) .boxed ul { margin: 0; gap: 6px; }
   :global([data-hand='true']) .boxed li { min-height: 40px; padding: 4px 10px; font-size: 15px; white-space: normal; line-height: 1.15; border-radius: 8px; }
-  :global([data-hand='true']) .size { min-width: 0; font-size: 15px; font-weight: 600; color: var(--muted); border: 0; background: none; }
+  :global([data-hand='true']) .size { min-width: 0; font-size: 22px; font-weight: 600; line-height: 1; letter-spacing: 0; color: var(--text); border: 0; background: none; }
   :global([data-hand='true']) .rdy { font-size: 24px; }
   :global([data-tablet='true']) .boxed ul { flex: 1; min-height: 0; grid-auto-rows: minmax(calc(var(--px) * 40), calc(var(--px) * 64)); align-content: center; }
   :global([data-tablet='true']) .boxed li { font-size: var(--fs); }
@@ -156,4 +155,6 @@
     :global([data-tablet='true']) .boxed:has(+ :global(.t-keys)) li { padding-block: 0; line-height: 1; min-height: 0; }
     :global([data-tablet='true']) .boxed:has(+ :global(.t-keys)) .cm { line-height: 1; padding-top: calc(var(--px) * 4); }
   }
+  :global([data-hand='true']) li:not(.ready, .partial) .size { color: inherit; }
+  :global([data-tablet='true']) .size { font-size: calc(var(--fs) * 1.5); }
 </style>

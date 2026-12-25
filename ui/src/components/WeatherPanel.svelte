@@ -58,10 +58,7 @@
 
 <Panel title={t('weather.title')} stretch>
   {#snippet aside()}
-    {#if w?.location}
-      <span class="tag info place">{w.location}</span>
-      <button class="refresh" disabled={w.loading} title={t('weather.refresh')} aria-label={t('weather.refresh')} {@attach press({ onpress: () => standby.refresh() })}>{@render svg(ICONS.reset)}</button>
-    {/if}
+    {#if w?.location}<span class="tag info place">{w.location}</span>{/if}
   {/snippet}
   {#if r}
     <div class={['report', { low }]}>
@@ -126,16 +123,11 @@
   p { margin: 0; max-width: 50ch; line-height: 1.4; color: var(--muted); }
   button { color: var(--text); background: var(--raised); border: 1px solid color-mix(in srgb, var(--muted) 45%, var(--panel)); border-radius: calc(var(--radius) * 0.6); cursor: pointer; }
   button:global([data-pressed]) { border-color: var(--accent); color: var(--accent-text); }
-  button:disabled { opacity: 0.5; cursor: default; }
-  .refresh { display: flex; align-items: center; justify-content: center; width: calc(var(--hit) * 0.8); height: calc(var(--hit) * 0.8); padding: 0; }
-  :global([data-tall='true']) .refresh { width: var(--hit); height: var(--hit); }
   .setup { min-height: var(--hit); padding: 0 calc(var(--u) * 2.6); font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-  :global([data-phone='true']) .refresh { width: 52px; height: 52px; }
   :global([data-phone='true']) .now { margin-top: 0; }
   :global([data-phone='true']) .facts { margin-bottom: 0; }
   :global([data-phone='true']) .box { flex-direction: column; align-items: flex-start; padding: 8px 10px; }
   :global([data-wide='true']) .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  :global([data-tablet='true']) .refresh { width: var(--hit); height: var(--hit); }
   :global([data-tablet='true']) .report { justify-content: space-between; }
   :global([data-tablet='true']) .now, :global([data-tablet='true']) .facts { margin: 0; }
   :global([data-tablet='true']) .big { font-size: calc(var(--fs) * 4.4); }
@@ -146,4 +138,14 @@
     :global([data-tablet='true']) .box { min-height: calc(var(--px) * 104); justify-content: center; }
     :global([data-tablet='true']) .val { font-size: calc(var(--fs) * 1.6); }
   }
+  /* High bars: read from a distance, and there is room. */
+  :global([data-tall='true']) .big { font-size: calc(var(--fs) * 5.4); }
+  :global([data-tall='true']) .icon { font-size: calc(var(--fs) * 3.6); }
+  :global([data-tall='true']) .temp .muted { font-size: calc(var(--fs) * 1.35); }
+  :global([data-tall='true']) .mid { font-size: calc(var(--fs) * 3); }
+  :global([data-tall='true']) .lbl { font-size: calc(var(--fs) * 1.05); letter-spacing: 0.06em; }
+  :global([data-tall='true']) .box { min-height: calc(var(--fs) * 3.6); }
+  :global([data-tall='true']) .val { font-size: calc(var(--fs) * 1.6); font-weight: 600; }
+  :global([data-tall='true']) .source { font-size: var(--fs); }
+  :global([data-phone='true']) .val { font-size: 18px; font-weight: 600; }
 </style>

@@ -161,4 +161,9 @@
   :global([data-wide='true']) button { flex: 1 1 40%; min-height: 52px; padding: 2px 8px; font-size: 15px; line-height: 1.1; letter-spacing: 0.02em; }
   :global([data-tablet='true']) .title { max-width: none; font-size: calc(var(--fs) * 2.3); font-weight: 600; }
   :global([data-tablet='true']) button { flex: 1 1 40%; min-height: calc(var(--px) * 56); padding-inline: calc(var(--px) * 10); }
+  :global([data-tall='true']) p { font-size: calc(var(--fs) * 1.3); }
+  :global([data-tall='true']) p.small { font-size: calc(var(--fs) * 1.1); }
+  :global([data-tall='true']) button { font-size: calc(var(--fs) * 1.25); }
+  :global([data-tall='true']) .lbl { font-size: var(--fs); letter-spacing: 0.06em; }
+  :global([data-tall='true']) .val { font-size: calc(var(--fs) * 1.2); }
 </style>

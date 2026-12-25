@@ -12,8 +12,6 @@ use mfd_core::weather::{Report, WeatherError, WeatherSource, WeatherStatus, url}
 const MAX_AGE: Duration = Duration::from_secs(30 * 60);
 /// After a failure; without an answer at all, sooner at first (see `retry_after`).
 const RETRY: Duration = Duration::from_secs(5 * 60);
-/// Between two requests by the refresh button.
-const MIN_GAP: Duration = Duration::from_secs(60);
 const TIMEOUT: Duration = Duration::from_secs(20);
 
 /// How long to wait after `failures` failures in a row. Right after the computer has started, the
@@ -61,7 +59,7 @@ impl Weather {
         self.entry.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn ask(&self, location: &str, refresh: bool) -> WeatherStatus {
+    fn ask(&self, location: &str) -> WeatherStatus {
         let mut entry = self.lock();
         if entry.location != location {
             *entry = Entry {
@@ -69,10 +67,9 @@ impl Weather {
                 ..Entry::default()
             };
         }
-        let wait = match (refresh, entry.status.error) {
-            (true, _) => MIN_GAP,
-            (false, Some(e)) => retry_after(e, entry.failures),
-            (false, None) => MAX_AGE,
+        let wait = match entry.status.error {
+            Some(e) => retry_after(e, entry.failures),
+            None => MAX_AGE,
         };
         let due = entry.asked.is_none_or(|t| t.elapsed() >= wait);
         if due
@@ -145,11 +142,7 @@ impl Weather {
 
 impl WeatherSource for Weather {
     fn get(&self, location: &str) -> WeatherStatus {
-        self.ask(location, false)
-    }
-
-    fn refresh(&self, location: &str) -> WeatherStatus {
-        self.ask(location, true)
+        self.ask(location)
     }
 }
 

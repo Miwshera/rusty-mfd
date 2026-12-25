@@ -83,7 +83,6 @@ export const en = {
   'standby.rsi.failed': "RSI's status page does not answer",
   'standby.time': 'Local time',
   'weather.title': 'Weather',
-  'weather.refresh': 'Refresh the weather',
   'weather.feels': 'Feels like',
   'weather.wind': 'Wind',
   'weather.humidity': 'Humidity',

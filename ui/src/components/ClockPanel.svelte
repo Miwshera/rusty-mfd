@@ -39,4 +39,6 @@
   .day { font-size: calc(var(--fs) * 1.1); color: var(--muted); }
   :global([data-hand='true']) .time { font-size: 64px; font-weight: 600; }
   :global([data-hand='true']) .weekday { font-size: 22px; }
+  :global([data-tall='true']) .weekday { font-size: calc(var(--fs) * 2); }
+  :global([data-tall='true']) .day { font-size: calc(var(--fs) * 1.4); }
 </style>

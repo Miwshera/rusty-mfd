@@ -39,11 +39,7 @@ class Standby {
   async load(): Promise<void> {
     api.info().then((i) => (this.info = i)).catch(() => {});
     void this.loadRsi();
-    await this.#fetch(api.weather);
-  }
-
-  refresh(): Promise<void> {
-    return this.#fetch(api.refreshWeather);
+    await this.#fetch();
   }
 
   async loadRsi(): Promise<void> {
@@ -65,18 +61,18 @@ class Standby {
     return this.weather?.error === 'unavailable' ? ERROR_MS : POLL_MS;
   }
 
-  async #fetch(ask: () => Promise<Weather>): Promise<void> {
+  async #fetch(): Promise<void> {
     const mine = ++this.#asked;
     clearTimeout(this.#timer);
     try {
-      const weather = await ask();
+      const weather = await api.weather();
       if (mine === this.#asked) this.weather = weather;
     } catch {
       /* RustyMFD is not reachable: keep what is shown */
     }
     // A newer request sets the timer itself.
     if (mine !== this.#asked || this.#watchers === 0) return;
-    this.#timer = setTimeout(() => void this.#fetch(api.weather), this.#pause());
+    this.#timer = setTimeout(() => void this.#fetch(), this.#pause());
   }
 }
 

@@ -252,7 +252,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/window/action", post(api::window_action))
         .route("/api/rsi-status", get(api::get_rsi_status))
         .route("/api/weather", get(api::get_weather))
-        .route("/api/weather/refresh", post(api::refresh_weather))
         .route("/api/launcher", put(api::put_launcher))
         .route("/api/launcher/start", post(api::start_launcher))
         .route("/api/actions", get(api::get_actions).put(api::put_actions))

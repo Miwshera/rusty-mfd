@@ -240,13 +240,11 @@ pub struct WeatherStatus {
     pub error: Option<WeatherError>,
 }
 
-/// What the web server asks of the app's weather service. Each call returns at once; a request
+/// What the web server asks of the app's weather service. `get` returns at once; a request
 /// runs in the background and shows in a later `get`.
 pub trait WeatherSource: Send + Sync {
     /// The weather at a place; asks wttr.in if the last report is old.
     fn get(&self, location: &str) -> WeatherStatus;
-    /// Asks again now, unless the last request was a moment ago.
-    fn refresh(&self, location: &str) -> WeatherStatus;
 }
 
 #[derive(Serialize)]

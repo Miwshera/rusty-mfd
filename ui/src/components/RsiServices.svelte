@@ -48,4 +48,7 @@
   :global([data-tablet='true'][data-layout='portrait']) ul { flex-direction: row; flex-wrap: nowrap; }
   :global([data-tablet='true'][data-layout='portrait']) li { flex: 1; min-width: 0; }
   :global([data-tablet='true']) .rsi { margin: 0; }
+  :global([data-tall='true']) .lbl { font-size: var(--fs); letter-spacing: 0.06em; }
+  :global([data-tall='true']) .name { font-size: calc(var(--fs) * 1.15); }
+  :global([data-tall='true']) .level, :global([data-tall='true']) p { font-size: calc(var(--fs) * 1.05); }
 </style>

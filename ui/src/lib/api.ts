@@ -36,7 +36,6 @@ export const api = {
   reconnect: () => call<void>('POST', '/api/reconnect'),
   rsiStatus: () => call<RsiStatus>('GET', '/api/rsi-status'),
   weather: () => call<Weather>('GET', '/api/weather'),
-  refreshWeather: () => call<Weather>('POST', '/api/weather/refresh'),
   /** Which program the launcher button starts; empty: the usual one. Only on the host. */
   putLauncher: (path: string) => call<void>('PUT', '/api/launcher', { path }),
   startLauncher: () => call<void>('POST', '/api/launcher/start'),

@@ -85,7 +85,6 @@ export const fr: Locale = {
     'standby.rsi.failed': "La page d'état de RSI ne répond pas",
     'standby.time': 'Heure locale',
     'weather.title': 'Météo',
-    'weather.refresh': 'Actualiser la météo',
     'weather.feels': 'Ressenti',
     'weather.wind': 'Vent',
     'weather.humidity': 'Humidité',

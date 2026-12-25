@@ -53,14 +53,14 @@
 :root:not([data-wide='true']) .p-cols > * { flex: none !important; }
 .w-stack > .panel:only-child { flex: 1; }
 :root[data-wide='true'] :is(.plist, .column, .chips) { scrollbar-width: none; }
-/* Narrow column: the weapon's name before its size, "ready" before the preset. */
+/* Narrow column: "ready" before the preset. */
 @container (max-width: 240px) {
-  :root[data-wide='true'] .w-stack .panel :is(.size, .tag:not(:last-child)) { display: none; }
+  :root[data-wide='true'] .w-stack .panel .tag:not(:last-child) { display: none; }
 }
 :root[data-wide='true'] .controls :is(.action, .flag, .tile) { padding-left: 3px; padding-right: 3px; letter-spacing: 0; }
 @container (max-width: 240px) {
   :root[data-wide='true'] .w-stack .boxed li { padding: 3px 7px; gap: 6px; font-size: 14px; }
-  :root[data-wide='true'] .w-stack .boxed .n { display: none; }
+  :root[data-wide='true'] .w-stack .boxed .size { font-size: 18px; }
 }
 :root[data-wide='true'] .p-cols :is(.action, .flag, .tile) { padding-left: 2px; padding-right: 2px; letter-spacing: 0; }
 :root[data-wide='true'] .p-cols .tag { letter-spacing: 0; }

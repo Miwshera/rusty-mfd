@@ -790,23 +790,17 @@ pub async fn delete_layout(
 // ---------------------------------------------------------------------------------------------
 // Standby screen: weather and launcher
 
-fn weather(state: &AppState, refresh: bool) -> Json<mfd_core::weather::WeatherView> {
+pub async fn get_weather(State(state): State<Arc<AppState>>) -> Response {
     let (location, units) = {
         let config = state.config();
         (config.weather.location.clone(), config.units)
     };
     // Without a place nobody is asked.
     let status = match state.weather.get() {
-        Some(source) if !location.is_empty() => {
-            if refresh {
-                source.refresh(&location)
-            } else {
-                source.get(&location)
-            }
-        }
+        Some(source) if !location.is_empty() => source.get(&location),
         _ => mfd_core::weather::WeatherStatus::default(),
     };
-    Json(mfd_core::weather::WeatherView::new(location, status, units))
+    Json(mfd_core::weather::WeatherView::new(location, status, units)).into_response()
 }
 
 /// How RSI's services are. Switched off, the status page is not asked.
@@ -817,14 +811,6 @@ pub async fn get_rsi_status(State(state): State<Arc<AppState>>) -> Response {
         _ => mfd_core::rsi_status::RsiStatus::default(),
     };
     Json(mfd_core::rsi_status::RsiStatusView { show, status }).into_response()
-}
-
-pub async fn get_weather(State(state): State<Arc<AppState>>) -> Response {
-    weather(&state, false).into_response()
-}
-
-pub async fn refresh_weather(State(state): State<Arc<AppState>>) -> Response {
-    weather(&state, true).into_response()
 }
 
 #[derive(Deserialize)]

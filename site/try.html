@@ -17,8 +17,9 @@
     <option value="flight">Flying</option>
     <option value="on_foot">On foot</option>
     <option value="quantum">Quantum jump</option>
-    <option value="mining">Mining seat</option>
     <option value="turret">Turret</option>
+    <option value="mining">Mining seat</option>
+    <option value="driving">Driving</option>
     <option value="standby">Game closed</option>
   </select>
 </header>
@@ -28,8 +29,12 @@
   const demo = document.getElementById('demo');
   const wanted = new URLSearchParams(location.search).get('at');
   if ([...at.options].some((o) => o.value === wanted)) at.value = wanted;
-  demo.src = `demo/index.html?at=${at.value}`;
+  // The demo plays on by itself and tells where it is.
+  addEventListener('message', (e) => {
+    if (e.origin === location.origin && e.source === demo.contentWindow && e.data?.situation) at.value = e.data.situation;
+  });
   at.onchange = () => demo.contentWindow.postMessage({ at: at.value }, location.origin);
+  demo.src = `demo/index.html?at=${at.value}`;
 </script>
 </body>
 </html>

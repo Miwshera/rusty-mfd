@@ -73,6 +73,8 @@ nav a:hover { text-decoration: underline; }
 .hero > div { row-gap: 14px; }
 .note { grid-column: 1 / -1; justify-self: center; text-align: center; }
 .choice button[aria-pressed='true'] { border-color: var(--accent); background: #33260c; color: #fcd34d; }
+/* The situation in the blue of the app's favourite emotes. */
+.choice button[data-at][aria-pressed='true'] { border-color: color-mix(in srgb, var(--info) 60%, var(--panel)); background: color-mix(in srgb, var(--info) 14%, var(--panel)); color: #bae6fd; }
 .device { position: relative; width: min(100%, calc(var(--tall) * var(--w) / var(--h))); aspect-ratio: var(--w) / var(--h); background: #000; border: 10px solid #222c3b; border-radius: 26px; overflow: hidden; box-shadow: 0 24px 60px #0009; box-sizing: content-box; max-width: calc(100% - 20px); }
 .device.flat { border-width: 8px; border-radius: 12px; max-width: calc(100% - 16px); }
 .device img, .device iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }

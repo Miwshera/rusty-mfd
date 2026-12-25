@@ -47,9 +47,18 @@ $('turn').onclick = () => {
   device = DEVICES[device].turned;
   draw();
 };
+function mark(situation) {
+  at = situation;
+  for (const b of jumps) b.setAttribute('aria-pressed', String(b.dataset.at === at));
+}
+// The demo plays on by itself and tells where it is.
+addEventListener('message', (e) => {
+  const page = frame.querySelector('iframe');
+  if (e.origin === location.origin && page && e.source === page.contentWindow && e.data?.situation) mark(e.data.situation);
+});
 for (const b of jumps)
   b.onclick = () => {
-    at = b.dataset.at;
+    mark(b.dataset.at);
     if (running) frame.querySelector('iframe').contentWindow.postMessage({ at }, location.origin);
     else start();
   };
@@ -63,4 +72,5 @@ function start() {
   draw();
 }
 $('start').onclick = start;
+mark(at);
 draw();

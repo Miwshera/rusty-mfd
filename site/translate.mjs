@@ -3,6 +3,7 @@
 // Links inside a text are a bare <a> there and keep their target from the English page.
 // A text without a translation, or a translation without its text, stops the build.
 //   node site/translate.mjs target/site
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -31,6 +32,10 @@ function translate(english, lang) {
   return kept.replace(/<a>/g, () => tags.shift());
 }
 
+// Browsers keep files for a while. A new address for every change, so a new page never meets an old
+// style sheet.
+const versioned = (name) => `${name}?v=${createHash('sha256').update(read(name)).digest('hex').slice(0, 8)}`;
+
 const urlOf = (lang) => (lang === 'en' ? HOME : `${HOME}${lang}/`);
 
 function alternates() {
@@ -58,6 +63,7 @@ function page(name, lang) {
     .replace(/(rel="canonical" href|property="og:url" content)="[^"]*"/g, `$1="${urlOf(lang)}"`)
     .replace('<!-- alternates -->', alternates)
     .replace('<!-- languages -->', () => menu(lang));
+  html = html.replace(/((?:href|src)=")(style\.css|demo\.js)"/g, (_, attribute, name) => `${attribute}${versioned(name)}"`);
   // The other languages are one folder down and share pictures, styles and the demo.
   if (lang !== 'en') html = html.replace(/((?:href|src)=")(?=(?:demo|images|licenses)\/|style\.css|demo\.js)/g, '$1../');
   return html;

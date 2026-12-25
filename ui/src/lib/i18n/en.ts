@@ -550,7 +550,7 @@ export const en = {
   'settings.actions.title': 'Game actions',
   'settings.actions.on': 'On',
   'settings.actions.off': 'Off',
-  'settings.actions.what': 'Lamps such as shields or lights become switches, and buttons for radar ping, helmet, emotes and more appear. They act in the game only when you press them.',
+  'settings.actions.what': 'Status indicators such as shields or lights become switches, and buttons for radar ping, helmet, emotes and more appear. They act in the game only when you press them.',
   'settings.actions.enable': 'Allow game actions',
   'settings.actions.local_only': 'Only the computer that runs RustyMFD can switch game actions on or off: in its window, or in a browser there at {addr}, also without a window (--headless).',
   'settings.actions.offered': 'The game offers {n} of them.',

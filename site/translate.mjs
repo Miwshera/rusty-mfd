@@ -43,6 +43,13 @@ function alternates() {
   return [...Object.keys(LANGUAGES).map((l) => link(l, l)), link('x-default', 'en')].join('\n');
 }
 
+// The browser would find the typefaces only once it lays out the text.
+function fonts(lang) {
+  const sets = lang === 'pl' ? ['latin', 'latin-ext'] : ['latin'];
+  const files = sets.flatMap((s) => [`barlow-${s}-400`, `barlow-${s}-600`, `barlow-condensed-${s}-700`]);
+  return files.map((f) => `<link rel="preload" href="fonts/${f}-normal.woff2" as="font" type="font/woff2" crossorigin />`).join('\n');
+}
+
 function menu(lang) {
   const up = lang === 'en' ? './' : '../';
   const items = Object.entries(LANGUAGES).map(([id, name]) => {
@@ -62,10 +69,11 @@ function page(name, lang) {
     .replace('<html lang="en">', `<html lang="${lang}">`)
     .replace(/(rel="canonical" href|property="og:url" content)="[^"]*"/g, `$1="${urlOf(lang)}"`)
     .replace('<!-- alternates -->', alternates)
+    .replace('<!-- fonts -->', () => fonts(lang))
     .replace('<!-- languages -->', () => menu(lang));
   html = html.replace('src="demo.js"', `src="${versioned('demo.js')}"`);
   // The other languages are one folder down and share pictures, scripts and the demo.
-  if (lang !== 'en') html = html.replace(/((?:href|src|srcset)="|, )(?=(?:demo|images|licenses)\/|demo\.js)/g, '$1../');
+  if (lang !== 'en') html = html.replace(/((?:href|src|srcset)="|, )(?=(?:demo|fonts|images|licenses)\/|demo\.js)/g, '$1../');
   // The style sheet goes into the page: one request less before anything shows.
   const style = read('style.css').replace(/url\(fonts\//g, lang === 'en' ? '$&' : 'url(../fonts/');
   html = html.replace('<link rel="stylesheet" href="style.css" />', () => `<style>\n${style}</style>`);

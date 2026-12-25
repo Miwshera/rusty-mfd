@@ -378,7 +378,8 @@ pub async fn post_passphrase(
             );
         }
     };
-    let addr = state.config().game_addr.clone();
+    // The connection in use, which the command line can set for one run.
+    let addr = state.hub.addr();
     let mut warning = None;
     if body.remember {
         let (a, p) = (addr.clone(), body.passphrase.trim().to_owned());
@@ -395,7 +396,7 @@ pub async fn post_passphrase(
 }
 
 pub async fn delete_passphrase(State(state): State<Arc<AppState>>) -> Response {
-    let addr = state.config().game_addr.clone();
+    let addr = state.hub.addr();
     match tokio::task::spawn_blocking(move || mfd_core::secret::delete(&addr)).await {
         Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
         Ok(Err(e)) => error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),

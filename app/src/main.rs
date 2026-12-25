@@ -510,9 +510,7 @@ fn main() -> anyhow::Result<()> {
     let cli = Cli::try_parse();
     let headless = cli.as_ref().is_ok_and(Cli::runs_headless);
     let own_console = headless && console::open_own();
-    if !own_console {
-        console::attach_to_parent();
-    }
+    let readable = own_console || console::attach_to_parent();
     let cli = cli.unwrap_or_else(|e| e.exit());
     init_logging();
     let result = run(&cli);
@@ -521,6 +519,9 @@ fn main() -> anyhow::Result<()> {
         eprintln!("\nError: {e:?}\n\nPress Enter to close.");
         let _ = std::io::stdin().read_line(&mut String::new());
         std::process::exit(1);
+    }
+    if !readable && let Err(e) = &result {
+        console::show_error(&format!("{e:#}"));
     }
     result
 }

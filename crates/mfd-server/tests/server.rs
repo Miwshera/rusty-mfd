@@ -1053,3 +1053,57 @@ async fn rsi_status_is_not_asked_for_when_switched_off() {
     assert!(body.contains(r#""failed":false"#), "{body}");
     assert_eq!(fake.0.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn silence_means_a_lost_server() {
+    // Nothing connected: no snapshot changes any more.
+    let state = Arc::new(AppState::new(
+        Hub::new(None),
+        Mode::Live,
+        Config::default(),
+        None,
+    ));
+    let server = mfd_server::start(state, "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://{}/ws", server.addr))
+        .await
+        .unwrap();
+    // hello, the snapshot, and the same snapshot again.
+    for _ in 0..3 {
+        tokio::time::timeout(Duration::from_secs(8), ws.next())
+            .await
+            .expect("a message within a few seconds")
+            .unwrap()
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_passphrase_goes_to_the_connection_in_use() {
+    // `--game` set another address than the config's for this run.
+    let hub = Hub::new(None);
+    hub.connect("127.0.0.1:9".into(), None);
+    let state = Arc::new(AppState::new(
+        hub.clone(),
+        Mode::Live,
+        Config::default(),
+        None,
+    ));
+    let server = mfd_server::start(state, "127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    let body = r#"{"passphrase":"some words"}"#;
+    let mut s = tokio::net::TcpStream::connect(server.addr).await.unwrap();
+    let request = format!(
+        "POST /api/passphrase HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\n\
+         Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        server.addr,
+        body.len()
+    );
+    s.write_all(request.as_bytes()).await.unwrap();
+    let mut answer = String::new();
+    s.read_to_string(&mut answer).await.unwrap();
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    assert_eq!(hub.addr(), "127.0.0.1:9");
+}

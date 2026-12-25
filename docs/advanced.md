@@ -65,7 +65,8 @@ For other devices and tools:
 - `{"type":"hello", "version", "mode", "profile", "catalog":[…]}` once: the field definitions.
 - `{"type":"snapshot", "seq", "status", "context", "sub", "fields", "data", "alerts"}` up to
   `rate` times a second. `fields` maps field ids to `{text, value, max, on, level, state}`;
-  `text` is formatted by the SDK's field catalog. `data` holds location, contract, weapons,
+  `text` is formatted by the SDK's field catalog. Without changes the last one is sent again every
+  5 seconds, so a longer silence means that the connection is lost. `data` holds location, contract, weapons,
   quantum progress and recent events; `alerts` the breathing alerts.
 
 Units follow **Setup › Units** (speed in km/h, mph or m/s; temperatures in °C or °F). A client can

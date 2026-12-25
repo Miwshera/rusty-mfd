@@ -7,6 +7,10 @@ import type { FieldDef, Hello, Reading, Snapshot } from './types';
 
 export type LinkState = 'connecting' | 'open' | 'closed' | 'unauthorized';
 
+/** The server is never silent for longer than 5 s (ws.rs). After this long it is gone: a computer
+ * that is switched off or asleep closes no connection. */
+const SILENCE_MS = 15_000;
+
 export const NO_DATA = '—';
 
 class Telemetry {
@@ -37,8 +41,15 @@ class Telemetry {
     const socket = new WebSocket(url);
     this.#socket = socket;
     let greeted = false;
+    let heard = Date.now();
+    const watch = setInterval(() => {
+      if (Date.now() - heard < SILENCE_MS) return;
+      socket.close();
+      void lost(); // the browser may wait long for the other side to agree
+    }, 2000);
 
     socket.onmessage = (ev) => {
+      heard = Date.now();
       const msg = JSON.parse(ev.data);
       if (msg.type === 'hello') {
         greeted = true;
@@ -52,8 +63,10 @@ class Telemetry {
         followServer(msg.from, msg.port);
       }
     };
-    socket.onclose = async () => {
+    const lost = async () => {
+      clearInterval(watch);
       if (this.#socket !== socket) return;
+      this.#socket = null;
       this.link = 'closed';
       if (!greeted && (await this.#unauthorized())) {
         this.link = 'unauthorized';
@@ -62,6 +75,7 @@ class Telemetry {
       const delay = Math.min(500 * 2 ** this.#retry++, 5000);
       setTimeout(() => this.start(), delay);
     };
+    socket.onclose = lost;
   }
 
   /** A failed upgrade hides its status; ask the API instead. */

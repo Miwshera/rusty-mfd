@@ -14,7 +14,10 @@
 //! - `{"type":"moved", "from", "port"}`: the server changed its port; connect to the new one.
 //!   The server then closes the connection.
 //!
-//! Messages from the client are reserved for game actions (planned) and are ignored for now.
+//! When nothing changes, the last snapshot is sent again every few seconds: a client that hears
+//! nothing for longer has lost the server.
+//!
+//! Messages from the client are ignored.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -30,6 +33,9 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 
 use crate::{AppState, Mode};
+
+/// The longest silence. The UI connects again after three times as long (telemetry.svelte.ts).
+const HEARTBEAT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Default, Deserialize)]
 pub struct WsQuery {
@@ -152,32 +158,37 @@ async fn stream(socket: &mut WebSocket, state: Arc<AppState>, query: WsQuery) {
     rx.mark_changed();
     loop {
         tokio::select! {
-            changed = rx.changed() => {
-                if changed.is_err() {
-                    break;
-                }
-                let snap = rx.borrow_and_update().clone();
-                // The config can change while the client is connected (Setup), so read it each time.
-                let configured = state.config().units;
-                let units = Units {
-                    speed: query.speed.unwrap_or(configured.speed),
-                    temperature: query.temperature.unwrap_or(configured.temperature),
-                };
-                let snap = if units == Units::default() { snap } else { Arc::new(snap.with_units(units)) };
-                let snap = match &fields {
-                    Some(ids) => Arc::new(snap.filtered(ids)),
-                    None => snap,
-                };
-                if socket.send(to_text(&Outgoing::Snapshot(&snap))).await.is_err() {
-                    break;
-                }
-                // Throttle: later snapshots wait in the watch channel; only the newest is sent.
-                tokio::time::sleep(min_gap).await;
-            }
+            changed = rx.changed() => if changed.is_err() { break },
+            () = tokio::time::sleep(HEARTBEAT) => {}
             incoming = socket.recv() => match incoming {
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
-                Some(Ok(_)) => {} // reserved for game actions
+                Some(Ok(_)) => continue,
             },
         }
+        let snap = rx.borrow_and_update().clone();
+        // The config can change while the client is connected (Setup), so read it each time.
+        let configured = state.config().units;
+        let units = Units {
+            speed: query.speed.unwrap_or(configured.speed),
+            temperature: query.temperature.unwrap_or(configured.temperature),
+        };
+        let snap = if units == Units::default() {
+            snap
+        } else {
+            Arc::new(snap.with_units(units))
+        };
+        let snap = match &fields {
+            Some(ids) => Arc::new(snap.filtered(ids)),
+            None => snap,
+        };
+        if socket
+            .send(to_text(&Outgoing::Snapshot(&snap)))
+            .await
+            .is_err()
+        {
+            break;
+        }
+        // Throttle: later snapshots wait in the watch channel; only the newest is sent.
+        tokio::time::sleep(min_gap).await;
     }
 }

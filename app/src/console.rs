@@ -4,13 +4,38 @@
 //! shell does not reach it. So headless mode opens a console window of its own, which shows the
 //! log and stops the program when it is closed. Elsewhere the terminal does all of this.
 
-/// Prints to the terminal the program was started from, if there is one.
-pub fn attach_to_parent() {
+/// Prints to the terminal the program was started from. False if there is none (Windows, started
+/// with a double click or at login): then nobody sees what is printed.
+pub fn attach_to_parent() -> bool {
     #[cfg(windows)]
     // SAFETY: no pointers; fails harmlessly without a parent console.
     unsafe {
-        use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
-        AttachConsole(ATTACH_PARENT_PROCESS);
+        use windows_sys::Win32::System::Console::{
+            ATTACH_PARENT_PROCESS, AttachConsole, GetConsoleWindow,
+        };
+        AttachConsole(ATTACH_PARENT_PROCESS) != 0 || !GetConsoleWindow().is_null()
+    }
+    #[cfg(not(windows))]
+    true
+}
+
+/// Shows why the program cannot start, where there is no terminal to print it to.
+#[cfg_attr(not(windows), allow(unused_variables))]
+pub fn show_error(message: &str) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+        let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain([0]).collect() };
+        let (text, title) = (wide(message), wide("RustyMFD cannot start"));
+        // SAFETY: both strings are NUL-terminated and outlive the call; no owner window.
+        unsafe {
+            MessageBoxW(
+                std::ptr::null_mut(),
+                text.as_ptr(),
+                title.as_ptr(),
+                MB_OK | MB_ICONERROR,
+            )
+        };
     }
 }
 

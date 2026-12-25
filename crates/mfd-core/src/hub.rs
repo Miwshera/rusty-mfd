@@ -164,7 +164,12 @@ struct Recorder {
 
 impl Recorder {
     fn open(path: PathBuf) -> Option<Self> {
-        match std::fs::File::create(&path) {
+        // A new connection (another address or passphrase) continues the recording.
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path);
+        match file {
             Ok(file) => {
                 tracing::info!(path = %path.display(), "recording telemetry");
                 Some(Self {
@@ -313,5 +318,16 @@ mod tests {
         .await
         .expect("auth failure");
         assert_eq!(hub.latest().status.state, "auth_failed");
+    }
+
+    #[test]
+    fn a_new_connection_continues_the_recording() {
+        let path = std::env::temp_dir().join(format!("mfd-rec-{}.sccap", std::process::id()));
+        for frame in &scenario("on-foot").unwrap()[..2] {
+            Recorder::open(path.clone()).unwrap().write(frame);
+        }
+        let frames = sc_telemetry_mock::capture::read_file(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(frames.len(), 2);
     }
 }

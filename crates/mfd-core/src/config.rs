@@ -3,6 +3,7 @@
 //! It never holds the game passphrase: that lives in the OS keyring (see [`crate::secret`]).
 
 use std::collections::BTreeMap;
+use std::io::Write as _;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
@@ -207,10 +208,25 @@ pub fn user_profiles_dir() -> Option<PathBuf> {
 impl Config {
     /// Loads the config from `path`, or the defaults if it does not exist. Makes a token if the
     /// config has none and saves it, so that the token stays the same between starts.
+    ///
+    /// A damaged file does not keep RustyMFD from starting: what can be read of it counts, and a
+    /// copy of it stays beside the config.
     pub fn load_or_init(path: &Path) -> anyhow::Result<Self> {
-        let mut config: Config = match std::fs::read_to_string(path) {
-            Ok(text) => toml::from_str(&text)
-                .map_err(|e| anyhow::anyhow!("{} is not a valid config: {e}", path.display()))?,
+        let mut config: Config = match std::fs::read(path) {
+            Ok(bytes) => {
+                let text = String::from_utf8_lossy(&bytes);
+                toml::from_str(&text).unwrap_or_else(|e| {
+                    let copy = path.with_extension("toml.broken");
+                    let kept = std::fs::copy(path, &copy).is_ok();
+                    tracing::error!(
+                        copy = %copy.display(),
+                        kept,
+                        "{} is damaged, using what can be read of it: {e}",
+                        path.display()
+                    );
+                    Self::salvage(&text)
+                })
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Config::default(),
             Err(e) => return Err(e.into()),
         };
@@ -227,14 +243,29 @@ impl Config {
         Ok(config)
     }
 
+    /// The entries and sections of a damaged config that are valid by themselves.
+    fn salvage(text: &str) -> Self {
+        let mut good = toml::Table::new();
+        for (key, value) in text.parse::<toml::Table>().unwrap_or_default() {
+            let alone = toml::Table::from_iter([(key.clone(), value.clone())]);
+            if alone.try_into::<Self>().is_ok() {
+                good.insert(key, value);
+            }
+        }
+        good.try_into().unwrap_or_default()
+    }
+
     pub fn save(&self, path: &Path) -> anyhow::Result<()> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
         let text = toml::to_string_pretty(self)?;
-        // Write then rename, so a crash never leaves half a config.
+        // Write to the disk, then rename, so neither a crash nor a power cut leaves half a config.
         let tmp = path.with_extension("toml.tmp");
-        std::fs::write(&tmp, text)?;
+        let mut file = std::fs::File::create(&tmp)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
         std::fs::rename(&tmp, path)?;
         Ok(())
     }
@@ -253,6 +284,30 @@ mod tests {
         let second = Config::load_or_init(&path).unwrap();
         assert_eq!(first.server.token, second.server.token, "token is kept");
         assert_eq!(second.game_addr, DEFAULT_GAME_ADDR);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_file_keeps_what_is_valid() {
+        let dir = std::env::temp_dir().join(format!("mfd-cfg-broken-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.toml");
+        let text = "game_addr = \"10.0.0.2:2942\"\n[window]\non_close = \"later\"\n\
+                    [server]\ntoken = \"abc\"\nport = 9000\n";
+        std::fs::write(&path, text).unwrap();
+        let c = Config::load_or_init(&path).unwrap();
+        assert_eq!(c.game_addr, "10.0.0.2:2942");
+        assert_eq!((c.server.port, c.server.token.as_str()), (9000, "abc"));
+        assert_eq!(c.window.on_close, OnClose::Ask);
+        let copy = std::fs::read_to_string(dir.join("config.toml.broken")).unwrap();
+        assert_eq!(copy, text);
+
+        // After a power cut a file can be all zeros.
+        std::fs::write(&path, [0; 64]).unwrap();
+        let first = Config::load_or_init(&path).unwrap();
+        assert_eq!(first.server.token.len(), 22);
+        let second = Config::load_or_init(&path).unwrap();
+        assert_eq!(first.server.token, second.server.token, "whole again");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

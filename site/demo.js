@@ -17,6 +17,7 @@ const frame = $('device');
 const picks = document.querySelectorAll('[data-device]');
 const jumps = document.querySelectorAll('[data-at]');
 let device = 'phone';
+let shown = device;
 let at = 'flight';
 let running = false;
 
@@ -30,7 +31,12 @@ function draw() {
   for (const b of picks) b.setAttribute('aria-pressed', String(b.dataset.device === device || b.dataset.device === d.turned));
   $('turn').disabled = !d.turned;
   frame.querySelector('iframe')?.remove();
-  $('poster').src = ROOT + d.image;
+  // The page itself brings the first picture, in the size that suits the screen.
+  if (device !== shown) {
+    $('poster').removeAttribute('srcset');
+    $('poster').src = ROOT + d.image;
+    shown = device;
+  }
   $('start').hidden = running;
   if (!running) return;
   const page = document.createElement('iframe');

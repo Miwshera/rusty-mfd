@@ -33,7 +33,7 @@ function translate(english, lang) {
 }
 
 // Browsers keep files for a while. A new address for every change, so a new page never meets an old
-// style sheet.
+// script.
 const versioned = (name) => `${name}?v=${createHash('sha256').update(read(name)).digest('hex').slice(0, 8)}`;
 
 const urlOf = (lang) => (lang === 'en' ? HOME : `${HOME}${lang}/`);
@@ -63,9 +63,12 @@ function page(name, lang) {
     .replace(/(rel="canonical" href|property="og:url" content)="[^"]*"/g, `$1="${urlOf(lang)}"`)
     .replace('<!-- alternates -->', alternates)
     .replace('<!-- languages -->', () => menu(lang));
-  html = html.replace(/((?:href|src)=")(style\.css|demo\.js)"/g, (_, attribute, name) => `${attribute}${versioned(name)}"`);
-  // The other languages are one folder down and share pictures, styles and the demo.
-  if (lang !== 'en') html = html.replace(/((?:href|src)=")(?=(?:demo|images|licenses)\/|style\.css|demo\.js)/g, '$1../');
+  html = html.replace('src="demo.js"', `src="${versioned('demo.js')}"`);
+  // The other languages are one folder down and share pictures, scripts and the demo.
+  if (lang !== 'en') html = html.replace(/((?:href|src|srcset)="|, )(?=(?:demo|images|licenses)\/|demo\.js)/g, '$1../');
+  // The style sheet goes into the page: one request less before anything shows.
+  const style = read('style.css').replace(/url\(fonts\//g, lang === 'en' ? '$&' : 'url(../fonts/');
+  html = html.replace('<link rel="stylesheet" href="style.css" />', () => `<style>\n${style}</style>`);
   return html;
 }
 

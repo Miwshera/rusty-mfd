@@ -75,6 +75,9 @@ Every push to `main` builds and publishes it (`.github/workflows/pages.yml`).
 in the other languages, side by side. After a change of an English text, change its entry there too:
 the build stops when a translation is missing.
 
+The pictures `site/images/*-small.webp` are smaller versions for small screens. After a new screenshot,
+make them again: `ffmpeg -i in.webp -vf scale=720:-2 -quality 82 out-small.webp` (the phone: 480).
+
 ## Translations
 
 English is the source language: `ui/src/lib/i18n/en.ts` holds every UI text. A language is one

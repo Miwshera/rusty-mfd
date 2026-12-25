@@ -334,6 +334,9 @@ export const es: Locale = {
     'settings.devices.qr': 'Mostrar código QR',
     'settings.devices.qr_hide': 'Ocultar código QR',
     'settings.devices.qr_hint': 'Escanéalo con la cámara del móvil o la tableta. Contiene el código de acceso: no lo muestres en un directo.',
+    'settings.devices.link': 'Mostrar enlace',
+    'settings.devices.link_hide': 'Ocultar enlace',
+    'settings.devices.link_hint': 'El enlace también contiene el código de acceso: no lo muestres en un directo.',
     'settings.actions.hidden_here': 'Esta pantalla no es táctil y por eso no muestra botones. Se cambia en Este dispositivo › Mostrar botones.',
     'kind.bar': 'Barra táctil',
     'kind.strip': 'Barra estrecha',
@@ -376,7 +379,7 @@ export const es: Locale = {
     'settings.density.comfortable': 'amplia',
 
     'settings.devices.title': 'Otros dispositivos',
-    'settings.devices.open': 'Abre una de estas direcciones en una tableta, un móvil o un segundo PC:',
+    'settings.devices.open': 'Conecta una tableta, un móvil o un segundo PC con una de estas direcciones:',
     'settings.devices.allow': 'Permitir el acceso desde otros dispositivos',
     'settings.devices.port': 'Puerto del servidor web',
     'settings.devices.apply': 'Aplicar',
@@ -389,7 +392,8 @@ export const es: Locale = {
       'El cortafuegos puede preguntar: permite RustyMFD en redes privadas. Compártelo solo en una red de confianza.',
     'settings.devices.port_in_use':
       'Otro programa usa el puerto {port}. RustyMFD funciona en el puerto {now} y solo para este ordenador hasta que elijas un puerto libre.',
-    'settings.devices.token': 'Token:',
+    'settings.devices.token': 'Mostrar token',
+    'settings.devices.token_hide': 'Ocultar token',
 
     'update.available': 'RustyMFD {version} está disponible',
     'update.current': 'Tienes la {version}.',

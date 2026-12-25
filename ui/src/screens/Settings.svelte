@@ -209,8 +209,9 @@
   // Copy a token or address; the clipboard API needs a secure page (this computer), so
   // other devices fall back to selecting the text.
   let copied = $state<string | null>(null);
-  // The address whose QR code shows. It holds the access code, so only after a press.
-  let qrFor = $state<string | null>(null);
+  // The QR code, link or token that shows, one at a time. All of them give access, and this screen
+  // may be in a stream: so only after a press.
+  let revealed = $state<string | null>(null);
   async function copy(text: string, el: HTMLElement | null) {
     try {
       await navigator.clipboard.writeText(text);
@@ -504,6 +505,11 @@
   </div>
 {/snippet}
 
+{#snippet reveal(what: string, show: MessageKey, hide: MessageKey, about?: string)}
+  {const open = $derived(revealed === what)}
+  <button aria-expanded={open} aria-label={about && `${t(open ? hide : show)}: ${about}`} onclick={() => (revealed = open ? null : what)}>{t(open ? hide : show)}</button>
+{/snippet}
+
 {#snippet devicesPanel()}
   <Panel title={t('settings.devices.title')}>
     {#snippet aside()}<span class={['state', { on: shared }]}>{t(shared ? 'settings.devices.shared' : 'settings.devices.local_only')}</span>{/snippet}
@@ -525,18 +531,25 @@
       {#if shared}
         <p>{t('settings.devices.open')}</p>
         {#each info.server.lan_urls as url (url)}
-          {@render copyBox(url, url)}
-          <div class="row"><button aria-expanded={qrFor === url} onclick={() => (qrFor = qrFor === url ? null : url)}>{t(qrFor === url ? 'settings.devices.qr_hide' : 'settings.devices.qr')}</button></div>
-          {#if qrFor === url}
+          {const host = new URL(url).host}
+          <div class="row">
+            <code class="host">{host}</code>
+            {@render reveal(`qr ${host}`, 'settings.devices.qr', 'settings.devices.qr_hide', host)}
+            {@render reveal(`link ${host}`, 'settings.devices.link', 'settings.devices.link_hide', host)}
+          </div>
+          {#if revealed === `qr ${host}`}
             <QrCode text={url} label={t('settings.devices.qr')} />
             <p class="hint">{t('settings.devices.qr_hint')}</p>
+          {:else if revealed === `link ${host}`}
+            {@render copyBox(url, t('settings.devices.link'))}
+            <p class="hint">{t('settings.devices.link_hint')}</p>
           {/if}
         {/each}
+        <div class="row">{@render reveal('token', 'settings.devices.token', 'settings.devices.token_hide')}</div>
+        {#if revealed === 'token'}{@render copyBox(info.server.token, t('settings.devices.token'))}{/if}
       {:else}
         <p>{t('settings.devices.local')}</p>
       {/if}
-      <span class="lbl">{t('settings.devices.token')}</span>
-      {@render copyBox(info.server.token, t('settings.devices.token'))}
     {/if}
   </Panel>
 {/snippet}
@@ -790,6 +803,9 @@
   .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.8); }
   .row { display: flex; align-items: center; gap: calc(var(--u) * 1.6); flex-wrap: wrap; }
   .row.end { align-items: flex-end; }
+  .host { min-width: 11em; font-size: var(--fs-m); color: var(--text); }
+  /* A line of its own, so that both buttons stand side by side. */
+  :global([data-phone='true']) .host { flex-basis: 100%; }
   .spread { justify-content: space-between; }
   button, a.button {
     display: inline-flex;

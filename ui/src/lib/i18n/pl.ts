@@ -336,6 +336,9 @@ export const pl: Locale = {
     'settings.devices.qr': 'Pokaż kod QR',
     'settings.devices.qr_hide': 'Ukryj kod QR',
     'settings.devices.qr_hint': 'Zeskanuj aparatem telefonu lub tabletu. Zawiera kod dostępu: nie pokazuj go na streamie.',
+    'settings.devices.link': 'Pokaż link',
+    'settings.devices.link_hide': 'Ukryj link',
+    'settings.devices.link_hint': 'Link też zawiera kod dostępu: nie pokazuj go na streamie.',
     'settings.actions.hidden_here': 'Ten ekran nie jest dotykowy, więc nie pokazuje przycisków. Zmienisz to w To urządzenie › Pokazuj przyciski.',
     'kind.bar': 'Pasek dotykowy',
     'kind.strip': 'Wąski pasek',
@@ -378,7 +381,7 @@ export const pl: Locale = {
     'settings.density.comfortable': 'przestronna',
 
     'settings.devices.title': 'Inne urządzenia',
-    'settings.devices.open': 'Otwórz jeden z tych adresów na tablecie, telefonie lub drugim komputerze:',
+    'settings.devices.open': 'Połącz tablet, telefon lub drugi komputer przez jeden z tych adresów:',
     'settings.devices.allow': 'Zezwalaj na dostęp z innych urządzeń',
     'settings.devices.port': 'Port serwera WWW',
     'settings.devices.apply': 'Zastosuj',
@@ -391,7 +394,8 @@ export const pl: Locale = {
       'Zapora może zapytać o zgodę: zezwól RustyMFD na dostęp w sieciach prywatnych. Udostępniaj go tylko w zaufanej sieci.',
     'settings.devices.port_in_use':
       'Portu {port} używa inny program. RustyMFD działa na porcie {now} i tylko dla tego komputera, dopóki nie wybierzesz wolnego portu.',
-    'settings.devices.token': 'Token:',
+    'settings.devices.token': 'Pokaż token',
+    'settings.devices.token_hide': 'Ukryj token',
 
     'update.available': 'Dostępny jest RustyMFD {version}',
     'update.current': 'Masz wersję {version}.',

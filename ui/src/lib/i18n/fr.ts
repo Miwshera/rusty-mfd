@@ -334,6 +334,9 @@ export const fr: Locale = {
     'settings.devices.qr': 'Afficher le code QR',
     'settings.devices.qr_hide': 'Masquer le code QR',
     'settings.devices.qr_hint': "À scanner avec l'appareil photo du téléphone ou de la tablette. Il contient le code d'accès : ne le montrez pas en stream.",
+    'settings.devices.link': 'Afficher le lien',
+    'settings.devices.link_hide': 'Masquer le lien',
+    'settings.devices.link_hint': "Le lien contient aussi le code d'accès : ne le montrez pas en stream.",
     'settings.actions.hidden_here': "Cet écran n'est pas tactile et n'affiche donc pas de boutons. À changer sous Cet appareil › Afficher les boutons.",
     'kind.bar': 'Barre tactile',
     'kind.strip': 'Barre étroite',
@@ -376,7 +379,7 @@ export const fr: Locale = {
     'settings.density.comfortable': 'aérée',
 
     'settings.devices.title': 'Autres appareils',
-    'settings.devices.open': "Ouvrez l'une de ces adresses sur une tablette, un téléphone ou un second PC :",
+    'settings.devices.open': "Connectez une tablette, un téléphone ou un second PC par l'une de ces adresses :",
     'settings.devices.allow': "Autoriser l'accès depuis d'autres appareils",
     'settings.devices.port': 'Port du serveur web',
     'settings.devices.apply': 'Appliquer',
@@ -389,7 +392,8 @@ export const fr: Locale = {
       'Le pare-feu peut poser la question : autorisez RustyMFD sur les réseaux privés. Ne le partagez que sur un réseau de confiance.',
     'settings.devices.port_in_use':
       "Le port {port} est utilisé par un autre programme. RustyMFD fonctionne sur le port {now}, pour cet ordinateur seulement, jusqu'à ce que vous choisissiez un port libre.",
-    'settings.devices.token': 'Jeton :',
+    'settings.devices.token': 'Afficher le jeton',
+    'settings.devices.token_hide': 'Masquer le jeton',
 
     'update.available': 'RustyMFD {version} est disponible',
     'update.current': 'Vous avez la {version}.',

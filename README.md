@@ -133,8 +133,8 @@ version uses your system's libraries and will not start without WebKitGTK 4.1, n
    in the system tray and play on.
 
 > [!IMPORTANT]
-> The QR code contains your access token: do not show it in a stream. The local connection is not
-> encrypted, so use this only on a network you trust.
+> The QR code and the link contain your access token: do not show them in a stream. The local
+> connection is not encrypted, so use this only on a network you trust.
 
 More details, such as keeping the screen on:
 [Phones, tablets and other PCs](docs/guide.md#phones-tablets-and-other-pcs).

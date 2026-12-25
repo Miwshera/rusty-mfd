@@ -334,6 +334,9 @@ export const de: Locale = {
     'settings.devices.qr': 'QR-Code anzeigen',
     'settings.devices.qr_hide': 'QR-Code ausblenden',
     'settings.devices.qr_hint': 'Mit der Kamera des Handys oder Tablets scannen. Er enthält den Zugangscode: nicht im Stream zeigen.',
+    'settings.devices.link': 'Link anzeigen',
+    'settings.devices.link_hide': 'Link ausblenden',
+    'settings.devices.link_hint': 'Auch der Link enthält den Zugangscode: nicht im Stream zeigen.',
     'settings.actions.hidden_here': 'Dieses Display hat kein Touch und zeigt deshalb keine Knöpfe. Ändern unter Dieses Gerät › Knöpfe anzeigen.',
     'kind.bar': 'Touch-Leiste',
     'kind.strip': 'Schmale Leiste',
@@ -376,7 +379,7 @@ export const de: Locale = {
     'settings.density.comfortable': 'großzügig',
 
     'settings.devices.title': 'Andere Geräte',
-    'settings.devices.open': 'Öffne eine dieser Adressen auf Tablet, Handy oder zweitem PC:',
+    'settings.devices.open': 'Verbinde Tablet, Handy oder zweiten PC über eine dieser Adressen:',
     'settings.devices.allow': 'Zugriff von anderen Geräten erlauben',
     'settings.devices.port': 'Port des Webservers',
     'settings.devices.apply': 'Übernehmen',
@@ -389,7 +392,8 @@ export const de: Locale = {
       'Die Firewall fragt eventuell nach: Erlaube RustyMFD in privaten Netzwerken. Gib es nur in einem Netzwerk frei, dem du vertraust.',
     'settings.devices.port_in_use':
       'Port {port} wird von einem anderen Programm benutzt. RustyMFD läuft auf Port {now} und nur für diesen Computer, bis du einen freien Port wählst.',
-    'settings.devices.token': 'Token:',
+    'settings.devices.token': 'Token anzeigen',
+    'settings.devices.token_hide': 'Token ausblenden',
 
     'update.available': 'RustyMFD {version} ist verfügbar',
     'update.current': 'Du hast {version}.',

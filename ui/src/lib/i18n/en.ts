@@ -332,6 +332,9 @@ export const en = {
   'settings.devices.qr': 'Show QR code',
   'settings.devices.qr_hide': 'Hide QR code',
   'settings.devices.qr_hint': 'Scan it with the camera of the phone or tablet. It contains the access code: do not show it in a stream.',
+  'settings.devices.link': 'Show link',
+  'settings.devices.link_hide': 'Hide link',
+  'settings.devices.link_hint': 'The link contains the access code, too: do not show it in a stream.',
   'settings.actions.hidden_here': 'This display has no touch, so it shows no buttons. Change that under This device › Show buttons.',
   'kind.bar': 'Touch bar',
   'kind.strip': 'Strip',
@@ -374,7 +377,7 @@ export const en = {
   'settings.density.comfortable': 'comfortable',
 
   'settings.devices.title': 'Other devices',
-  'settings.devices.open': 'Open one of these on a tablet, phone or second PC:',
+  'settings.devices.open': 'Connect a tablet, phone or second PC through one of these addresses:',
   'settings.devices.allow': 'Allow access from other devices',
   'settings.devices.port': 'Web server port',
   'settings.devices.apply': 'Apply',
@@ -386,7 +389,8 @@ export const en = {
     "The system's firewall may ask: allow RustyMFD in private networks. Share it only in a network you trust.",
   'settings.devices.port_in_use':
     'Port {port} is used by another program. RustyMFD runs on port {now} for this computer only until you choose a free port.',
-  'settings.devices.token': 'Token:',
+  'settings.devices.token': 'Show token',
+  'settings.devices.token_hide': 'Hide token',
 
   'update.available': 'RustyMFD {version} is available',
   'update.current': 'You have {version}.',

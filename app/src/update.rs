@@ -22,12 +22,23 @@ use tokio::sync::Notify;
 /// The first check waits a little, so it does not compete with connecting to the game.
 const FIRST_CHECK: Duration = Duration::from_secs(10);
 const INTERVAL: Duration = Duration::from_secs(6 * 3600);
+/// After a failed check, for example without Wi-Fi right after standby (see `next_check`).
+const RETRY: Duration = Duration::from_secs(5 * 60);
 const TIMEOUT: Duration = Duration::from_secs(20);
 /// A whole package may take a while on a slow line.
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 /// Set for the process started after a portable update: it waits for the old one to free the
 /// web server's port.
 pub const RESTARTED_ENV: &str = "RUSTY_MFD_UPDATED";
+
+/// How long to wait for the next check after `failures` failed ones in a row: 5, 10, 20 … minutes,
+/// at most the usual interval.
+fn next_check(failures: u32) -> Duration {
+    match failures {
+        0 => INTERVAL,
+        n => RETRY.saturating_mul(1 << (n - 1).min(10)).min(INTERVAL),
+    }
+}
 
 /// The update key, the same one tauri-plugin-updater uses.
 fn pubkey() -> String {
@@ -104,14 +115,17 @@ impl AppUpdater {
             let me = Arc::downgrade(&updater);
             runtime.spawn(async move {
                 tokio::time::sleep(FIRST_CHECK).await;
+                let mut failures: u32 = 0;
                 loop {
                     let Some(u) = me.upgrade() else { return };
-                    if u.enabled.load(Ordering::Relaxed) {
-                        u.clone().run_check().await;
+                    if !u.enabled.load(Ordering::Relaxed) || u.clone().run_check().await {
+                        failures = 0;
+                    } else {
+                        failures = failures.saturating_add(1);
                     }
                     let wake = async { u.wake.notified().await };
                     tokio::select! {
-                        () = tokio::time::sleep(INTERVAL) => {}
+                        () = tokio::time::sleep(next_check(failures)) => {}
                         () = wake => {}
                     }
                 }
@@ -146,15 +160,18 @@ impl AppUpdater {
         });
     }
 
-    async fn run_check(self: Arc<Self>) {
+    /// Whether the check worked; not while another check or an installation is running.
+    async fn run_check(self: Arc<Self>) -> bool {
         if self.busy.swap(true, Ordering::AcqRel) {
-            return;
+            return false;
         }
-        self.check_now().await;
+        let worked = self.check_now().await;
         self.busy.store(false, Ordering::Release);
+        worked
     }
 
-    async fn check_now(&self) {
+    /// Looks for a new version; whether that worked.
+    async fn check_now(&self) -> bool {
         let url = endpoint();
         self.cell.set_state(UpdateState::Checking);
         let result = async {
@@ -175,6 +192,7 @@ impl AppUpdater {
             LatestRelease::parse(&text).map(Some)
         }
         .await;
+        let worked = result.is_ok();
         match result {
             Ok(Some(latest)) => {
                 tracing::info!(latest = %latest.version, "update check");
@@ -187,6 +205,7 @@ impl AppUpdater {
                 self.cell.failed(e);
             }
         }
+        worked
     }
 
     async fn install_now(&self) {
@@ -374,7 +393,9 @@ impl Updater for AppUpdater {
     }
 
     fn check(&self) {
-        self.spawn_exclusive(|me| async move { me.check_now().await });
+        self.spawn_exclusive(|me| async move {
+            me.check_now().await;
+        });
     }
 
     fn install(&self) {
@@ -540,6 +561,16 @@ fn install_package(exe: &std::path::Path, data: &[u8]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failed_checks_are_repeated_sooner() {
+        let minutes = |failures| next_check(failures).as_secs() / 60;
+        assert_eq!(minutes(0), 6 * 60);
+        assert_eq!([1, 2, 3, 4].map(minutes), [5, 10, 20, 40]);
+        assert_eq!(minutes(7), 320);
+        assert_eq!(minutes(8), 6 * 60);
+        assert_eq!(minutes(u32::MAX), 6 * 60);
+    }
 
     fn zip_of(files: &[(&str, &[u8])]) -> Vec<u8> {
         let mut out = std::io::Cursor::new(Vec::new());

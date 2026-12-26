@@ -10,7 +10,8 @@ What RustyMFD does with your data, so you know before you install it:
   computer only (`127.0.0.1`) unless you allow other devices in Setup (or with `--bind`), and
   those then need the access token. There is no cloud service, no account, no analytics and no
   telemetry of our own.
-- **Update check**: at start and every six hours, RustyMFD downloads one small file
+- **Update check**: at start and every six hours (sooner after a failed check: after 5 minutes,
+  then at growing intervals), RustyMFD downloads one small file
   (`latest.json`) from this project's GitHub releases to see whether a newer version exists.
   GitHub sees your IP address, as with any download; nothing else is sent. Switch it off in
   *Setup › Updates* or with `[updates] check = false` in `config.toml`. Updates are downloaded

@@ -126,10 +126,10 @@ version uses your system's libraries and will not start without WebKitGTK 4.1, n
 
 ## Use your phone or tablet
 
-1. In RustyMFD, tick **Setup › Other devices › Allow access from other devices** and press *Apply*.
+1. While the game is closed, press **Connect device** on RustyMFD's standby screen, then *Allow access*.
    If the firewall asks, allow RustyMFD in private networks.
-2. Press *Show QR code* and scan it with the camera of your phone or tablet. Both devices must be in
-   the same network.
+2. Scan the QR code with the camera of your phone or tablet. Both devices must be in the same network.
+   At any time, also while you play, you find the same under **Setup › Other devices**.
 3. The page opens in your browser and adapts to the screen automatically. You can hide RustyMFD's window
    in the system tray and play on.
 

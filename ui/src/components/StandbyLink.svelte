@@ -4,9 +4,10 @@
 </script>
 
 <script lang="ts">
-  // The game's side of the standby screen: what RustyMFD waits for, the RSI Launcher and the
-  // way to the settings. "Offline" and "connecting" alternate while the game is closed, so both
+  // The game's side of the standby screen: what RustyMFD waits for, the RSI Launcher, the
+  // way for other devices and the way to the settings. "Offline" and "connecting" alternate while the game is closed, so both
   // show the same calm text.
+  import ConnectDialog from './ConnectDialog.svelte';
   import Panel from './Panel.svelte';
   import RsiServices from './RsiServices.svelte';
   import { api } from '../lib/api';
@@ -22,6 +23,10 @@
   const status = $derived(telemetry.snap?.status);
   const addr = $derived(standby.info?.active_addr ?? '');
   const launcher = $derived(standby.info?.launcher);
+  const server = $derived(standby.info?.server);
+  /** Nothing to offer: no address, and this device may not open one (the demo on the website). */
+  const connectable = $derived(!!server && (server.lan_urls.length > 0 || server.can_change));
+  let connecting = $state(false);
   const profile = $derived(telemetry.hello?.profile);
   const low = $derived(display.layout === 'bar' && display.height < 600);
 
@@ -86,6 +91,12 @@
             <span>{t('standby.launch.choose')}</span>
           </button>
         {/if}
+        {#if view.kind === 'standby' && connectable}
+          <button {@attach press({ onpress: () => (connecting = true) })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.phone} /></svg>
+            <span>{t('standby.connect')}</span>
+          </button>
+        {/if}
         <button class={{ primary: view.kind === 'auth' }} {@attach press({ onpress: () => nav.openSettings('connection') })}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.sliders} /></svg>
           <span>{t('offline.open_settings')}</span>
@@ -109,6 +120,8 @@
       <div class="tile"><span class="lbl">{t('settings.alerts.title')}</span><span class={['val', { on: sound.enabled }]}>{t(sound.enabled ? 'settings.alerts.on' : 'settings.alerts.off')}</span></div>
     </div>
   {/if}
+  <!-- Outside the states above: opening the server to other devices drops the connection briefly. -->
+  <ConnectDialog bind:open={connecting} />
 </Panel>
 
 <style>
@@ -153,14 +166,17 @@
   .val.on { color: var(--ok-text); }
   :global([data-phone='true']) .title { max-width: none; font-size: 34px; font-weight: 600; }
   :global([data-phone='true']) p { font-size: 15px; }
-  :global([data-phone='true']) button { flex: 1 1 100%; min-height: 56px; }
+  /* The first across the whole width, the others beside each other: three rows would not fit. */
+  :global([data-phone='true']) button { flex: 1 1 40%; min-height: 56px; padding: 2px 10px; line-height: 1.1; }
+  :global([data-phone='true']) button:first-child { flex-basis: 100%; }
   :global([data-wide='true']) .main { gap: 8px; }
   :global([data-wide='true']) .title { font-size: 28px; }
   :global([data-wide='true']) p { font-size: 14px; line-height: 1.3; }
   :global([data-wide='true']) .buttons { gap: 8px; margin: 0; }
-  :global([data-wide='true']) button { flex: 1 1 40%; min-height: 52px; padding: 2px 8px; font-size: 15px; line-height: 1.1; letter-spacing: 0.02em; }
+  :global([data-wide='true']) button, :global([data-wide='true']) button:first-child { flex: 1 1 40%; min-height: 52px; padding: 2px 8px; font-size: 15px; line-height: 1.1; letter-spacing: 0.02em; }
   :global([data-tablet='true']) .title { max-width: none; font-size: calc(var(--fs) * 2.3); font-weight: 600; }
   :global([data-tablet='true']) button { flex: 1 1 40%; min-height: calc(var(--px) * 56); padding-inline: calc(var(--px) * 10); }
+  :global([data-tablet='true'][data-layout='portrait']) button { flex-basis: 25%; line-height: 1.1; }
   :global([data-tall='true']) p { font-size: calc(var(--fs) * 1.3); }
   :global([data-tall='true']) p.small { font-size: calc(var(--fs) * 1.1); }
   :global([data-tall='true']) button { font-size: calc(var(--fs) * 1.25); }

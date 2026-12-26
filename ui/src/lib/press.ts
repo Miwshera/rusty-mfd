@@ -24,6 +24,27 @@ export interface PressOptions {
   disabled?: boolean;
 }
 
+/**
+ * After a tap the browser sends a click to whatever lies under the finger by then: a dialog that
+ * the press just opened (it closed again at once), or a control of the next screen. No control gets
+ * that click; the listeners on the window (fullscreen, awake) still do, they wait for it.
+ */
+function swallowClick(): void {
+  const swallow = (e: MouseEvent) => {
+    if (e.detail === 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    done();
+  };
+  const done = () => {
+    removeEventListener('click', swallow, true);
+    removeEventListener('pointerdown', done, true);
+  };
+  addEventListener('click', swallow, true);
+  // No click came (the control is gone, or the finger slipped): the next touch is a new one.
+  addEventListener('pointerdown', done, true);
+}
+
 /** Attach with `{@attach press({ onpress })}`. */
 export function press(opts: PressOptions): Attachment<HTMLElement> {
   return (node) => {
@@ -51,6 +72,7 @@ export function press(opts: PressOptions): Attachment<HTMLElement> {
       const held = e.timeStamp - down.at;
       cancel();
       if (opts.disabled || layout.editing || slippedOff(node, e)) return;
+      swallowClick();
       opts.onpress(Math.round(held));
     };
     // Keyboard (Enter/Space on a focused control) arrives as a click without a pointer.

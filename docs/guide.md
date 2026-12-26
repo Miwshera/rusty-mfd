@@ -15,7 +15,11 @@ are in [Advanced use](advanced.md).
 
 ## Phones, tablets and other PCs
 
-Tick **Setup › Other devices › Allow access from other devices** and press *Apply*. The same place
+The quick way: while the game is closed, press **Connect device** on the standby screen. The first
+time, press *Allow access*; then scan the QR code with the camera of your phone or tablet. If the
+computer is in several networks, the home network is preselected; choose another one below the code.
+
+At any time: tick **Setup › Other devices › Allow access from other devices** and press *Apply*. The same place
 sets the port of the web server (default 2943). Both apply at once, without a restart, and stay for
 the next start; open pages follow to a new port by themselves. The app window keeps working next to
 the other devices. Only the computer that runs RustyMFD can change this. The system's firewall may

@@ -169,7 +169,7 @@
   // Another screen may lead to one part.
   const target = nav.target;
   nav.target = null;
-  let group = $state<Group>(target === 'weather' || target === 'launcher' ? 'standby' : 'connection');
+  let group = $state<Group>(target === 'weather' || target === 'launcher' ? 'standby' : (target ?? 'connection'));
   // Phones: the list of groups, or one of them.
   let groupOpen = $state(target !== null);
   $effect(() => {
@@ -522,7 +522,7 @@
         <p class="msg error">{t('settings.devices.port_in_use', { port: info.server.port_in_use, now: info.server.port })}</p>
       {/if}
       {#if info.server.can_change}
-        <label class="check"><input type="checkbox" bind:checked={remote} /> {t('settings.devices.allow')}</label>
+        <label class="check" id="set-devices"><input type="checkbox" bind:checked={remote} /> {t('settings.devices.allow')}</label>
         <div class="row end">
           <label>{t('settings.devices.port')} <input type="number" min="1024" max="65535" bind:value={port} /></label>
           <button class="primary" disabled={!portOk || !serverChanged} onclick={saveServer}>{t('settings.devices.apply')}</button>

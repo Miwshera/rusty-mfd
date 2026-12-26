@@ -24,5 +24,5 @@
 
 <style>
   /* The settings are a flex column: without a fixed size the code shrinks until no camera reads it. */
-  svg { display: block; flex: none; align-self: flex-start; width: 240px; max-width: 100%; aspect-ratio: 1; }
+  svg { display: block; flex: none; align-self: flex-start; width: var(--qr, 240px); max-width: 100%; aspect-ratio: 1; }
 </style>

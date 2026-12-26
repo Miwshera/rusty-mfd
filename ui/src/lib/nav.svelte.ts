@@ -49,7 +49,7 @@ function initialPin(): ScreenId | null {
 }
 
 /** A part of the settings that other screens lead to. */
-export type SettingsTarget = 'connection' | 'weather' | 'launcher';
+export type SettingsTarget = 'connection' | 'weather' | 'launcher' | 'devices';
 
 class Nav {
   /** `null` follows the context. */

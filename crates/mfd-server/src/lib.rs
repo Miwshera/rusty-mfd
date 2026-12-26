@@ -13,7 +13,7 @@ pub mod auth;
 pub mod listener;
 pub mod ws;
 
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
@@ -285,7 +285,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-/// The URLs under which other devices reach a server bound to `addr`.
+/// The URLs under which other devices reach a server bound to `addr`, the likeliest first.
 #[must_use]
 pub fn lan_urls(addr: SocketAddr) -> Vec<String> {
     if !addr.ip().is_unspecified() {
@@ -295,19 +295,61 @@ pub fn lan_urls(addr: SocketAddr) -> Vec<String> {
             vec![format!("http://{addr}/")]
         };
     }
-    let mut urls: Vec<String> = if_addrs::get_if_addrs()
+    let mut ips: Vec<IpAddr> = if_addrs::get_if_addrs()
         .unwrap_or_default()
         .into_iter()
         .filter(|i| !i.is_loopback())
-        .filter(|i| addr.is_ipv6() || i.ip().is_ipv4())
-        .filter(|i| match i.ip() {
+        .map(|i| i.ip())
+        .filter(|ip| addr.is_ipv6() || ip.is_ipv4())
+        .filter(|ip| match ip {
             // Link-local IPv6 needs a zone id that browsers do not accept.
-            std::net::IpAddr::V6(v6) => !v6.is_unicast_link_local(),
-            std::net::IpAddr::V4(_) => true,
+            IpAddr::V6(v6) => !v6.is_unicast_link_local(),
+            IpAddr::V4(_) => true,
         })
-        .map(|i| format!("http://{}/", SocketAddr::new(i.ip(), addr.port())))
         .collect();
-    urls.sort();
-    urls.dedup();
-    urls
+    ips.sort_by_key(|ip| (home_rank(*ip), *ip));
+    ips.dedup();
+    ips.into_iter()
+        .map(|ip| format!("http://{}/", SocketAddr::new(ip, addr.port())))
+        .collect()
+}
+
+/// Sorts the addresses by how likely a phone at home reaches them: home networks, then other
+/// private ones, then the rest (a VPN, for example). The first one is offered first.
+fn home_rank(ip: IpAddr) -> u8 {
+    match ip {
+        IpAddr::V4(v4) => match v4.octets() {
+            [192, 168, ..] => 0,
+            [10, ..] => 1,
+            _ if v4.is_private() => 2,
+            // Given to itself: this network has no router that hands out addresses.
+            _ if v4.is_link_local() => 5,
+            _ => 3,
+        },
+        IpAddr::V6(_) => 4,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn home_networks_come_first() {
+        let sorted = [
+            "192.168.2.10",
+            "192.168.178.76",
+            "10.0.0.5",
+            "172.20.0.1",
+            "100.86.236.144",
+            "fd00::1",
+            "169.254.7.7",
+        ];
+        let mut ips: Vec<IpAddr> = sorted.iter().rev().map(|s| s.parse().unwrap()).collect();
+        ips.sort_by_key(|ip| (home_rank(*ip), *ip));
+        assert_eq!(
+            ips.iter().map(ToString::to_string).collect::<Vec<_>>(),
+            sorted
+        );
+    }
 }

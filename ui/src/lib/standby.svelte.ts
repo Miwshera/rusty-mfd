@@ -37,9 +37,17 @@ class Standby {
   }
 
   async load(): Promise<void> {
-    api.info().then((i) => (this.info = i)).catch(() => {});
+    void this.loadInfo();
     void this.loadRsi();
     await this.#fetch();
+  }
+
+  async loadInfo(): Promise<void> {
+    try {
+      this.info = await api.info();
+    } catch {
+      /* RustyMFD is not reachable: keep what is known */
+    }
   }
 
   async loadRsi(): Promise<void> {

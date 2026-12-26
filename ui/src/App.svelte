@@ -69,6 +69,8 @@
     telemetry.link === 'open' ? screenFor(telemetry.snap?.context, telemetry.snap?.sub) : 'offline',
   );
   const screen = $derived(nav.pinned ?? auto);
+  // Standby has no game to send debug statistics. Elsewhere the strip stays and says when they are missing.
+  const debugAt = $derived(screen === 'offline' ? 'off' : debugBar.setting);
   // Taps leave the focus with the game, except on Setup and on the filter of the data screen:
   // there one can type.
   let inField = $state(false);
@@ -114,7 +116,7 @@
 
 <div class="viewport">
   <div class="stage" style:transform="translate(-50%, -50%) scale({scale})">
-    {#if debugBar.setting === 'top'}<DebugStrip />{/if}
+    {#if debugAt === 'top'}<DebugStrip />{/if}
     {#if display.phone}
       <Phone {screen} {pilotScreen} onabout={() => (aboutOpen = true)}>
         {#snippet overlays()}<UpdateBanner /><ActionHint />{/snippet}
@@ -154,7 +156,7 @@
       </main>
     </div>
     {/if}
-    {#if debugBar.setting === 'bottom'}<DebugStrip />{/if}
+    {#if debugAt === 'bottom'}<DebugStrip />{/if}
   </div>
 </div>
 {#if inAppWindow}<CloseDialog />{/if}

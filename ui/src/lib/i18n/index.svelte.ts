@@ -2,13 +2,15 @@
 // can, and falls back to English for the rest. To add one: copy de.ts, translate, list it in
 // LOCALES below.
 //
-// The choice is per device (localStorage), and `?lang=de` overrides it, like `?profile=`.
+// The choice is per device (localStorage), and `?lang=de` overrides it, like `?profile=`. Without a
+// choice the language of the browser or system applies; it is not stored, so it follows a change there.
 
 import { en, type MessageKey } from './en';
 import { de } from './de';
 import { es } from './es';
 import { fr } from './fr';
 import { pl } from './pl';
+import { preferredLanguage } from '../language';
 import type { Locale } from './types';
 import type { FieldDef } from '../types';
 
@@ -23,11 +25,14 @@ export const ENGLISH: Locale = {
 export const LOCALES: Locale[] = [ENGLISH, de, es, fr, pl];
 
 const KEY = 'rusty-mfd.lang';
-const byId = (id: string | null) => LOCALES.find((l) => l.id === id);
+const byId = (id: string | null | undefined) => LOCALES.find((l) => l.id === id);
 
 class I18n {
   locale = $state<Locale>(
-    byId(new URLSearchParams(location.search).get('lang')) ?? byId(localStorage.getItem(KEY)) ?? ENGLISH,
+    byId(new URLSearchParams(location.search).get('lang')) ??
+      byId(localStorage.getItem(KEY)) ??
+      byId(preferredLanguage(navigator.languages, LOCALES.map((l) => l.id))) ??
+      ENGLISH,
   );
 
   set(id: string): void {

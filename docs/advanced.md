@@ -21,7 +21,8 @@ rusty-mfd --headless --profile fit-window   # browsers' default profile for this
 devices** does for good.
 
 URL parameters for browsers: `profile=<id>`, `screen=explorer|settings|pilot|…` (pin a screen),
-`rate=<hz>`, `rail=top` (side of the navigation bar), `lang=de` (`es`, `fr`, `pl`).
+`rate=<hz>`, `rail=top` (side of the navigation bar), `lang=de` (`en`, `es`, `fr`, `pl`;
+without it: the language chosen in Setup, else the browser's own, else English).
 
 ## Headless
 

@@ -68,7 +68,8 @@ The pictures show generated demo data.
 - **Out of the way**: keeps running in the system tray while only your phone or tablet shows
   something.
 - **Data explorer**: every field the game sends, live.
-- **Five languages**: English, German, Spanish, French and Polish, chosen per device.
+- **Five languages**: English, German, Spanish, French and Polish. Each device starts in its
+  own language if available, otherwise in English; you can change it in Setup.
 - **One-click updates**, never installed automatically. The check can be switched off.
 
 ## Install

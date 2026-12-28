@@ -10,7 +10,7 @@ use mfd_core::weather::{Report, WeatherError, WeatherSource, WeatherStatus, url}
 
 /// wttr.in is a free service: ask rarely.
 const MAX_AGE: Duration = Duration::from_secs(30 * 60);
-/// After a failure; without an answer at all, sooner at first (see `retry_after`).
+/// The longest wait after a failure; sooner at first (see `quick_retry`).
 const RETRY: Duration = Duration::from_secs(5 * 60);
 const TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -20,10 +20,12 @@ pub fn quick_retry(failures: u32) -> Duration {
     Duration::from_secs(10 << failures.saturating_sub(1).min(5)).min(RETRY)
 }
 
-fn retry_after(error: WeatherError, failures: u32) -> Duration {
+/// `None`: do not ask again. wttr.in does not know the place, and Setup says so; only another
+/// place helps. `known`: wttr.in has sent a report for this place before, so it does exist.
+fn retry_after(error: WeatherError, failures: u32, known: bool) -> Option<Duration> {
     match error {
-        WeatherError::NotFound => RETRY,
-        WeatherError::Unavailable => quick_retry(failures),
+        WeatherError::NotFound if !known => None,
+        _ => Some(quick_retry(failures)),
     }
 }
 
@@ -68,10 +70,12 @@ impl Weather {
             };
         }
         let wait = match entry.status.error {
-            Some(e) => retry_after(e, entry.failures),
-            None => MAX_AGE,
+            Some(e) => retry_after(e, entry.failures, entry.status.report.is_some()),
+            None => Some(MAX_AGE),
         };
-        let due = entry.asked.is_none_or(|t| t.elapsed() >= wait);
+        let due = entry
+            .asked
+            .is_none_or(|t| wait.is_some_and(|wait| t.elapsed() >= wait));
         if due
             && !entry.status.loading
             && !location.is_empty()
@@ -152,10 +156,16 @@ mod tests {
 
     #[test]
     fn retries_quickly_at_first_and_then_rarely() {
-        let waits: Vec<u64> = (1..=8)
-            .map(|n| retry_after(WeatherError::Unavailable, n).as_secs())
-            .collect();
+        let waits: Vec<u64> = (1..=8).map(|n| quick_retry(n).as_secs()).collect();
         assert_eq!(waits, [10, 20, 40, 80, 160, 300, 300, 300]);
-        assert_eq!(retry_after(WeatherError::NotFound, 1), RETRY);
+    }
+
+    #[test]
+    fn an_unknown_place_is_not_asked_for_again() {
+        assert_eq!(retry_after(WeatherError::NotFound, 1, false), None);
+        // Known places and missing answers are retried.
+        let soon = Some(quick_retry(1));
+        assert_eq!(retry_after(WeatherError::NotFound, 1, true), soon);
+        assert_eq!(retry_after(WeatherError::Unavailable, 1, false), soon);
     }
 }

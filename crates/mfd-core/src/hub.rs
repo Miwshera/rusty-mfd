@@ -21,6 +21,10 @@ use crate::snapshot::{Snapshot, Snapshotter};
 /// stalled stream shows up.
 const TICK: Duration = Duration::from_millis(100);
 
+/// How long retries stay fast (at most `LAUNCH_RETRY_CAP` apart) after a connect. Ten years, so in
+/// practice always: the game can start at any time, long after RustyMFD.
+const FAST_RETRY: Duration = Duration::from_secs(10 * 365 * 24 * 60 * 60);
+
 struct Session {
     task: GameTask,
     pump: JoinHandle<()>,
@@ -101,7 +105,7 @@ impl Hub {
                 addr: addr.clone(),
                 passphrase,
                 after_rejection,
-                fast_until: Some(tokio::time::Instant::now() + Duration::from_secs(30)),
+                fast_until: Some(tokio::time::Instant::now() + FAST_RETRY),
             },
             senders,
         );

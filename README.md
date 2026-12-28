@@ -63,7 +63,7 @@ The pictures show generated demo data.
   sound when your oxygen drops in such air. The game does not report the helmet, so this is the
   next best thing for people who forget theirs.
 - **Standby screen** while the game is closed: the time, the weather, the status of the RSI
-  services and a button that starts the RSI Launcher.
+  services and a button that opens the RSI Launcher.
   See [Standby screen](docs/guide.md#standby-screen).
 - **Out of the way**: keeps running in the system tray while only your phone or tablet shows
   something.

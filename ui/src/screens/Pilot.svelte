@@ -112,8 +112,7 @@
     </Panel>
   {:else if id === 'ship' && tall}
     <Panel title={vehicle?.name || t('panel.vehicle')} stretch>
-      {#if ship}<ShieldFaces labels />{/if}
-      <Meter id="hull" />
+      {#if ship}<ShieldFaces labels hull />{:else}<Meter id="hull" />{/if}
       <Annunciators columns={5} />
       {#if ship}<ActionGrid items={barActions} columns={2} />{/if}
     </Panel>
@@ -172,22 +171,10 @@
     </Panel>
   {:else if id === 'ship'}
     <Panel title={vehicle?.name || t('panel.vehicle')} stretch>
-      {#if actions.on && !bar}
-        <!-- Room for the buttons: the ring beside the hull. -->
-        <div class="shiprow">
-          {#if ship}<ShieldFaces />{/if}
-          <div class="meters">
-            <Meter id="hull" />
-          </div>
-        </div>
-        <Annunciators columns={5} />
-        <ActionGrid items={shipActions} columns={4} />
-      {:else}
-        {#if ship}<ShieldFaces />{/if}
-        <Meter id="hull" />
-        <Annunciators columns={5} />
-        {#if bar && ship}<ActionGrid items={barActions} columns={2} />{/if}
-      {/if}
+      {#if ship}<ShieldFaces hull />{:else}<Meter id="hull" />{/if}
+      <Annunciators columns={5} />
+      {#if actions.on && !bar}<ActionGrid items={shipActions} columns={4} />
+      {:else if bar && ship}<ActionGrid items={barActions} columns={2} />{/if}
     </Panel>
   {:else if id === 'systems' && shortBar}
     <Panel title={t('panel.systems')} stretch>
@@ -293,9 +280,6 @@
   .fuel-row { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: var(--u) calc(var(--u) * 2); align-items: center; }
   .box { padding: calc(var(--u) * 1.4) calc(var(--u) * 2); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.6); background: var(--raised); }
   .foot { margin-top: auto; padding-top: var(--u); }
-  .shiprow { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: calc(var(--u) * 2); }
-  .shiprow :global(.shields svg) { max-height: calc(var(--fs) * 9); }
-  .meters { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); }
   @container (max-width: 62em) {
     .fuel-row { grid-template-columns: 1fr 1fr; }
     .fuel-row :global(.flags) { grid-column: 1 / -1; }

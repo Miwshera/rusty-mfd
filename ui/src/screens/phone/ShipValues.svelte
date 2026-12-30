@@ -1,6 +1,6 @@
 <script lang="ts">
   // The ship as a passenger with a job sees it: shield sides and hull. Beside each other where
-  // room is short (`compact`), else the ring large with the hull below.
+  // room is short (`compact`), else the ring large with the hull inside it.
   import Meter from '../../components/Meter.svelte';
   import ShieldFaces from '../../components/ShieldFaces.svelte';
   import { display } from '../../lib/profile.svelte';
@@ -26,10 +26,7 @@
     <ShieldFaces labels />
   </div>
 {:else}
-  <div class="large">
-    <ShieldFaces labels />
-    <div class="p-rule"><Meter id="hull" size="xl" /></div>
-  </div>
+  <div class="large"><ShieldFaces labels hull /></div>
 {/if}
 
 <style>

@@ -177,11 +177,10 @@
 
 <TabletGrid {screen} {designed} tree={display.upright ? plan.upright : plan.side} sizes={plan.sizes} {panel} />
 
-{#snippet ring()}<div class="t-ring"><ShieldFaces labels /></div>{/snippet}
+{#snippet ring()}<div class="t-ring"><ShieldFaces labels hull /></div>{/snippet}
 
 {#snippet shipValues()}
-  {#if ship || !snap?.data.present.vehicle || snap?.context.kind !== 'pilot'}{@render ring()}{/if}
-  <Meter id="hull" />
+  {#if ship || !snap?.data.present.vehicle || snap?.context.kind !== 'pilot'}{@render ring()}{:else}<Meter id="hull" />{/if}
   <Annunciators columns={5} />
 {/snippet}
 

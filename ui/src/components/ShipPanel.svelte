@@ -3,7 +3,6 @@
   // which side gets weak. In some turrets the game sends the ship only in certain modes (Argo
   // MOLE: only while mining); the panel keeps its place then.
   import Panel from './Panel.svelte';
-  import Meter from './Meter.svelte';
   import Annunciators from './Annunciators.svelte';
   import ShieldFaces from './ShieldFaces.svelte';
   import { telemetry } from '../lib/telemetry.svelte';
@@ -15,8 +14,7 @@
 
 <Panel title={vehicle?.name || data?.actor?.seat?.vehicle || t('panel.vehicle')} stretch center={!vehicle}>
   {#if vehicle}
-    <ShieldFaces labels large />
-    <Meter id="hull" />
+    <ShieldFaces labels large hull />
     <Annunciators columns={5} />
   {:else}
     <p>{t('ship.no_data')}</p>

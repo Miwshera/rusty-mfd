@@ -3,12 +3,14 @@
   // 1 face = a bubble (one closed ring), 2 = front/back, 4 = front/back/left/right.
   // A ship with shields but no face values (only the overall level) gets the closed ring too;
   // the dashed ring means: no shield at all.
-  import { telemetry } from '../lib/telemetry.svelte';
+  // The thin ring inside it is the hull, emptying like a clock's hand from the top.
+  import { NO_DATA, telemetry } from '../lib/telemetry.svelte';
   import { clamp01, percent } from '../lib/format';
   import { fieldLabel, t } from '../lib/i18n/index.svelte';
 
   // `labels`: each side with its own value around the ring, instead of the overall level below it. `large`: panels with room for a large ring.
-  let { labels = false, large = false }: { labels?: boolean; large?: boolean } = $props();
+  // `hull`: also the hull's number, where no bar beside the ring shows it.
+  let { labels = false, large = false, hull: hullText = false }: { labels?: boolean; large?: boolean; hull?: boolean } = $props();
 
   const faces = $derived(telemetry.snap?.data.vehicle?.shield_faces ?? []);
   const level = $derived(telemetry.field('shields'));
@@ -19,6 +21,7 @@
     if (level?.max) return clamp01(v / level.max);
     return clamp01(levelDef?.unit === '%' ? v / 100 : v);
   });
+  const hull = $derived(telemetry.field('hull'));
   // Faces to draw: the game's, or the overall level as one bubble.
   const shown = $derived(faces.length ? faces : overall !== undefined ? [overall] : []);
 
@@ -66,10 +69,25 @@
     {:else}
       <circle cx="50" cy="50" r="42" fill="none" stroke="var(--dim)" stroke-dasharray="4 6" stroke-width="2.5" />
     {/if}
+    {#if hull?.value !== undefined}
+      <circle class="hull-track" cx="50" cy="50" r="34" />
+      <circle class={['hull', hull.level]} cx="50" cy="50" r="34" pathLength="100" stroke-dasharray="{clamp01(hull.value / 100) * 100} 100" transform="rotate(-90 50 50)" />
+    {/if}
     <path class="ship" d="M50 22 L55 38 L68 52 L68 62 L56 60 L54 72 L46 72 L44 60 L32 62 L32 52 L45 38 Z" />
   </svg>
   {#if !labels}
-    <span class={['pct', level?.level]}>{level?.text ?? '—'}</span>
+    <div class="figures">
+      <div>
+        {#if hullText}<span class="name">{fieldLabel(levelDef, 'shields')}</span>{/if}
+        <span class={['pct', level?.level]}>{level?.text ?? NO_DATA}</span>
+      </div>
+      {#if hullText}
+        <div>
+          <span class="name">{fieldLabel(telemetry.def('hull'), 'hull')}</span>
+          <span class={['pct', 'hullv', hull?.level]}>{hull?.text ?? NO_DATA}</span>
+        </div>
+      {/if}
+    </div>
   {:else if shown.length >= 2}
     {@render side(0, 'front', t('shield.front'))}
     {@render side(1, 'back', t('shield.back'))}
@@ -80,6 +98,12 @@
   {:else if shown.length}
     <!-- One bubble has no sides; its level stands in their place. -->
     {@render side(0, 'back', fieldLabel(levelDef, 'shields'), true)}
+  {/if}
+  {#if labels && hullText}
+    <div class="corner">
+      <span class="name">{fieldLabel(telemetry.def('hull'), 'hull')}</span>
+      <span class={['v', 'hullv', hull?.level]}>{hull?.text ?? NO_DATA}</span>
+    </div>
   {/if}
 </div>
 
@@ -120,8 +144,18 @@
   .weak { --c: var(--warn); color: var(--c); border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--panel)); }
   .weak.crit { --c: var(--crit); }
   .weak .name { color: inherit; }
+  .hull-track, .hull { fill: none; stroke: var(--track); stroke-width: 3; }
+  .hull { stroke: var(--accent); }
+  .hull.warning { stroke: var(--warn); }
+  .hull.danger { stroke: var(--danger); }
+  .hull.critical { stroke: var(--crit); }
   .ship { fill: color-mix(in srgb, var(--muted) 70%, var(--panel)); }
   .pct { font-family: var(--font-display); font-size: calc(var(--fs) * 2.4); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+  .figures { display: flex; gap: calc(var(--u) * 4); text-align: center; }
+  .figures > div, .corner { display: flex; flex-direction: column; line-height: 1.15; }
+  /* The corner below the left side: beside the ring, so it takes none of its height. */
+  .corner { grid-area: 2 / 1 / 4 / 2; place-self: end start; white-space: nowrap; }
+  .hullv { color: var(--accent); }
   .warning { color: var(--warn); }
   .danger, .critical { color: var(--danger); }
   :global([data-hand='true']) .labels { grid-template: 'a front b' auto 'left ring right' auto 'c back d' auto / minmax(0, 1fr) auto minmax(0, 1fr); align-content: center; gap: 4px 2px; }

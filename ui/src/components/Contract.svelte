@@ -120,6 +120,17 @@
   :global(:is([data-tall='true'], [data-hand='true'])) .full .big { display: none; }
   :global(:is([data-tall='true'], [data-hand='true'])) .full .meta { color: var(--info); }
   :global(:is([data-tall='true'], [data-hand='true'])) .full .pct { color: inherit; }
+  /* A low place on a high bar: one line of title, the count beside its bar. */
+  @container slot (max-height: 170px) {
+    :global([data-tall='true']) .full { gap: calc(var(--u) * 0.6); }
+    :global([data-tall='true']) .full .title { -webkit-line-clamp: 1; line-clamp: 1; }
+    :global([data-tall='true']) .progress { flex-direction: row-reverse; align-items: center; gap: calc(var(--u) * 1.5); }
+    :global([data-tall='true']) .progress .track { flex: 1; }
+    :global([data-tall='true']) .pct { display: none; }
+  }
+  @container slot (max-height: 155px) {
+    :global([data-tall='true']) .full .obj span:last-child { -webkit-line-clamp: 1; line-clamp: 1; }
+  }
   :global([data-hand='true']) .full { gap: 6px; }
   :global([data-hand='true']) .full .title { font-size: 17px; }
   /* Tablets: the count beside its bar. */

@@ -7,8 +7,7 @@
   import { clamp01, percent } from '../lib/format';
   import { fieldLabel, t } from '../lib/i18n/index.svelte';
 
-  // `labels`: each side with its name and its own value around the ring, instead of the overall
-  // level below it. `large`: panels with room for a large ring.
+  // `labels`: each side with its own value around the ring, instead of the overall level below it. `large`: panels with room for a large ring.
   let { labels = false, large = false }: { labels?: boolean; large?: boolean } = $props();
 
   const faces = $derived(telemetry.snap?.data.vehicle?.shield_faces ?? []);
@@ -48,9 +47,12 @@
   ];
 </script>
 
-{#snippet side(i: number, area: string, name: string)}
+{#snippet side(i: number, area: string, name: string, named = false)}
   {const v = $derived(clamp01(shown[i]))}
-  <div class={['side', area, { weak: v < 0.5, crit: v < 0.25 }]}><span class="name">{name}</span><span class="v">{percent(v)}</span></div>
+  <!-- Where it stands says which side it is; the name is for the tooltip and screen readers. -->
+  <div class={['side', area, { weak: v < 0.5, crit: v < 0.25 }]} role="img" title={name} aria-label="{name} {percent(v)}">
+    {#if named}<span class="name">{name}</span>{/if}<span class="v">{percent(v)}</span>
+  </div>
 {/snippet}
 
 <div class={['shields', { labels, large }]}>
@@ -77,7 +79,7 @@
     {/if}
   {:else if shown.length}
     <!-- One bubble has no sides; its level stands in their place. -->
-    {@render side(0, 'back', fieldLabel(levelDef, 'shields'))}
+    {@render side(0, 'back', fieldLabel(levelDef, 'shields'), true)}
   {/if}
 </div>
 

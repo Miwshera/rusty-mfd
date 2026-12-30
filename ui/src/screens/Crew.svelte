@@ -63,16 +63,20 @@
           { wide: 6, portrait: 2, bar: 1 },
         ],
   );
-  // High bars: station, ship, and the rest in the last column.
+  // High bars, as in the turret: station, place and contract below each other, then the ship, then
+  // the character. Rows of twelve for the station: a mode's buttons need more, and salvage has so
+  // many that place and contract stand beside each other below them.
+  const rows = $derived(!touch || !modeGroups.length ? 5 : modeGroups.length === 1 ? 6 : 9);
+  const stacked = $derived(contract && rows < 8);
   const tall = $derived<Tall>({
-    columns: touch ? '1000fr 680fr 356fr 356fr' : '640fr 880fr 430fr 430fr',
+    columns: touch ? '500fr 500fr 680fr 712fr' : '320fr 320fr 880fr 860fr',
     areas: [
-      '1 / 1 / span 12 / span 1',
-      '1 / 2 / span 12 / span 1',
-      `1 / 3 / span 4 / span ${contract ? 1 : 2}`,
-      `5 / 3 / span ${touch ? 5 : 8} / span 2`,
-      ...(contract ? ['1 / 4 / span 4 / span 1'] : []),
-      '10 / 3 / span 3 / span 2',
+      `1 / 1 / span ${rows} / span 2`,
+      '1 / 3 / span 12 / span 1',
+      `${rows + 1} / 1 / span ${stacked ? 3 : 12 - rows} / span ${contract && !stacked ? 1 : 2}`,
+      `1 / 4 / span ${touch ? 9 : 12} / span 1`,
+      ...(contract ? [stacked ? `${rows + 4} / 1 / span ${9 - rows} / span 2` : `${rows + 1} / 2 / span ${12 - rows} / span 1`] : []),
+      '10 / 4 / span 3 / span 1',
     ],
   });
 </script>
@@ -85,7 +89,8 @@
     <Panel title={seatTitle(actor, t('panel.seat'))} accent stretch center={!touch}>
       <div class={['modebox', { small: touch }]}><div class="mode">{mode}</div></div>
       {#if touch}
-        <div class="label">{t('crew.station_mode')}</div>
+        <!-- Salvage needs the height for its buttons. -->
+        {#if modeGroups.length < 2}<div class="label">{t('crew.station_mode')}</div>{/if}
         <ActionGrid items={modes} columns={7} min={7} />
         <div class="modeacts groups">
           {#each modeGroups as g, i (i)}

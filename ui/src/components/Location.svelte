@@ -111,6 +111,10 @@
     background: var(--raised);
   }
   .crit { color: #fff; background: var(--crit); border-color: var(--crit); }
+  @container slot (max-height: 155px) {
+    :global([data-tall='true']) .big { gap: calc(var(--u) * 0.6); }
+    :global([data-tall='true']) .zone { padding-block: 0.3em; }
+  }
   :global([data-hand='true']) .zone { font-size: 14px; padding: 6px 10px 6px 8px; letter-spacing: 0.03em; }
   :global([data-hand='true']) .chip { font-size: 14px; }
   :global([data-hand='true']) .big .last { font-size: 20px; white-space: normal; }

@@ -41,7 +41,6 @@
             out: g.in_preset === 0,
           }}
         >
-          <span class="dot"></span>
           <!-- The size leads, in its own column, so the groups line up by size. How many weapons
                a group has stands at the end of its row. -->
           <span class={['size', { none: !g.size }]}>{g.size ? `S${g.size}` : ''}</span>
@@ -107,13 +106,11 @@
   .boxed .partial .rdy { color: var(--warn); }
   /* The bar has room for few rows: the list keeps the smaller type there. */
   :global([data-layout='bar']) li { font-size: var(--fs-m); }
-  .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--dim); flex: none; }
   .ready { color: var(--text); }
-  .ready .dot { background: var(--ok); }
   .partial { color: var(--text); }
-  .partial .dot { background: var(--warn); }
   .partial .rdy { color: var(--warn); }
-  .off .dot { background: var(--crit); }
+  /* No power, which the count alone does not say. */
+  .off .rdy { color: var(--crit); }
   .out { opacity: 0.5; }
   .cm {
     display: flex;

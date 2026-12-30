@@ -105,6 +105,8 @@
     grid-template-columns: var(--columns);
     grid-template-rows: repeat(12, minmax(0, 1fr));
   }
+  /* Each place has a fixed size there, so the panels can adapt to a low one. */
+  :global([data-layout='bar']) .tall > .slot { container: slot / size; }
 
   /* Small screens: the panels flow in as many columns as fit, as tall as their content. */
   :global([data-layout='standard']) .slots {

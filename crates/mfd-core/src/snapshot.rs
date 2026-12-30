@@ -227,6 +227,9 @@ pub fn readings(frame: &TelemetryStreamResponse) -> BTreeMap<&'static str, Readi
             if AS_PERCENT.contains(&def.id) {
                 as_percent(&mut r);
             }
+            if VITALS.contains(&def.id) {
+                vital_as_percent(&mut r);
+            }
             if def.id.starts_with("ifcs_") {
                 not_installed_as_off(&mut r);
             }
@@ -261,6 +264,19 @@ const AS_PERCENT: [&str; 2] = ["boost_reserves", "boost_output"];
 fn as_percent(r: &mut Reading) {
     if let Some(v) = r.value {
         r.text = format!("{:.0}%", v * 100.0);
+    }
+}
+
+/// Vitals the game counts from 0 to 100 and the catalog writes without a unit ("100.0"), while
+/// oxygen beside them reads in percent.
+const VITALS: [&str; 3] = ["health", "hunger", "thirst"];
+
+/// An injury lowers the maximum (seen 2026-12-21: 95.2 of 95.2). The percentage and the bar stay
+/// on the full 100, so what is missing shows. Below 1 it still reads "1%": 0 means dead.
+fn vital_as_percent(r: &mut Reading) {
+    if let Some(v) = r.value {
+        r.text = format!("{:.0}%", if v > 0.0 { v.max(1.0) } else { 0.0 });
+        r.max = Some(100.0);
     }
 }
 
@@ -990,6 +1006,28 @@ mod tests {
         };
         as_percent(&mut r);
         assert_eq!((r.text.as_str(), r.value), ("92%", Some(0.92)));
+    }
+
+    #[test]
+    fn vitals_read_in_percent_of_the_full_hundred() {
+        let health = |current: f32, max: f32| {
+            let mut frame = FrameBuilder::new().on_foot().build();
+            let actor = frame.actor.as_mut().unwrap();
+            let gauge = actor.vitals.as_mut().unwrap().health.as_mut().unwrap();
+            (gauge.current, gauge.max) = (current, max);
+            let r = &readings(&frame)["health"];
+            (r.text.clone(), r.max, r.level)
+        };
+        let full = Some(100.0);
+        assert_eq!(health(100.0, 100.0), ("100%".into(), full, None));
+        assert_eq!(health(99.69, 100.0), ("100%".into(), full, None));
+        assert_eq!(health(95.16, 95.16), ("95%".into(), full, None));
+        // Close to death is not dead.
+        assert_eq!(health(0.3, 100.0), ("1%".into(), full, Some("critical")));
+        assert_eq!(health(0.0, 100.0), ("0%".into(), full, Some("critical")));
+
+        let all = readings(&FrameBuilder::new().on_foot().build());
+        assert_eq!((&*all["hunger"].text, &*all["thirst"].text), ("61%", "44%"));
     }
 
     #[test]

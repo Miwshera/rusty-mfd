@@ -24,9 +24,11 @@
       ? ['weapons', 'ship', 'fire_control', 'vitals', 'location', ...(contract ? ['contract'] : [])]
       : ['weapons', 'fire_control', 'vitals'],
   );
-  // Rows of twelve for the weapons: they go before place and contract.
+  // Rows of twelve for the weapons: they go before place and contract. Those two stand below each
+  // other in the full width; only many groups leave too little height for that.
   const groups = $derived(telemetry.snap?.data.weapons?.groups.length ?? 0);
   const rows = $derived(groups <= 2 ? 5 : groups <= 4 ? 6 : 8);
+  const stacked = $derived(contract && rows < 8);
   const tall = $derived<Tall>({
     columns: '424fr 424fr 680fr 864fr',
     areas: [
@@ -34,8 +36,8 @@
       '1 / 3 / span 12 / span 1',
       '1 / 4 / span 5 / span 1',
       '6 / 4 / span 7 / span 1',
-      `${rows + 1} / 1 / span ${12 - rows} / span ${contract ? 1 : 2}`,
-      `${rows + 1} / 2 / span ${12 - rows} / span 1`,
+      `${rows + 1} / 1 / span ${stacked ? 3 : 12 - rows} / span ${contract && !stacked ? 1 : 2}`,
+      stacked ? `${rows + 4} / 1 / span ${9 - rows} / span 2` : `${rows + 1} / 2 / span ${12 - rows} / span 1`,
     ],
   });
   // Monitors: the weapons take the left over both rows, fire control and vitals stack right.

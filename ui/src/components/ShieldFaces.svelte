@@ -3,13 +3,14 @@
   // 1 face = a bubble (one closed ring), 2 = front/back, 4 = front/back/left/right.
   // A ship with shields but no face values (only the overall level) gets the closed ring too;
   // the dashed ring means: no shield at all.
-  // The thin ring inside it is the hull, emptying like a clock's hand from the top.
+  // The thin ring inside it is the hull. Where the numbers have room (`hull`), the hull's ring is open at the
+  // bottom and the bubble's at the top, each with its number in the opening.
   import { NO_DATA, telemetry } from '../lib/telemetry.svelte';
   import { clamp01, percent } from '../lib/format';
   import { fieldLabel, t } from '../lib/i18n/index.svelte';
 
   // `labels`: each side with its own value around the ring, instead of the overall level below it. `large`: panels with room for a large ring.
-  // `hull`: also the hull's number, where no bar beside the ring shows it.
+  // `hull`: also the hull's number, in its ring, where no bar beside the ring shows it.
   let { labels = false, large = false, hull: hullText = false }: { labels?: boolean; large?: boolean; hull?: boolean } = $props();
 
   const faces = $derived(telemetry.snap?.data.vehicle?.shield_faces ?? []);
@@ -25,18 +26,24 @@
   // Faces to draw: the game's, or the overall level as one bubble.
   const shown = $derived(faces.length ? faces : overall !== undefined ? [overall] : []);
 
-  const color = (v: number) => (v < 0.25 ? 'var(--crit)' : v < 0.5 ? 'var(--warn)' : 'var(--info)');
+  // The game's data has no limits for the hull, so it shares those of the shields.
+  const color = (v: number, fine = 'var(--info)') => (v < 0.25 ? 'var(--crit)' : v < 0.5 ? 'var(--warn)' : fine);
   const o = (v: number) => 0.3 + 0.7 * clamp01(v);
 
-  // An arc of the ring (radius 42 around 50,50) centred on `at` degrees (0 = front/up), `span` wide.
-  function arc(at: number, span: number): string {
-    const r = 42;
+  // An arc around 50,50 centred on `at` degrees (0 = front/up), `span` wide.
+  function arc(at: number, span: number, r = 42): string {
     const p = (deg: number) => {
       const a = ((deg - 90) * Math.PI) / 180;
       return `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`;
     };
-    return `M${p(at - span / 2)} A${r} ${r} 0 0 1 ${p(at + span / 2)}`;
+    return `M${p(at - span / 2)} A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${p(at + span / 2)}`;
   }
+  // The open rings, wide enough for "100%" in the opening. Both empty against the clock.
+  const BUBBLE = arc(180, 318);
+  const HULL = arc(0, 318, 34);
+  const bubble = $derived(hullText && shown.length === 1);
+  const hullPart = $derived(clamp01((hull?.value ?? 0) / 100));
+
   // Game order: front, back, left, right.
   const FOUR = [
     [0, 78],
@@ -50,17 +57,25 @@
   ];
 </script>
 
-{#snippet side(i: number, area: string, name: string, named = false)}
+{#snippet side(i: number, area: string, name: string)}
   {const v = $derived(clamp01(shown[i]))}
   <!-- Where it stands says which side it is; the name is for the tooltip and screen readers. -->
   <div class={['side', area, { weak: v < 0.5, crit: v < 0.25 }]} role="img" title={name} aria-label="{name} {percent(v)}">
-    {#if named}<span class="name">{name}</span>{/if}<span class="v">{percent(v)}</span>
+    <span class="v">{percent(v)}</span>
   </div>
+{/snippet}
+
+{#snippet empty(area: string)}
+  <div class={['side', area]} aria-hidden="true"><span class="v">&nbsp;</span></div>
 {/snippet}
 
 <div class={['shields', { labels, large }]}>
   <svg viewBox="0 0 100 100" aria-label="shield">
-    {#if shown.length === 1}
+    {#if bubble}
+      <path class="track" d={BUBBLE} stroke-width="5" />
+      <path d={BUBBLE} fill="none" stroke={color(shown[0])} stroke-width="5" pathLength="100" stroke-dasharray="{clamp01(shown[0]) * 100} 200" />
+      <text class="num" x="50" y="8" fill={color(shown[0])}>{percent(clamp01(shown[0]))}</text>
+    {:else if shown.length === 1}
       <circle cx="50" cy="50" r="42" fill="none" stroke={color(shown[0])} stroke-opacity={o(shown[0])} stroke-width="5" />
     {:else if shown.length >= 2}
       {#each shown.length >= 4 ? FOUR : TWO as [at, span], i (i)}
@@ -70,24 +85,27 @@
       <circle cx="50" cy="50" r="42" fill="none" stroke="var(--dim)" stroke-dasharray="4 6" stroke-width="2.5" />
     {/if}
     {#if hull?.value !== undefined}
-      <circle class="hull-track" cx="50" cy="50" r="34" />
-      <circle class={['hull', hull.level]} cx="50" cy="50" r="34" pathLength="100" stroke-dasharray="{clamp01(hull.value / 100) * 100} 100" transform="rotate(-90 50 50)" />
+      <!-- Green, not grey: grey means "off" everywhere else. -->
+      <g class="hull" style:--c={color(hullPart, 'var(--ok)')}>
+        {#if hullText}
+          <path class="track" d={HULL} stroke-width="3" />
+          <path class="level" d={HULL} pathLength="100" stroke-dasharray="{hullPart * 100} 200" />
+          <text class="num" x="50" y="83.2">{hull.text}</text>
+        {:else}
+          <circle class="track" cx="50" cy="50" r="34" stroke-width="3" />
+          <circle class="level" cx="50" cy="50" r="34" pathLength="100" stroke-dasharray="{hullPart * 100} 200" transform="rotate(-90 50 50)" />
+        {/if}
+      </g>
     {/if}
-    <path class="ship" d="M50 22 L55 38 L68 52 L68 62 L56 60 L54 72 L46 72 L44 60 L32 62 L32 52 L45 38 Z" />
+    <g class="ship" transform="translate(25 25) scale(0.5)">
+      <path class="aim" d="M50 2 V10 M4 54 H12 M88 54 H96" />
+      <path d="M50 10 L56 29 L84 67 L80 73 L57 62 L55 75 L61 82 L50 78 L39 82 L45 75 L43 62 L20 73 L16 67 L44 29 Z" />
+      <path d="M50 21 L53 34 L50 42 L47 34 Z" />
+    </g>
   </svg>
   {#if !labels}
-    <div class="figures">
-      <div>
-        {#if hullText}<span class="name">{fieldLabel(levelDef, 'shields')}</span>{/if}
-        <span class={['pct', level?.level]}>{level?.text ?? NO_DATA}</span>
-      </div>
-      {#if hullText}
-        <div>
-          <span class="name">{fieldLabel(telemetry.def('hull'), 'hull')}</span>
-          <span class={['pct', 'hullv', hull?.level]}>{hull?.text ?? NO_DATA}</span>
-        </div>
-      {/if}
-    </div>
+    <!-- With the number in the ring the line stays, empty: the ring keeps its place on every ship. -->
+    <span class={['pct', level?.level]} style:visibility={bubble ? 'hidden' : undefined}>{level?.text ?? NO_DATA}</span>
   {:else if shown.length >= 2}
     {@render side(0, 'front', t('shield.front'))}
     {@render side(1, 'back', t('shield.back'))}
@@ -96,14 +114,10 @@
       {@render side(3, 'right', t('shield.right'))}
     {/if}
   {:else if shown.length}
-    <!-- One bubble has no sides; its level stands in their place. -->
-    {@render side(0, 'back', fieldLabel(levelDef, 'shields'), true)}
-  {/if}
-  {#if labels && hullText}
-    <div class="corner">
-      <span class="name">{fieldLabel(telemetry.def('hull'), 'hull')}</span>
-      <span class={['v', 'hullv', hull?.level]}>{hull?.text ?? NO_DATA}</span>
-    </div>
+    <!-- One bubble has no sides: its level stands in the ring's opening, or above a ring too small for it.
+         The empty rows keep the ring where it is with two or four sides. -->
+    {#if bubble}{@render empty('front')}{:else}{@render side(0, 'front', fieldLabel(levelDef, 'shields'))}{/if}
+    {@render empty('back')}
   {/if}
 </div>
 
@@ -138,29 +152,21 @@
   .left, .right { flex-direction: column; gap: 0; }
   .left { align-items: flex-end; }
   .right { align-items: flex-start; }
-  .name { font-family: var(--font-display); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
   .v { font-family: var(--font-display); font-size: calc(var(--fs) * 1.6); font-weight: 600; font-variant-numeric: tabular-nums; }
   /* A weak side is what the crew has to tell the pilot. */
   .weak { --c: var(--warn); color: var(--c); border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--panel)); }
   .weak.crit { --c: var(--crit); }
-  .weak .name { color: inherit; }
-  .hull-track, .hull { fill: none; stroke: var(--track); stroke-width: 3; }
-  .hull { stroke: var(--accent); }
-  .hull.warning { stroke: var(--warn); }
-  .hull.danger { stroke: var(--danger); }
-  .hull.critical { stroke: var(--crit); }
-  .ship { fill: color-mix(in srgb, var(--muted) 70%, var(--panel)); }
-  .pct { font-family: var(--font-display); font-size: calc(var(--fs) * 2.4); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
-  .figures { display: flex; gap: calc(var(--u) * 4); text-align: center; }
-  .figures > div, .corner { display: flex; flex-direction: column; line-height: 1.15; }
-  /* The corner below the left side: beside the ring, so it takes none of its height. */
-  .corner { grid-area: 2 / 1 / 4 / 2; place-self: end start; white-space: nowrap; }
-  .hullv { color: var(--accent); }
+  .track { fill: none; stroke: var(--track); }
+  .level { fill: none; stroke: var(--c); stroke-width: 3; }
+  .num { font-family: var(--font-display); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; }
+  .hull .num { font-size: 8.5px; fill: var(--c); }
+  .ship path { fill: color-mix(in srgb, var(--muted) 12%, transparent); stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; }
+  .ship .aim { fill: none; stroke-width: 1; opacity: 0.4; }
+  .pct { color: var(--info); font-family: var(--font-display); font-size: calc(var(--fs) * 2.4); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
   .warning { color: var(--warn); }
   .danger, .critical { color: var(--danger); }
   :global([data-hand='true']) .labels { grid-template: 'a front b' auto 'left ring right' auto 'c back d' auto / minmax(0, 1fr) auto minmax(0, 1fr); align-content: center; gap: 4px 2px; }
   :global([data-hand='true']) .labels svg { width: var(--ring, 96px); height: var(--ring, 96px); max-height: none; }
   :global([data-hand='true']) .side { padding: 0 3px; gap: 4px; }
-  :global([data-hand='true']) .name { letter-spacing: 0; }
   :global([data-hand='true']) .v { font-size: var(--side, 15px); line-height: 1.1; }
 </style>

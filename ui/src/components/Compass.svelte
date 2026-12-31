@@ -1,21 +1,21 @@
 <script lang="ts">
   // A heading tape: the scale slides under a fixed pointer, like the compass on a HUD.
   // Ticks every 5°, longer every 10°, labels every 30° with the cardinal points as letters.
-  import { telemetry, NO_DATA } from '../lib/telemetry.svelte';
+  import { telemetry } from '../lib/telemetry.svelte';
   import { fieldLabel, fieldLongLabel, t } from '../lib/i18n/index.svelte';
-  import { planetBelow } from '../lib/format';
+  import { degrees, heading as currentHeading } from '../lib/format';
 
+  // `--tape`: the size its scale is drawn for, where there is more room than a line of text.
   /** Degrees visible on each side of the pointer. */
   const SPAN = 50;
   const CARDINALS = { 0: 'compass.n', 90: 'compass.e', 180: 'compass.s', 270: 'compass.w' } as const;
 
-  const reading = $derived(telemetry.field('heading'));
   const def = $derived(telemetry.def('heading'));
   // Without a planet below the game keeps the last heading: nothing to show.
-  const heading = $derived(planetBelow(telemetry.snap) ? reading?.value : undefined);
+  const heading = $derived(currentHeading(telemetry.snap));
 
   const ticks = $derived.by(() => {
-    if (heading === undefined || !Number.isFinite(heading)) return [];
+    if (heading === undefined) return [];
     const out = [];
     for (let d = Math.ceil((heading - SPAN) / 5) * 5; d <= heading + SPAN; d += 5) {
       const deg = ((d % 360) + 360) % 360;
@@ -30,19 +30,12 @@
     }
     return out;
   });
-
-  // Aviation style: three digits, whole degrees ("007°").
-  const shown = $derived(
-    heading === undefined || !Number.isFinite(heading)
-      ? NO_DATA
-      : `${String(((Math.round(heading) % 360) + 360) % 360).padStart(3, '0')}°`,
-  );
 </script>
 
 <div class={['compass', { empty: !ticks.length }]} title={fieldLongLabel(def, 'heading')}>
   <div class="head">
     <span class="label">{fieldLabel(def, 'heading')}</span>
-    <span class="hdg">{shown}</span>
+    <span class="hdg">{degrees(heading)}</span>
   </div>
   <div class="tape">
     {#each ticks as tick (tick.d)}
@@ -82,7 +75,7 @@
   }
   .tape {
     position: relative;
-    height: calc(var(--fs) * 2.3);
+    height: calc(var(--tape, var(--fs)) * 2.3);
     background: var(--raised);
     border-radius: calc(var(--u) * 0.4);
     overflow: hidden;
@@ -93,15 +86,15 @@
     position: absolute;
     top: 0;
     width: 1px;
-    height: calc(var(--fs) * 0.45);
+    height: calc(var(--tape, var(--fs)) * 0.45);
     background: var(--dim);
     transform: translateX(-50%);
   }
-  .tick.major { height: calc(var(--fs) * 0.8); background: var(--muted); }
+  .tick.major { height: calc(var(--tape, var(--fs)) * 0.8); background: var(--muted); }
   .tick.cardinal { width: 2px; background: var(--accent-text); }
   .mark {
     position: absolute;
-    top: calc(var(--fs) * 0.9);
+    top: calc(var(--tape, var(--fs)) * 0.9);
     left: 50%;
     transform: translateX(-50%);
     font-family: var(--font-display);
@@ -111,7 +104,7 @@
     color: var(--muted);
     white-space: nowrap;
   }
-  .cardinal .mark { font-size: var(--fs-m); font-weight: 700; color: var(--accent-text); top: calc(var(--fs) * 0.8); }
+  .cardinal .mark { font-size: var(--fs-m); font-weight: 700; color: var(--accent-text); top: calc(var(--tape, var(--fs)) * 0.8); }
   /* The fixed pointer: a notch from the top and a line through the scale. */
   .pointer {
     position: absolute;
@@ -135,5 +128,5 @@
   .empty .hdg { color: var(--dim); border-color: var(--line); background: none; }
   .empty .pointer { background: var(--dim); }
   .empty .pointer::before { border-top-color: var(--dim); }
-  :global([data-tablet='true']) .tape { height: calc(var(--fs) * 2); }
+  :global([data-tablet='true']) .tape { height: calc(var(--tape, var(--fs)) * 2); }
 </style>

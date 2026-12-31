@@ -12,12 +12,12 @@
   import Location from '../../components/Location.svelte';
   import Meter from '../../components/Meter.svelte';
   import Panel from '../../components/Panel.svelte';
-  import QuantumBar from '../../components/QuantumBar.svelte';
+  import HeadingTag from '../../components/HeadingTag.svelte';
+  import NavCard from '../../components/NavCard.svelte';
   import Readout from '../../components/Readout.svelte';
   import RsiServices from '../../components/RsiServices.svelte';
   import ShieldFaces from '../../components/ShieldFaces.svelte';
   import StandbyLink from '../../components/StandbyLink.svelte';
-  import Tap from '../../components/Tap.svelte';
   import VerticalSpeed from '../../components/VerticalSpeed.svelte';
   import VitalsPanel from '../../components/VitalsPanel.svelte';
   import WeatherPanel from '../../components/WeatherPanel.svelte';
@@ -59,7 +59,7 @@
     const known = MODES.find((m) => m.mode === opMode);
     return known ? t(known.label) : (value(opMode?.replaceAll('_', ' ')) ?? '—');
   });
-  const scm = $derived(master() === 'SCM' && !snap?.sub.quantum);
+  const quantum = $derived(ship && !!snap?.sub.quantum);
   const cycles = $derived<Control[]>([
     { cycle: 'v_master_mode_cycle', label: fieldLabel(telemetry.def('master_mode'), 'master_mode'), text: value(master()) ?? '—', watch: master },
     { cycle: 'v_operator_mode_cycle_forward', label: t('panel.seat'), text: modeName, watch: seat },
@@ -191,6 +191,7 @@
 {#snippet panel(id: string)}
   {#if id === 'nav'}
     <Panel title={t('panel.navigation')} stretch>
+      {#snippet beside()}{#if quantum}<HeadingTag />{/if}{/snippet}
       <div class="t-spread">
         <Readout id="speed" size="xl" />
         <div class="t-three">
@@ -198,11 +199,10 @@
           <VerticalSpeed />
           <Readout id="g_current" size="l" />
         </div>
-        <Compass />
-        {#if ship && !scm}<Tap name="v_toggle_qdrive_engagement" block watch={() => telemetry.snap?.sub.quantum}><QuantumBar compact /></Tap>{/if}
-        <div class={['cols', { three: ship && scm }]} style:--n={ship && scm ? 3 : 2}>
+        <NavCard {quantum} />
+        <div class="cols" style:--n={ship ? 3 : 2}>
           <Meter id="h2_fuel" />
-          {#if ship && scm}<Meter id="qt_fuel" tone="info" />{/if}
+          {#if ship}<Meter id="qt_fuel" tone="info" plain />{/if}
           <Meter id="boost_reserves" />
         </div>
         <Location inline />

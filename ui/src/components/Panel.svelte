@@ -8,6 +8,7 @@
     accent = false,
     stretch = false,
     center = false,
+    beside,
     aside,
     foot,
     children,
@@ -20,6 +21,8 @@
     stretch?: boolean;
     /** The body's content sits in the middle of the free height. */
     center?: boolean;
+    /** Shown next to the title: a value that has no place of its own right now. */
+    beside?: Snippet;
     /** Shown right of the title: a mode, a count, a time. */
     aside?: Snippet;
     /** Details at the bottom, under a rule (heart rate under the vitals, the balance …). */
@@ -32,6 +35,7 @@
   {#if title || aside}
     <header>
       {#if title}<h2>{title}</h2>{/if}
+      {#if beside}<div class="beside">{@render beside()}</div>{/if}
       {#if aside}<div class="aside">{@render aside()}</div>{/if}
     </header>
   {/if}
@@ -93,6 +97,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* It comes and goes, so it adds no height. */
+  .beside { flex: none; margin: calc(var(--u) * -1) auto calc(var(--u) * -1) 0; }
   .aside {
     display: flex;
     align-items: center;

@@ -1,5 +1,6 @@
 <script lang="ts">
-  // A horizontal bar for a ratio or gauge field, with the catalog text beside it.
+  // A horizontal bar for a ratio or gauge field, with the catalog text beside it. Hydrogen is ice
+  // blue wherever it shows. `plain`: only the bar has the tone, not the number.
   import { telemetry, NO_DATA } from '../lib/telemetry.svelte';
   import { clamp01 } from '../lib/format';
   import { fieldLabel, value } from '../lib/i18n/index.svelte';
@@ -7,9 +8,10 @@
   let {
     id,
     label,
-    tone = 'accent',
+    tone = id === 'h2_fuel' ? 'ice' : 'accent',
+    plain = false,
     size = 'm',
-  }: { id: string; label?: string; tone?: 'accent' | 'info'; size?: 'm' | 'l' | 'xl' } = $props();
+  }: { id: string; label?: string; tone?: 'accent' | 'info' | 'ice'; plain?: boolean; size?: 'm' | 'l' | 'xl' } = $props();
 
   const reading = $derived(telemetry.field(id));
   const def = $derived(telemetry.def(id));
@@ -21,7 +23,7 @@
   });
 </script>
 
-<div class={["meter", reading?.level, `tone-${tone}`, `size-${size}`, { empty: !reading }]}>
+<div class={["meter", reading?.level, `tone-${tone}`, `size-${size}`, { empty: !reading, plain }]}>
   <div class="head">
     <span class="label">{label ?? fieldLabel(def, id)}</span>
     <span class="value">{value(reading?.text) ?? NO_DATA}</span>
@@ -68,7 +70,8 @@
     transition: width 120ms linear;
   }
   .tone-info { --fill: var(--info); }
-  .tone-info .value { color: var(--info); }
+  .tone-info:not(.plain) .value { color: var(--info); }
+  .tone-ice { --fill: var(--ice); }
   .empty .value { color: var(--dim); }
   .warning .fill { background: var(--warn); }
   .danger .fill { background: var(--danger); }

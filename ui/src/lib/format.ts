@@ -13,6 +13,17 @@ export function planetBelow(snap: Snapshot | null | undefined): boolean {
   return v !== undefined && Number.isFinite(v);
 }
 
+/** The heading in degrees, while there is a planet below. */
+export function heading(snap: Snapshot | null | undefined): number | undefined {
+  const v = snap?.fields.heading?.value;
+  return planetBelow(snap) && v !== undefined && Number.isFinite(v) ? v : undefined;
+}
+
+/** Aviation style: three digits, whole degrees ("007°"). */
+export function degrees(v: number | undefined): string {
+  return v === undefined ? '—' : `${String(((Math.round(v) % 360) + 360) % 360).padStart(3, '0')}°`;
+}
+
 /** The game mode as words when the location is unknown, e.g. "EA_PirateSwarm" → "Pirate Swarm"
  * (Arena Commander and Star Marine name their modes with `EA_`). */
 export function arenaMode(snap: Snapshot | null | undefined): string | null {

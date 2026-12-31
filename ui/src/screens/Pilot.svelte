@@ -9,11 +9,11 @@
   import Flags from '../components/Flags.svelte';
   import Annunciators from '../components/Annunciators.svelte';
   import ShieldFaces from '../components/ShieldFaces.svelte';
-  import QuantumBar from '../components/QuantumBar.svelte';
+  import HeadingTag from '../components/HeadingTag.svelte';
+  import NavCard from '../components/NavCard.svelte';
   import Location from '../components/Location.svelte';
   import Weapons from '../components/Weapons.svelte';
   import Contract from '../components/Contract.svelte';
-  import Compass from '../components/Compass.svelte';
   import VerticalSpeed from '../components/VerticalSpeed.svelte';
   import { telemetry } from '../lib/telemetry.svelte';
   import { Arranger, layout } from '../lib/layout.svelte';
@@ -28,13 +28,11 @@
 
   const snap = $derived(telemetry.snap);
   const ship = $derived(snap?.context.kind === 'pilot' && snap.context.vehicle === 'ship');
-  const quantum = $derived(snap?.sub.quantum);
+  const quantum = $derived(ship && !!snap?.sub.quantum);
   // A weapons frame without weapons (Caterpillar pilot, CSV) gets no panel.
   const hasWeapons = $derived(armed(snap));
   const vehicle = $derived(snap?.data.vehicle);
   const master = $derived(telemetry.field('master_mode'));
-  // In SCM the quantum drive is offline: hydrogen takes its place in the lead box.
-  const scm = $derived(master?.text === 'SCM' && !quantum);
   const bar = $derived(display.layout === 'bar');
   // Bars from 440 px (Lian Li 480, Xeneon Edge 720) have room for power and flight control as two
   // panels; on lower ones they share one.
@@ -80,10 +78,17 @@
   {/each}
 </div>
 
+{#snippet fuels()}
+  <Meter id="h2_fuel" />
+  {#if ship}<Meter id="qt_fuel" tone="info" plain />{/if}
+  <Meter id="boost_reserves" />
+{/snippet}
+
 <!-- The panels; which slot each one sits in is the user's arrangement (lib/layout.svelte.ts). -->
 {#snippet panel(id: string)}
   {#if id === 'nav' && tall}
     <Panel title={t('panel.navigation')} accent stretch>
+      {#snippet beside()}{#if quantum}<HeadingTag />{/if}{/snippet}
       {#snippet aside()}
         {#if master}<Tap tile name="v_master_mode_cycle" watch={() => telemetry.field('master_mode')?.text}>{fieldLabel(telemetry.def('master_mode'), 'master_mode')}: {value(master.text)}</Tap>{/if}
         {#if mode}<Tap tile name="v_operator_mode_cycle_forward" watch={() => telemetry.snap?.sub.operator_mode}><span title={t('pilot.seat_mode')}>{mode}</span></Tap>{/if}
@@ -96,16 +101,8 @@
           <Tap name="v_ifcs_reset_gmeter_max"><Readout id="g_current" size="l" /></Tap>
         </div>
       </div>
-      <Compass />
-      {#if ship && !scm}
-        <Tap name="v_toggle_qdrive_engagement" block watch={() => telemetry.snap?.sub.quantum}><QuantumBar compact /></Tap>
-      {:else}
-        <div class="box lead"><Meter id="h2_fuel" /></div>
-      {/if}
-      <div class="cols fuels" style:--n={ship ? 2 : 1}>
-        {#if ship && scm}<Meter id="qt_fuel" tone="info" />{:else if ship}<Meter id="h2_fuel" />{/if}
-        <Meter id="boost_reserves" />
-      </div>
+      <NavCard {quantum} />
+      <div class="cols fuels" style:--n={ship ? 3 : 2}>{@render fuels()}</div>
       <Flags ids={['boost_engaged', 'is_landed', 'gear']} columns={3} actions={SWITCHES} />
       {#if snap?.data.contract}<Contract line />{/if}
       {#snippet foot()}<Location inline />{/snippet}
@@ -140,6 +137,7 @@
     {/if}
   {:else if id === 'nav'}
     <Panel title={t('panel.navigation')} span={2} accent stretch>
+      {#snippet beside()}{#if quantum}<HeadingTag />{/if}{/snippet}
       {#snippet aside()}
         {#if master}<Tap name="v_master_mode_cycle" watch={() => telemetry.field('master_mode')?.text}><span class="master">{fieldLabel(telemetry.def('master_mode'), 'master_mode')}: <b>{value(master.text)}</b></span></Tap>{/if}
         {#if mode}<Tap name="v_operator_mode_cycle_forward" watch={() => telemetry.snap?.sub.operator_mode}><span class="mode" title={t('pilot.seat_mode')}>{mode}</span></Tap>{/if}
@@ -153,16 +151,11 @@
           <Tap name="v_ifcs_reset_gmeter_max"><Readout id="g_current" size="l" /></Tap>
         </div>
       </div>
-      <Compass />
-      <div class="fuel">
-        {#if ship && !scm}
-          <Tap name="v_toggle_qdrive_engagement" block watch={() => telemetry.snap?.sub.quantum}><QuantumBar /></Tap>
-        {:else}
-          <div class="box"><Meter id="h2_fuel" size="l" /></div>
-        {/if}
-        <div class="fuel-row">
-          {#if ship && scm}<Meter id="qt_fuel" tone="info" />{:else if ship}<Meter id="h2_fuel" />{/if}
-          <Meter id="boost_reserves" />
+      <NavCard {quantum} />
+      <!-- The wrapper keeps the row at its own height; the lamps in it would stretch it. -->
+      <div>
+        <div class={['fuel-row', { ship }]}>
+          {@render fuels()}
           <Flags ids={['boost_engaged', 'is_landed', 'gear']} columns={3} stretch actions={SWITCHES} />
         </div>
       </div>
@@ -268,7 +261,6 @@
   .fixed > :global(.panel) { flex: none; }
   .fill { flex: 1; min-height: 0; display: flex; }
   .fuels { gap: calc(var(--u) * 2); }
-  .lead { height: calc(var(--fs) * 4.2); padding-block: 0; display: flex; flex-direction: column; justify-content: center; }
   .tall .flight { flex-wrap: nowrap; }
   .tall .flight .cols > :global(.tap) { justify-self: start; }
 
@@ -276,12 +268,12 @@
   .navc { flex: 1; display: flex; flex-direction: column; gap: var(--u); container-type: inline-size; min-height: 0; }
   .flight { margin-block: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 3); flex-wrap: wrap; }
   .flight .cols { flex: 1 1 calc(var(--fs) * 22); max-width: calc(var(--fs) * 30); }
-  .fuel { display: flex; flex-direction: column; gap: var(--u); }
   .fuel-row { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: var(--u) calc(var(--u) * 2); align-items: center; }
-  .box { padding: calc(var(--u) * 1.4) calc(var(--u) * 2); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.6); background: var(--raised); }
+  .fuel-row.ship { grid-template-columns: 1fr 1fr 1fr 2fr; }
   .foot { margin-top: auto; padding-top: var(--u); }
   @container (max-width: 62em) {
     .fuel-row { grid-template-columns: 1fr 1fr; }
+    .fuel-row.ship { grid-template-columns: 1fr 1fr 1fr; }
     .fuel-row :global(.flags) { grid-column: 1 / -1; }
   }
 </style>

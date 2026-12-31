@@ -54,8 +54,9 @@
       {:else}
         <div class={['card', { ready }]}>
           <div class="row">
+            <!-- The game does not tell how long a cooldown takes; its end shows as "Ready". -->
             {#if phase === 'cooldown'}
-              <span class="steps"><span class="done">{t('quantum.cooldown')}</span><span class="seconds">{Math.floor(q.phase_s ?? 0)} s</span></span>
+              <span class="steps"><span class="now">{t('quantum.cooldown')}</span></span>
             {:else}
               <span class="steps">
                 {#each steps as step, i (step.key)}
@@ -110,7 +111,6 @@
   .jump .track { height: calc(var(--bar) * 1.3); }
   .fill { height: 100%; background: var(--info); border-radius: inherit; transition: width 120ms linear; }
   .steps { flex: none; display: flex; gap: 0.5em; font-family: var(--font-display); font-size: var(--fs-l); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; color: var(--dim); font-variant-numeric: tabular-nums; }
-  .seconds { text-transform: none; }
   .done, .now { color: var(--info); }
   .now { animation: blink 1s steps(2) infinite; }
   .go { color: var(--ok); }

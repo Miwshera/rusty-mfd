@@ -71,8 +71,6 @@ export interface QuantumData {
   state: string;
   /** What to show; spool and calibration happen in `aligning`. */
   phase: 'aligning' | 'traveling' | 'cooldown' | null;
-  /** Seconds in the current phase (the game sends no cooldown progress). */
-  phase_s?: number;
   spool: number;
   calibration: number;
   destination?: string;

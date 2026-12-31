@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 use sc_field_catalog::{FIELDS, FieldDef, Kind, Limits, Source, Surface, Value};
 use sc_telemetry_client::{ConnectionStatus, TrackedContract};
 use sc_telemetry_proto::v1::{
-    QuantumTravelState, TelemetryStreamResponse, countermeasures::CountermeasureType,
-    game_event::GameEventType,
+    QuantumTravelState, TelemetryStreamResponse, VehicleMasterMode,
+    countermeasures::CountermeasureType, game_event::GameEventType,
 };
 use serde::Serialize;
 
@@ -373,9 +373,6 @@ pub struct QuantumData {
     /// What the UI shows: `aligning` (spool and calibration), `traveling`, `cooldown`, or `null`
     /// when the drive is idle or off. See `context::quantum_phase`.
     pub phase: Option<QuantumPhase>,
-    /// Seconds in the current phase. The game sends no cooldown progress, so the UI counts up.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub phase_s: Option<f32>,
     pub spool: f32,
     pub calibration: f32,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -593,8 +590,6 @@ pub struct Snapshotter {
     engine: ContextEngine,
     jump_total_m: Option<f64>,
     last_quantum: Option<QuantumPhase>,
-    /// When the current quantum phase began, for the cooldown timer.
-    phase_since: Option<Instant>,
     /// Set when a jump ends, until the drive has spooled up again.
     cooldown: Option<Cooldown>,
     alerts: AlertTracker,
@@ -687,21 +682,26 @@ impl Snapshotter {
         sub: &mut SubState,
         now: Instant,
     ) -> Option<QuantumData> {
-        let qt = frame
-            .vehicle
-            .as_ref()?
-            .state
-            .as_ref()?
-            .quantum_travel
-            .as_ref()?;
-        sub.quantum = self.refine_phase(sub.quantum, qt.spool_ratio, now);
+        let vehicle = frame.vehicle.as_ref()?.state.as_ref()?;
+        let qt = vehicle.quantum_travel.as_ref()?;
+        let combat = vehicle.master_mode.as_ref().is_some_and(|m| {
+            matches!(
+                VehicleMasterMode::try_from(m.mode),
+                Ok(VehicleMasterMode::Scm | VehicleMasterMode::Stealth)
+            )
+        });
+        sub.quantum = if combat && sub.quantum != Some(QuantumPhase::Traveling) {
+            // The drive works in navigation mode only and does not spool up here, so a cooldown
+            // would not see its end.
+            self.cooldown = None;
+            None
+        } else {
+            self.refine_phase(sub.quantum, qt.spool_ratio, now)
+        };
         let traveling = sub.quantum == Some(QuantumPhase::Traveling);
         if traveling && self.last_quantum != Some(QuantumPhase::Traveling) {
             // A new jump; an aborted one must not leave its length behind.
             self.jump_total_m = None;
-        }
-        if self.last_quantum != sub.quantum {
-            self.phase_since = Some(now);
         }
         self.last_quantum = sub.quantum;
         if traveling {
@@ -722,10 +722,6 @@ impl Snapshotter {
         Some(QuantumData {
             state: qt_state_name(qt.state),
             phase: sub.quantum,
-            phase_s: self
-                .phase_since
-                .filter(|_| sub.quantum.is_some())
-                .map(|t| now.duration_since(t).as_secs_f32()),
             spool: qt.spool_ratio,
             calibration: qt.calibration_ratio,
             destination: qt.destination.as_ref().map(|d| d.display_name.clone()),
@@ -759,7 +755,8 @@ impl Snapshotter {
             });
         }
         if let Some(c) = &mut self.cooldown {
-            c.spool_dropped |= spool < 1.0;
+            // `COOLDOWN` begins with an empty spool; whoever joins later may find it full again.
+            c.spool_dropped |= spool < 1.0 || raw == Some(QuantumPhase::Cooldown);
             let done = (c.spool_dropped && spool >= 1.0 && raw != Some(QuantumPhase::Cooldown))
                 || now.duration_since(c.since) > COOLDOWN_LIMIT;
             if done {
@@ -1202,7 +1199,13 @@ mod tests {
         );
         let q = quantum(&mut s, qt(QuantumTravelState::Idle, 0.5, None), ms(6000));
         assert_eq!(q.phase, Some(QuantumPhase::Cooldown));
-        assert!(q.phase_s.unwrap() > 2.9);
+        // Sometimes the game keeps COOLDOWN going, even seconds after the spool is full.
+        let q = quantum(
+            &mut s,
+            qt(QuantumTravelState::Cooldown, 1.0, None),
+            ms(8000),
+        );
+        assert_eq!(q.phase, Some(QuantumPhase::Cooldown));
         let snap = s.build(
             &ok,
             Some(&qt(QuantumTravelState::Idle, 1.0, None)),
@@ -1210,6 +1213,63 @@ mod tests {
             ms(9000),
         );
         assert_eq!(snap.sub.quantum, Some(QuantumPhase::Aligning));
+    }
+
+    #[test]
+    fn a_cooldown_joined_late_ends_with_the_game_s() {
+        let mut s = Snapshotter::new();
+        let now = Instant::now();
+        let mut phase = |state| {
+            let f = FrameBuilder::new()
+                .pilot(VehicleType::Spaceship)
+                .operator_mode(ActorOperatorMode::QuantumNavigation)
+                .quantum(state, 1.0, 1.0, None)
+                .build();
+            s.build(&ConnectionStatus::Connected, Some(&f), None, now)
+                .sub
+                .quantum
+        };
+        assert_eq!(
+            phase(QuantumTravelState::Cooldown),
+            Some(QuantumPhase::Cooldown)
+        );
+        assert_eq!(
+            phase(QuantumTravelState::Idle),
+            Some(QuantumPhase::Aligning)
+        );
+    }
+
+    #[test]
+    fn leaving_navigation_mode_ends_the_cooldown() {
+        let mut s = Snapshotter::new();
+        let t0 = Instant::now();
+        let mut phase = |state, mode: VehicleMasterMode, seat, secs| {
+            let mut f = FrameBuilder::new()
+                .pilot(VehicleType::Spaceship)
+                .operator_mode(seat)
+                .quantum(state, 0.0, 0.5, None)
+                .build();
+            let vehicle = f.vehicle.as_mut().unwrap().state.as_mut().unwrap();
+            vehicle.master_mode.as_mut().unwrap().mode = mode as i32;
+            let now = t0 + Duration::from_secs(secs);
+            s.build(&ConnectionStatus::Connected, Some(&f), None, now)
+                .sub
+                .quantum
+        };
+        let (nav, scm) = (VehicleMasterMode::Navigation, VehicleMasterMode::Scm);
+        let (qt, guns) = (
+            ActorOperatorMode::QuantumNavigation,
+            ActorOperatorMode::Combat,
+        );
+        use QuantumTravelState::{Cooldown, Idle, Traveling};
+
+        // A jump broken off, then into combat: no quantum view, whatever the drive still reports.
+        assert_eq!(phase(Traveling, nav, qt, 0), Some(QuantumPhase::Traveling));
+        assert_eq!(phase(Idle, nav, qt, 1), Some(QuantumPhase::Cooldown));
+        assert_eq!(phase(Cooldown, scm, guns, 2), None);
+        assert_eq!(phase(Idle, scm, guns, 3), None);
+        // Back in navigation mode the drive spools up; the old cooldown does not return.
+        assert_eq!(phase(Idle, nav, qt, 4), Some(QuantumPhase::Aligning));
     }
 
     #[test]

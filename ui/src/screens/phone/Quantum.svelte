@@ -25,13 +25,14 @@
   {@render bar(t('quantum.step.spooling'), percent(q.spool), q.spool)}
   {@render bar(t('quantum.step.calibrating'), percent(q.calibration), q.calibration)}
 {:else if q}
-  {@render bar(t('quantum.cooldown'), `${Math.floor(q.phase_s ?? 0)} s`, q.spool)}
+  <div class="cooling">{@render bar(`${t('quantum.cooldown')} · ${t('quantum.spool')}`, percent(q.spool), q.spool)}</div>
 {/if}
 
 <style>
   .dest { font-size: 18px; font-weight: 600; line-height: 1.2; }
   .bar { display: flex; flex-direction: column; gap: 4px; }
   .label { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.03em; color: var(--muted); }
+  .cooling .label { color: var(--info); animation: blink 1s steps(2) infinite; }
   .v { font-family: var(--font-display); font-size: var(--value, 28px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--info); }
   .track { height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; }
   .fill { height: 100%; border-radius: inherit; background: var(--info); transition: width 120ms linear; }

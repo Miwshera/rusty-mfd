@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { degrees, heading, shortSpeed } from './format.ts';
+import { degrees, heading, shortAltitude, shortSpeed } from './format.ts';
 import type { Snapshot } from './types';
 
 const speed = (value: number, unit = 'km/h') => shortSpeed({ text: `${value.toFixed(1)} ${unit}`, value });
@@ -17,6 +17,18 @@ test('speeds of a quantum jump are short', () => {
   assert.equal(speed(143_878_608, 'm/s'), '143.9M m/s');
   assert.equal(speed(250_000), '250.0K km/h');
   assert.equal(speed(999_960), '1.0M km/h');
+});
+
+test('the radar altitude changes to kilometres at 10,000 m', () => {
+  const altitude = (value: number) => shortAltitude({ text: `${value.toFixed(1)} m`, value });
+  assert.equal(altitude(0), null);
+  assert.equal(altitude(9_999.9), null);
+  assert.equal(altitude(9_999.96), '10.0 km');
+  assert.equal(altitude(10_000), '10.0 km');
+  assert.equal(altitude(80_437), '80.4 km');
+  assert.equal(altitude(1_234_567), '1234.6 km');
+  assert.equal(shortAltitude(undefined), null);
+  assert.equal(shortAltitude({ text: '—' }), null);
 });
 
 test('the heading reads in three digits', () => {

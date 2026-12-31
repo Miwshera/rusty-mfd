@@ -64,6 +64,15 @@ export function shortSpeed(r: Reading | undefined): string | null {
   return `${(n / size).toFixed(1)}${suffix}${unit ? ` ${unit}` : ''}`;
 }
 
+/** The radar altitude in kilometres from 10,000 m on: "80.4 km". Orison's landing pads alone are 80 km
+ * up. Below, the catalog's text in metres stays: `null`. */
+export function shortAltitude(r: Reading | undefined): string | null {
+  const n = r?.value;
+  // By what is shown: 9,999.96 would read "10000.0 m".
+  if (n === undefined || !Number.isFinite(n) || n < 9_999.95) return null;
+  return `${(n / 1e3).toFixed(1)} km`;
+}
+
 /** Metres in the units of the in-game HUD. */
 export function distance(m: number | undefined): string {
   if (m === undefined || !Number.isFinite(m)) return '—';

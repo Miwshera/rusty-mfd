@@ -133,7 +133,7 @@ if you want it, the weather. Set it up in **Setup › Standby screen**:
 - **Status of the RSI services**: an indicator for each service on
   [RSI's status page](https://status.robertsspaceindustries.com): green available, yellow degraded,
   orange partial outage, red outage, blue maintenance, gray if there is no answer. The names of open
-  incidents appear below. You can switch it off.
+  incidents appear beside the title. You can switch it off.
 - **Path of the RSI Launcher**: RustyMFD looks in the usual place, on Windows
   `C:\Program Files\Roberts Space Industries\RSI Launcher\RSI Launcher.exe`, on Linux the start
   script of the [LUG Helper](https://github.com/starcitizen-lug/lug-helper),

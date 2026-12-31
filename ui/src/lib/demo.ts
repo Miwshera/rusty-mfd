@@ -139,7 +139,10 @@ function shown(snap: Snapshot): Snapshot {
   inUnits(fields);
   const situation = snap.context.kind;
   if (seatMode && seatMode.during !== situation) seatMode = null;
-  const sub = seatMode ? { ...snap.sub, operator_mode: seatMode.mode } : snap.sub;
+  const sub = { ...snap.sub };
+  if (seatMode) sub.operator_mode = seatMode.mode;
+  // As in mfd-core: in SCM only a running jump shows the quantum view.
+  if (fields.master_mode?.text === 'SCM' && sub.quantum !== 'traveling') sub.quantum = null;
   return { ...snap, fields, sub };
 }
 

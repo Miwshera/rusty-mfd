@@ -24,7 +24,7 @@
   const addr = $derived(standby.info?.active_addr ?? '');
   const launcher = $derived(standby.info?.launcher);
   const server = $derived(standby.info?.server);
-  /** Nothing to offer: no address, and this device may not open one (the demo on the website). */
+  /** Nothing to offer: no address, and this device may not open one. */
   const connectable = $derived(!!server && (server.lan_urls.length > 0 || server.can_change));
   let connecting = $state(false);
   const profile = $derived(telemetry.hello?.profile);

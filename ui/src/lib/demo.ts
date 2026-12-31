@@ -231,6 +231,9 @@ function weather(): Weather {
   };
 }
 
+/** The address behind the QR code: this demo, fitted to the phone that scans it. */
+const phoneUrl = (): string => new URL(`../${i18n.locale.id === 'en' ? '' : `${i18n.locale.id}/`}try.html?at=standby`, location.href).href;
+
 const info = (d: DemoData): Info => ({
   version: d.version,
   mode: { kind: 'live' },
@@ -239,7 +242,7 @@ const info = (d: DemoData): Info => ({
   has_passphrase: true,
   profile: 'fit-window',
   units,
-  server: { bind: '127.0.0.1', port: 2943, token: 'demo', lan_urls: [], remote: false, can_change: false },
+  server: { bind: '127.0.0.1', port: 2943, token: 'demo', lan_urls: [phoneUrl()], remote: true, can_change: false },
   launcher: { found: true, can_change: false, default: true },
 });
 
